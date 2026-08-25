@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:flutter/cupertino.dart';
@@ -29,17 +30,18 @@ import 'package:friday_sa/common/widgets/custom_snackbar.dart';
 import 'package:friday_sa/features/home/screens/home_screen.dart';
 import 'package:friday_sa/features/splash/domain/services/splash_service_interface.dart';
 import 'package:friday_sa/helper/route_helper.dart';
-import 'package:friday_sa/helper/splash_route_helper.dart';
 import 'package:friday_sa/util/app_constants.dart';
 import 'package:universal_html/html.dart' as html;
 
-import '../../../helper/splash_route_helper.dart' as SplashRouteHelper;
+import '../../../helper/splash_route_helper.dart' as splash_route_helper;
 import '../../language/domain/models/country_model.dart';
 import '../../store/controllers/store_controller.dart';
 
 class SplashController extends GetxController implements GetxService {
   SplashController({required this.splashServiceInterface});
   final SplashServiceInterface splashServiceInterface;
+
+  bool isSplashVideoFinished = true;
 
   ConfigModel? _configModel;
   ConfigModel? get configModel => _configModel;
@@ -99,21 +101,17 @@ class SplashController extends GetxController implements GetxService {
 
   void changeCountry({String? baseUrl}) {
     Get.find<SharedPreferences>().setInt('country', _selectedCountryIndex);
-    Get.find<SharedPreferences>().setString(
-      'baseUrl',
-      baseUrl ??
-          _countryModel?[_selectedCountryIndex].url ??
-          AppConstants.baseUrl,
-    );
-    AppConstants.baseUrl =
-        baseUrl ??
-        _countryModel?[_selectedCountryIndex].url ??
-        AppConstants.baseUrl;
-    Get.find<ApiClient>().updateBaseUrl(AppConstants.baseUrl);
-    Get.find<SplashController>().getConfigData(
-      source: DataSourceEnum.client,
-      fromCountry: true,
-    );
+
+    String? selectedUrl = baseUrl ??
+        (_countryModel != null && _selectedCountryIndex >= 0 && _selectedCountryIndex < _countryModel!.length
+            ? _countryModel![_selectedCountryIndex].url
+            : null);
+
+    if (selectedUrl != null && selectedUrl.isNotEmpty) {
+      Get.find<SharedPreferences>().setString('baseUrl', selectedUrl);
+      AppConstants.baseUrl = selectedUrl;
+      Get.find<ApiClient>().updateBaseUrl(selectedUrl);
+    }
 
     update();
   }
@@ -128,6 +126,8 @@ class SplashController extends GetxController implements GetxService {
     bool fromCountry = false,
   }) async {
     log("=======>>>> here get zone api call here 4 $source");
+
+    getCountryData();
 
     _hasConnection = true;
     _moduleIndex = 0;
@@ -512,12 +512,26 @@ class SplashController extends GetxController implements GetxService {
 
   Future<void> getCountryData() async {
     isCountryLoad = true;
-    update();
-    // await Future.delayed(const Duration(milliseconds: 1000));
     try {
       final res = await splashServiceInterface.getCountryList();
       if (res?.success ?? false) {
         _countryModel = [...res?.data ?? []];
+
+        int saudiIndex = _countryModel!.indexWhere(
+          (element) =>
+              (element.country?.toLowerCase().contains('saud') ?? false) ||
+              (element.country?.toLowerCase().contains('ksa') ?? false),
+        );
+
+        if (saudiIndex != -1) {
+          _selectedCountryIndex = saudiIndex;
+        } else if (_countryModel!.isNotEmpty) {
+          _selectedCountryIndex = 0;
+        }
+
+        if (_selectedCountryIndex != -1) {
+          changeCountry();
+        }
         update();
       }
     } catch (e) {
@@ -529,6 +543,9 @@ class SplashController extends GetxController implements GetxService {
   }
 
   void route({NotificationBodyModel? body}) {
-    SplashRouteHelper.route(body: body);
+    if (!isSplashVideoFinished) {
+      return;
+    }
+    splash_route_helper.route(body: body);
   }
 }

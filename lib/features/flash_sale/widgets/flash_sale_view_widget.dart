@@ -244,7 +244,7 @@ class _FlashSaleViewWidgetState extends State<FlashSaleViewWidget> {
                       ),
                     )
                   : const SizedBox()
-            : const FlashSaleShimmerView();
+            : const SizedBox();
       },
     );
   }

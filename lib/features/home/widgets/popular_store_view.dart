@@ -83,11 +83,11 @@ class PopularStoreView extends StatelessWidget {
             : Column(
                 children: [
                   Padding(
-                    padding: EdgeInsets.fromLTRB(
+                    padding: const EdgeInsets.fromLTRB(
                       10,
-                      isPopular ? 2 : 15,
+                      8,
                       10,
-                      10,
+                      0,
                     ),
                     child: TitleWidget(
                       title: isFeatured

@@ -456,6 +456,7 @@ class LocationController extends GetxController implements GetxService {
     await _handleTaxiModuleCart(address);
 
     await AddressHelper.saveUserAddressInSharedPref(address);
+    showSuggestedLocation(false);
     if (AuthHelper.isLoggedIn()) {
       if (Get.find<SplashController>().module != null) {
         await Get.find<FavouriteController>().getFavouriteList();

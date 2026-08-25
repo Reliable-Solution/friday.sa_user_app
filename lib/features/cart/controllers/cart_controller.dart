@@ -70,8 +70,27 @@ class CartController extends GetxController implements GetxService {
   int? _directAddCartItemIndex = -1;
   int? get directAddCartItemIndex => _directAddCartItemIndex;
 
+  final Set<int> _loadingItemIds = {};
+  Set<int> get loadingItemIds => _loadingItemIds;
+
+  bool isItemLoading(int itemId) {
+    return _loadingItemIds.contains(itemId);
+  }
+
+  void addItemToLoading(int itemId) {
+    _loadingItemIds.add(itemId);
+    update();
+  }
+
+  void removeItemFromLoading(int itemId) {
+    _loadingItemIds.remove(itemId);
+    update();
+  }
+
   void setDirectlyAddToCartIndex(int? index) {
     _directAddCartItemIndex = index;
+    _isLoading = true;
+    update();
   }
 
   void toggleExtraPackage({bool willUpdate = true}) {
@@ -208,6 +227,9 @@ class CartController extends GetxController implements GetxService {
     int? quantityLimit,
   ) async {
     _isLoading = true;
+    if (_cartList[cartIndex].item != null && _cartList[cartIndex].item!.id != null) {
+      _loadingItemIds.add(_cartList[cartIndex].item!.id!);
+    }
     update();
 
     int oldQty = _cartList[cartIndex].quantity!;
@@ -224,6 +246,9 @@ class CartController extends GetxController implements GetxService {
 
     if (isIncrement && _cartList[cartIndex].quantity == oldQty) {
       _isLoading = false;
+      if (_cartList[cartIndex].item != null && _cartList[cartIndex].item!.id != null) {
+        _loadingItemIds.remove(_cartList[cartIndex].item!.id!);
+      }
       update();
       bool moduleStock = Get.find<SplashController>().configModel!.moduleConfig!.module!.stock!;
        if (moduleStock && oldQty >= stock!) {
@@ -253,11 +278,16 @@ class CartController extends GetxController implements GetxService {
       );
     }
 
-    await updateCartQuantityOnline(
+    bool success = await updateCartQuantityOnline(
       _cartList[cartIndex].id!,
       discountedPrice,
       _cartList[cartIndex].quantity!,
     );
+    if (!success) {
+      _cartList[cartIndex].quantity = oldQty;
+      calculationCart();
+      update();
+    }
   }
 
   Future<void> removeFromCart(int index, {Item? item}) async {
@@ -313,6 +343,9 @@ class CartController extends GetxController implements GetxService {
 
   Future<bool> addToCartOnline(OnlineCart cart) async {
     _isLoading = true;
+    if (cart.itemId != null) {
+      _loadingItemIds.add(cart.itemId!);
+    }
     bool success = false;
     update();
     List<OnlineCartModel>? onlineCartList = await cartServiceInterface
@@ -328,6 +361,9 @@ class CartController extends GetxController implements GetxService {
       success = true;
     }
     _isLoading = false;
+    if (cart.itemId != null) {
+      _loadingItemIds.remove(cart.itemId!);
+    }
     update();
 
     return success;
@@ -355,31 +391,40 @@ class CartController extends GetxController implements GetxService {
     return success;
   }
 
-  Future<void> updateCartQuantityOnline(
+  Future<bool> updateCartQuantityOnline(
     int cartId,
     num price,
     int quantity,
   ) async {
-    _isLoading = true;
+    int? targetItemId;
+    for (var cart in _cartList) {
+      if (cart.id == cartId && cart.item != null) {
+        targetItemId = cart.item!.id;
+        break;
+      }
+    }
+    
+    // Immediate local calculation update for instant responsive UI
+    calculationCart();
     update();
+
     bool success = await cartServiceInterface.updateCartQuantityOnline(
       cartId,
       price,
       quantity,
     );
-    if (success) {
-      await getCartDataOnline();
-      calculationCart();
-      await Future.delayed(const Duration(milliseconds: 200));
+
+    if (targetItemId != null) {
+      _loadingItemIds.remove(targetItemId);
     }
     _isLoading = false;
     update();
+    return success;
   }
 
   Future<void> getCartDataOnline() async {
     if (ModuleHelper.getModule() != null ||
         ModuleHelper.getCacheModule() != null) {
-      _isLoading = true;
       List<OnlineCartModel>? onlineCartList = await cartServiceInterface
           .getCartDataOnline();
       if (onlineCartList != null) {
@@ -391,23 +436,32 @@ class CartController extends GetxController implements GetxService {
         );
         calculationCart();
       }
-      _isLoading = false;
       update();
     }
   }
 
   Future<bool> removeCartItemOnline(int cartId, {Item? item}) async {
-    _isLoading = true;
-    update();
+    int index = _cartList.indexWhere((element) => element.id == cartId);
+    CartModel? removedItem;
+    if (index != -1) {
+      removedItem = _cartList.removeAt(index);
+      calculationCart();
+      update();
+    }
+
     bool success = await cartServiceInterface.removeCartItemOnline(cartId);
     if (success) {
-      await getCartDataOnline();
       if (item != null) {
         Get.find<ItemController>().setExistInCart(item, null, notify: true);
       }
+    } else {
+      // Revert local removal if API call fails
+      if (removedItem != null && index != -1) {
+        _cartList.insert(index, removedItem);
+        calculationCart();
+        update();
+      }
     }
-    _isLoading = false;
-    update();
     return success;
   }
 

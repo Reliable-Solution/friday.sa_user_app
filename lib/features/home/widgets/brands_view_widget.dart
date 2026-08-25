@@ -82,7 +82,7 @@ class BrandsViewWidget extends StatelessWidget {
                       ],
                     )
                   : const SizedBox()
-            : const BrandViewShimmer();
+            : const SizedBox();
       },
     );
   }

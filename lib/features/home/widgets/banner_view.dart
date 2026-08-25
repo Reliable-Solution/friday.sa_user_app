@@ -40,9 +40,9 @@ class BannerView extends StatelessWidget {
                 width: MediaQuery.of(context).size.width,
                 height: GetPlatform.isDesktop
                     ? 500
-                    : MediaQuery.of(context).size.width * 0.55,
+                    : MediaQuery.of(context).size.width * 0.42,
                 padding: const EdgeInsets.only(
-                  top: Dimensions.paddingSizeDefault,
+                  top: Dimensions.paddingSizeExtraSmall,
                 ),
                 child: bannerList != null
                     ? Column(
@@ -190,26 +190,19 @@ class BannerView extends StatelessWidget {
                           ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: bannerList.asMap().entries.map((entry) {
+                            children: (isFeatured ? bannerController.featuredBannerList! : bannerController.bannerImageList!).asMap().entries.map((entry) {
                               int index = entry.key;
+                              bool isSelected = index == bannerController.currentIndex;
                               return AnimatedContainer(
                                 duration: const Duration(milliseconds: 300),
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                height: 4,
-                                width: index == bannerController.currentIndex
-                                    ? 24
-                                    : 8,
+                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                height: 6,
+                                width: isSelected ? 20 : 6,
                                 decoration: BoxDecoration(
-                                  color: index == bannerController.currentIndex
+                                  color: isSelected
                                       ? Theme.of(context).primaryColor
-                                      : Theme.of(
-                                          context,
-                                        ).primaryColor.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(
-                                    Dimensions.radiusDefault,
-                                  ),
+                                      : Colors.grey.shade300,
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                               );
                             }).toList(),

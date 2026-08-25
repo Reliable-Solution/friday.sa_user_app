@@ -8,7 +8,6 @@ import 'package:friday_sa/common/models/module_model.dart';
 import 'package:friday_sa/features/store/domain/models/store_model.dart';
 import 'package:friday_sa/helper/route_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
-import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
 import 'package:friday_sa/features/store/screens/store_screen.dart';
@@ -38,9 +37,9 @@ class BannerView extends StatelessWidget {
                 width: MediaQuery.of(context).size.width,
                 height: GetPlatform.isDesktop
                     ? 500
-                    : MediaQuery.of(context).size.width * 0.55,
+                    : MediaQuery.of(context).size.width * 0.44,
                 padding: const EdgeInsets.only(
-                  top: Dimensions.paddingSizeDefault,
+                  top: 4,
                 ),
                 child: bannerList != null
                     ? Column(
@@ -160,49 +159,20 @@ class BannerView extends StatelessWidget {
                           ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: bannerController.bannerImageList!.map((
-                              bnr,
-                            ) {
-                              int index = bannerController.bannerImageList!
-                                  .indexOf(bnr);
-                              int totalBanner =
-                                  bannerController.bannerImageList!.length;
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 3,
+                            children: bannerController.bannerImageList!.asMap().entries.map((entry) {
+                              int index = entry.key;
+                              bool isSelected = index == bannerController.currentIndex;
+                              return AnimatedContainer(
+                                duration: const Duration(milliseconds: 300),
+                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                height: 6,
+                                width: isSelected ? 20 : 6,
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? Theme.of(context).primaryColor
+                                      : Colors.grey.shade300,
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: index == bannerController.currentIndex
-                                    ? Container(
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context).primaryColor,
-                                          borderRadius: BorderRadius.circular(
-                                            Dimensions.radiusDefault,
-                                          ),
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 4,
-                                          vertical: 1,
-                                        ),
-                                        child: Text(
-                                          '${index + 1}/$totalBanner',
-                                          style: robotoRegular.copyWith(
-                                            color: Theme.of(context).cardColor,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      )
-                                    : Container(
-                                        height: 5,
-                                        width: 6,
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(
-                                            context,
-                                          ).primaryColor.withValues(alpha: 0.5),
-                                          borderRadius: BorderRadius.circular(
-                                            Dimensions.radiusDefault,
-                                          ),
-                                        ),
-                                      ),
                               );
                             }).toList(),
                           ),
@@ -226,3 +196,4 @@ class BannerView extends StatelessWidget {
     );
   }
 }
+

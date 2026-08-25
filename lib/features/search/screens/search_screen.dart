@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:friday_sa/common/controllers/theme_controller.dart';
 import 'package:friday_sa/common/widgets/custom_asset_image_widget.dart';
@@ -42,6 +44,7 @@ class SearchScreenState extends State<SearchScreen>
 
   List<String> _itemsAndStors = <String>[];
   bool _showSuggestion = false;
+  Timer? _debounceTimer;
 
   @override
   void initState() {
@@ -60,16 +63,28 @@ class SearchScreenState extends State<SearchScreen>
   }
 
   Future<void> _searchSuggestions(String query) async {
-    _itemsAndStors = [];
-    if (query == '') {
+    _debounceTimer?.cancel();
+    if (query.trim().isEmpty) {
       _showSuggestion = false;
       _itemsAndStors = [];
-    } else {
+      setState(() {});
+      return;
+    }
+
+    _debounceTimer = Timer(const Duration(milliseconds: 400), () async {
       _showSuggestion = true;
       _itemsAndStors = await Get.find<search.SearchController>()
-          .getSearchSuggestions(query);
-    }
-    setState(() {});
+          .getSearchSuggestions(query.trim());
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -90,40 +105,64 @@ class SearchScreenState extends State<SearchScreen>
         body: SafeArea(
           child: GetBuilder<search.SearchController>(
             builder: (searchController) {
-              if (!GetPlatform.isWeb) {
-                _searchController.text = searchController.searchText!;
+              if (!GetPlatform.isWeb && _searchController.text != searchController.searchText) {
+                _searchController.text = searchController.searchText ?? '';
               }
               return Column(
                 children: [
                   const SizedBox(height: Dimensions.paddingSizeSmall),
 
-                  // --- SEARCH BAR ---
-                  Padding(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
-                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 5))],
-                      ),
-                      child: SearchFieldWidget(
-                        controller: _searchController,
-                        radius: Dimensions.radiusLarge,
-                        filledColor: Colors.transparent,
-                        hint: 'search_item_or_store'.tr,
-                        prefixIcon: CupertinoIcons.search,
-                        suffixIcon: _searchController.text.isNotEmpty ? Icons.clear : null,
-                        iconPressed: () {
-                          _searchController.text = '';
-                          searchController.setSearchText('');
-                          searchController.setSearchMode(true);
-                        },
-                        onChanged: (text) {
-                          searchController.setSearchText(text);
-                          _searchSuggestions(text);
-                        },
-                        onSubmit: (text) => _actionSearch(true, text.trim(), false),
-                      ),
+                  // --- SEARCH BAR HEADER ---
+                  Container(
+                    color: Theme.of(context).cardColor,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Dimensions.paddingSizeSmall,
+                      vertical: Dimensions.paddingSizeSmall,
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () {
+                            if (!searchController.isSearchMode) {
+                              searchController.setSearchMode(true);
+                            } else {
+                              Get.back();
+                            }
+                          },
+                          icon: Icon(
+                            Icons.arrow_back_ios_new,
+                            size: 18,
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                          ),
+                          splashRadius: 20,
+                        ),
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).disabledColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                            ),
+                            child: SearchFieldWidget(
+                              controller: _searchController,
+                              radius: Dimensions.radiusDefault,
+                              filledColor: Colors.transparent,
+                              hint: 'search_item_or_store'.tr,
+                              prefixIcon: CupertinoIcons.search,
+                              suffixIcon: _searchController.text.isNotEmpty ? Icons.clear : null,
+                              iconPressed: () {
+                                _searchController.text = '';
+                                searchController.setSearchText('');
+                                searchController.setSearchMode(true);
+                              },
+                              onChanged: (text) {
+                                searchController.setSearchText(text);
+                                _searchSuggestions(text);
+                              },
+                              onSubmit: (text) => _actionSearch(true, text.trim(), false),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
 

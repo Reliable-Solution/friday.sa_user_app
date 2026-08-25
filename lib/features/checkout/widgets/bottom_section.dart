@@ -73,7 +73,10 @@ class BottomSection extends StatelessWidget {
           ? BoxDecoration(
               color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.1), width: 0.5),
+              border: Border.all(
+                color: Theme.of(context).hintColor.withValues(alpha: 0.1),
+                width: 0.5,
+              ),
             )
           : null,
       padding: const EdgeInsets.symmetric(
@@ -102,9 +105,7 @@ class BottomSection extends StatelessWidget {
               : const SizedBox(),
 
           Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-            ),
+            decoration: BoxDecoration(color: Theme.of(context).cardColor),
             padding: const EdgeInsets.symmetric(
               vertical: Dimensions.paddingSizeDefault,
               horizontal: Dimensions.paddingSizeLarge,
@@ -182,7 +183,8 @@ class BottomSection extends StatelessWidget {
                                     ),
                             ],
                           ),
-                          (checkoutController.distance == -1 || checkoutController.isAddressLoading)
+                          (checkoutController.distance == -1 ||
+                                  checkoutController.isAddressLoading)
                               ? Text(
                                   'calculating'.tr,
                                   style: robotoMedium.copyWith(
@@ -434,7 +436,8 @@ class BottomSection extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text('delivery_fee'.tr, style: robotoRegular),
-                             (checkoutController.distance == -1 || checkoutController.isAddressLoading)
+                            (checkoutController.distance == -1 ||
+                                    checkoutController.isAddressLoading)
                                 ? Text(
                                     'calculating'.tr,
                                     style: robotoRegular.copyWith(
@@ -544,7 +547,8 @@ class BottomSection extends StatelessWidget {
                                 : Theme.of(context).primaryColor,
                           ),
                         ),
-                        (checkoutController.distance == -1 || checkoutController.isAddressLoading)
+                        (checkoutController.distance == -1 ||
+                                checkoutController.isAddressLoading)
                             ? Text(
                                 'calculating'.tr,
                                 style: robotoMedium.copyWith(

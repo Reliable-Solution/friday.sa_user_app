@@ -104,7 +104,7 @@ class NewOnMartView extends StatelessWidget {
                     ) */
                   ? const SizedBox()
                   : const SizedBox.shrink()
-            : const WebNewOnShimmerView();
+            : const SizedBox();
       },
     );
   }

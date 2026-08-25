@@ -193,7 +193,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                                               child: PaginatedListView(
                                                 scrollController:
                                                     _scrollController,
-                                                onPaginate: (int? offset) =>
+                                                 onPaginate: (int? offset) =>
                                                     chatController
                                                         .getConversationList(
                                                           offset!,
@@ -251,7 +251,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                                                       decoration: BoxDecoration(
                                                         color: Theme.of(
                                                           context,
-                                                        ).cardColor,
+                                                          ).cardColor,
                                                         borderRadius:
                                                             BorderRadius.circular(
                                                               Dimensions

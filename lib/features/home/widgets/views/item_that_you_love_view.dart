@@ -166,7 +166,7 @@ class _ItemThatYouLoveViewState extends State<ItemThatYouLoveView> {
                       ],
                     )
                   : const SizedBox()
-            : ItemThatYouLoveShimmerView(forShop: widget.forShop);
+            : const SizedBox();
       },
     );
   }

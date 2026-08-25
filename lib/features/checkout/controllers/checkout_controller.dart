@@ -159,6 +159,29 @@ class CheckoutController extends GetxController implements GetxService {
     _selectedInstruction = -1;
   }
 
+  Future<void> initCheckoutDataWithStore(Store existingStore) async {
+    Get.find<CouponController>().removeCouponData(false);
+    clearPrevData();
+    _store = existingStore;
+    initializeTimeSlot(_store!);
+    setOrderType(_store?.delivery ?? true ? 'delivery' : 'take_away', notify: false);
+    update();
+
+    AddressModel? address = AddressHelper.getUserAddressFromSharedPref();
+    if (address != null && address.latitude != null) {
+      double? originLat = double.tryParse(address.latitude ?? '');
+      double? originLng = double.tryParse(address.longitude ?? '');
+      double? destLat = double.tryParse(_store?.latitude ?? '');
+      double? destLng = double.tryParse(_store?.longitude ?? '');
+      if (originLat != null && originLng != null && destLat != null && destLng != null) {
+        getDistanceInKM(
+          LatLng(originLat, originLng),
+          LatLng(destLat, destLng),
+        );
+      }
+    }
+  }
+
   Future<void> initCheckoutData(int? storeId) async {
     Get.find<CouponController>().removeCouponData(false);
     clearPrevData();
@@ -170,19 +193,32 @@ class CheckoutController extends GetxController implements GetxService {
     initializeTimeSlot(_store!);
 
     AddressModel? address = AddressHelper.getUserAddressFromSharedPref();
-    if (address != null && (address.zoneData == null || address.zoneData!.isEmpty) && address.latitude != null) {
-      setAddressLoading(true);
-      var zoneResp = await Get.find<LocationController>().getZone(
-        address.latitude,
-        address.longitude,
-        false,
-      );
-      if (zoneResp.isSuccess) {
-        address.zoneData = zoneResp.zoneData;
-        await AddressHelper.saveUserAddressInSharedPref(address);
+    if (address != null && address.latitude != null) {
+      if (address.zoneData == null || address.zoneData!.isEmpty) {
+        setAddressLoading(true);
+        var zoneResp = await Get.find<LocationController>().getZone(
+          address.latitude,
+          address.longitude,
+          false,
+        );
+        if (zoneResp.isSuccess) {
+          address.zoneData = zoneResp.zoneData;
+          await AddressHelper.saveUserAddressInSharedPref(address);
+        }
       }
-      setAddressLoading(false);
+      double? originLat = double.tryParse(address.latitude ?? '');
+      double? originLng = double.tryParse(address.longitude ?? '');
+      double? destLat = double.tryParse(_store?.latitude ?? '');
+      double? destLng = double.tryParse(_store?.longitude ?? '');
+      if (originLat != null && originLng != null && destLat != null && destLng != null) {
+        await getDistanceInKM(
+          LatLng(originLat, originLng),
+          LatLng(destLat, destLng),
+        );
+      }
     }
+    setAddressLoading(false);
+    update();
   }
 
   void showTipsField() {
@@ -239,9 +275,18 @@ class CheckoutController extends GetxController implements GetxService {
     try {
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
-        Position position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-        );
+        Position position;
+        try {
+          position = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium),
+          ).timeout(const Duration(seconds: 2));
+        } catch (_) {
+          position = await Geolocator.getLastKnownPosition() ?? Position(
+            latitude: double.tryParse(addresses[0].latitude ?? '0') ?? 0.0,
+            longitude: double.tryParse(addresses[0].longitude ?? '0') ?? 0.0,
+            timestamp: DateTime.now(), accuracy: 0.0, altitude: 0.0, heading: 0.0, speed: 0.0, speedAccuracy: 0.0, headingAccuracy: 0.0, altitudeAccuracy: 0.0,
+          );
+        }
         double closestDistance = double.infinity;
         int closestIndex = -1;
         
@@ -471,14 +516,24 @@ class CheckoutController extends GetxController implements GetxService {
     bool isDuration = false,
     bool fromDashboard = false,
   }) async {
+    // Keep distance as -1 (calculating) initially so we do not show intermediate value that blinks
     _distance = -1;
+
     debugPrint('===>>> Origin: ${originLatLng.latitude}, ${originLatLng.longitude}');
     debugPrint('===>>> Destination: ${destinationLatLng.latitude}, ${destinationLatLng.longitude}');
 
-    Response response = await checkoutServiceInterface.getDistanceInMeter(
-      originLatLng,
-      destinationLatLng,
-    );
+    Response response;
+    try {
+      // 1. Fetch exact Google Routing API with a 1.5 second timeout limit
+      response = await checkoutServiceInterface.getDistanceInMeter(
+        originLatLng,
+        destinationLatLng,
+      ).timeout(const Duration(milliseconds: 1500));
+    } catch (_) {
+      // 2. Fallback to instant mathematical geolocator distance if network request times out or fails
+      response = Response(statusCode: 408, statusText: "Timeout");
+    }
+
     try {
       if (response.statusCode == 200 && response.body['status'] == 'OK') {
         if (isDuration) {

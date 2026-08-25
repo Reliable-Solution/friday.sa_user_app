@@ -86,7 +86,7 @@ class StoreCardWidget extends StatelessWidget {
                           ),
                           arguments: StoreScreen(
                             store: store,
-                            fromModule: true,
+                            fromModule: false,
                           ),
                         );
                       }

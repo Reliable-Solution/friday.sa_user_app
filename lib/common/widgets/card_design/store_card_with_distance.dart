@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:friday_sa/helper/free_delivery_helper.dart';
 import 'package:friday_sa/common/widgets/custom_ink_well.dart';
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/features/store/controllers/store_controller.dart';
@@ -12,12 +11,9 @@ import 'package:friday_sa/helper/route_helper.dart';
 import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
-import 'package:friday_sa/common/widgets/discount_tag.dart';
-import 'package:friday_sa/common/widgets/not_available_widget.dart';
 import 'package:friday_sa/features/store/screens/store_screen.dart';
-import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/helper/string_extension.dart';
-
+import 'package:friday_sa/helper/free_delivery_helper.dart';
 
 class StoreCardWithDistance extends StatelessWidget {
   const StoreCardWithDistance({
@@ -28,43 +24,38 @@ class StoreCardWithDistance extends StatelessWidget {
     this.fromTopOffers = false,
     this.isFeatured = false,
   });
+
   final Store store;
   final bool fromAllStore;
   final bool? isNewStore;
   final bool? fromTopOffers;
   final bool isFeatured;
-  final bool showAllChips = true;
 
   @override
   Widget build(BuildContext context) {
-    num distance = store.distance! / 1000;
+    num distance = (store.distance ?? 0) / 1000;
     String currencySymbol =
-        Get.find<SplashController>().configModel!.currencySymbol!;
+        Get.find<SplashController>().configModel!.currencySymbol ?? 'SAR';
 
-
-    // Dynamic width calculation to fit horizontal scrolling or vertical grids perfectly
-    double cardWidth = fromAllStore
-        ? double.infinity
-        : (isFeatured ? MediaQuery.of(context).size.width - 30 : 270);
-
-    bool isFreeDelivery = FreeDeliveryHelper.isFreeDelivery(store);
-
-    double imageSize = MediaQuery.of(context).size.width < 340 ? 65 : 80;
-    double logoSize = MediaQuery.of(context).size.width < 340 ? 24 : 28;
-    double horizontalGap = MediaQuery.of(context).size.width < 340 ? 4 : 12;
-    double cardPadding = MediaQuery.of(context).size.width < 340 ? 4.0 : 8.0;
+    bool isOpen = Get.find<StoreController>().isOpenNow(store);
+    bool isDelivery = store.delivery ?? true;
+    bool isTakeAway = store.takeAway ?? false;
 
     return Container(
-      width: cardWidth,
-      constraints: BoxConstraints(minHeight: isFreeDelivery ? 120 : 108),
-      margin: const EdgeInsets.symmetric(horizontal: 1, vertical: 5),
+      width: fromAllStore
+          ? double.infinity
+          : (isFeatured
+                ? double.infinity
+                : MediaQuery.of(context).size.width * 0.94),
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade100, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 10,
             spreadRadius: 0,
             offset: const Offset(0, 2),
           ),
@@ -90,416 +81,487 @@ class StoreCardWithDistance extends StatelessWidget {
             );
           }
         },
-        radius: 16,
+        radius: 14,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: cardPadding, vertical: 4.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 1.5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              // Minimal stacked image container (Cover Image + Floating circular Logo/Icon + Discount Tag)
-              Stack(
-                clipBehavior: Clip.none,
+              // --- Top & Middle Section ---
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Background Cover Image
+                  // --- FAR LEFT: Store Logo Image (Unchanged size: 54x54) ---
                   Container(
-                    width: imageSize,
-                    height: imageSize,
+                    width: 54,
+                    height: 54,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(12),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: Colors.grey.shade200, width: 1),
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(11),
+                      borderRadius: BorderRadius.circular(9),
                       child: CustomImage(
-                        image: '${store.coverPhotoFullUrl}',
-                        fit: BoxFit.cover,
+                        image: '${store.logoFullUrl}',
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
-                  if (!fromTopOffers!)
-                    DiscountTag(
-                      discount: Get.find<StoreController>().getDiscount(store),
-                      discountType: Get.find<StoreController>().getDiscountType(
-                        store,
-                      ),
-                      freeDelivery: false,
-                      fontSize: 8,
-                    ),
-                  if (!Get.find<StoreController>().isOpenNow(store))
-                    const NotAvailableWidget(
-                      isStore: true,
-                      fontSize: 8,
-                      radius: 11,
-                    ),
 
+                  const SizedBox(width: 6),
 
-                  // Floating circular Store Logo/Icon overlapping bottom-right
-                  Positioned(
-                    bottom: -2,
-                    right: -2,
-                    child: Container(
-                      width: logoSize,
-                      height: logoSize,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 4,
-                            spreadRadius: 0,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.all(1.5),
-                      child: ClipOval(
-                        child: CustomImage(
-                          image: '${store.logoFullUrl}',
-                          fit: BoxFit.contain,
+                  // --- MIDDLE/RIGHT SECTION: Store Name, Badges, Chips + Rating & Heart ---
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Row 1: [ Store Name (Left) ] <Spacer> [ Green Star + Wishlist Heart Icon (Right) ]
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            // Store Name (Left aligned)
+                            Flexible(
+                              child: Text(
+                                store.name ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.start,
+                                style: robotoBold.copyWith(
+                                  fontSize: 11,
+                                  color: Theme.of(
+                                    context,
+                                  ).textTheme.bodyLarge?.color,
+                                ),
+                              ),
+                            ),
+
+                            // Right: Green Star + Wishlist Heart Icon
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                  if (store.featured == 1) ...[
+                                    Container(
+                                      padding: const EdgeInsets.all(1.5),
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFF1B8A29),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.star,
+                                        color: Colors.white,
+                                        size: 8,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+
+                                // Wishlist Heart Icon (Far Right)
+                                GetBuilder<FavouriteController>(
+                                  builder: (favouriteController) {
+                                    bool isWished = favouriteController
+                                        .wishStoreIdList
+                                        .contains(store.id);
+                                    return InkWell(
+                                      onTap: () {
+                                        if (AuthHelper.isLoggedIn()) {
+                                          isWished
+                                              ? favouriteController
+                                                    .removeFromFavouriteList(
+                                                      store.id,
+                                                      true,
+                                                    )
+                                              : favouriteController
+                                                    .addToFavouriteList(
+                                                      null,
+                                                      store.id,
+                                                      true,
+                                                    );
+                                        } else {
+                                          showCustomSnackBar(
+                                            'you_are_not_logged_in'.tr,
+                                          );
+                                        }
+                                      },
+                                      child: Icon(
+                                        isWished
+                                            ? Icons.favorite
+                                            : Icons.favorite_border,
+                                        size: 19,
+                                        color: isWished
+                                            ? Colors.red
+                                            : Colors.grey.shade700,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      ),
+
+                        const SizedBox(height: 2),
+
+                        // Badges Row: [ Same as Store Price (Blue) ] [ Free Delivery (Green) ]
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          children: [
+                            // Same as Store Price Tag (Darker Blue) - Dynamic based on takeAway
+                            if (isTakeAway)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE8F1FD),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Transform.rotate(
+                                      angle: -0.5,
+                                      child: const Icon(
+                                        Icons.local_offer_outlined,
+                                        size: 8.5,
+                                        color: Color(0xFF104EB2),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2.5),
+                                    Text(
+                                      'same_store_prices'.tr,
+                                      style: robotoBlack.copyWith(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 8.0,
+                                        color: const Color(0xFF104EB2),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                            // Free Delivery Tag (Green) - Dynamic based on store / admin config
+                            if (FreeDeliveryHelper.getFreeDeliveryInfo(store, distance: distance).isEligible) ...[
+                              if (isTakeAway) const SizedBox(width: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF3FAF4),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.electric_moped_outlined,
+                                      size: 8.5,
+                                      color: Color(0xFF1B8A29),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      FreeDeliveryHelper.getFreeDeliveryInfo(store, distance: distance).text,
+                                      style: robotoBlack.copyWith(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 8.0,
+                                        color: const Color(0xFF1B8A29),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+
+                        const SizedBox(height: 3),
+
+                        // Single Line: [ 4.3 ★ (230) ] <Spacer> [ Store Pickup 🛍️ ] [ Delivery 🛵 ]
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            // Left: Rating + Total Reviews
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  (store.avgRating ?? 0).toStringAsFixed(1),
+                                  style: robotoBold.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 10.5,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                const SizedBox(width: 2.5),
+                                const Icon(
+                                  Icons.star,
+                                  size: 11,
+                                  color: Colors.amber,
+                                ),
+                                const SizedBox(width: 2.5),
+                                Text(
+                                  '(${store.ratingCount ?? 0})',
+                                  style: robotoRegular.copyWith(
+                                    fontSize: 9.5,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(width: 4),
+
+                            // Right: Store Pickup & Delivery Chips
+                            Flexible(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // Store Pickup Chip (Only show if pickup_time is valid/not empty/not null)
+                                    if (isTakeAway &&
+                                        store.pickupTime != null &&
+                                        store.pickupTime!.trim().isNotEmpty &&
+                                        store.pickupTime!.trim() != 'null')
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4.5,
+                                          vertical: 2.0,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFFDF6EE),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.shopping_bag_outlined,
+                                                  size: 9.5,
+                                                  color: Color(0xFFE28B36),
+                                                ),
+                                                const SizedBox(width: 1.5),
+                                                Text(
+                                                  'store_pickup'.tr,
+                                                  style: robotoBold.copyWith(
+                                                    fontWeight: FontWeight.w800,
+                                                    fontSize: 7.5,
+                                                    color: const Color(
+                                                      0xFFE28B36,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            Text(
+                                              store.pickupTime!.deliveryTimeTr,
+                                              style: robotoMedium.copyWith(
+                                                fontSize: 8.0,
+                                                color: Colors.black87,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+
+                                    if (isTakeAway &&
+                                        store.pickupTime != null &&
+                                        store.pickupTime!.trim().isNotEmpty &&
+                                        store.pickupTime!.trim() != 'null' &&
+                                        isDelivery)
+                                      const SizedBox(width: 3),
+
+                                    // Delivery Chip
+                                    if (isDelivery)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4.5,
+                                          vertical: 2.0,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF3FAF4),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.delivery_dining,
+                                                  size: 10,
+                                                  color: Color(0xFF1B8A29),
+                                                ),
+                                                const SizedBox(width: 1.5),
+                                                Text(
+                                                  'delivery'.tr,
+                                                  style: robotoBold.copyWith(
+                                                    fontWeight: FontWeight.w800,
+                                                    fontSize: 7.5,
+                                                    color: const Color(
+                                                      0xFF1B8A29,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            Text(
+                                              (store.deliveryTime ?? ' ')
+                                                  .deliveryTimeTr,
+                                              style: robotoMedium.copyWith(
+                                                fontSize: 8.0,
+                                                color: Colors.black87,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              SizedBox(width: horizontalGap),
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.max,
-                    children: [
-                    // Store Name and PLUS badge row
-                    Column(
+
+              const SizedBox(height: 2),
+              const Divider(height: 1, color: Colors.black26),
+              const SizedBox(height: 2),
+
+              // --- 3. BOTTOM FOOTER: Open Now | Min Order | Delivery Time | Distance (km) ---
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // 1. Open Now / Closed Pill: "Open Now •"
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5.5,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isOpen
+                          ? const Color(0xFFF3FAF4)
+                          : const Color(0xFFFFF1F1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      store.name ?? '',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: robotoBold.copyWith(
-                                        fontSize: 15,
-                                        color: Theme.of(
-                                          context,
-                                        ).textTheme.bodyLarge?.color,
-                                      ),
-                                    ),
-                                  ),
-                                  if (store.featured == 1) ...[
-                                    const SizedBox(width: 6),
-                                    Icon(
-                                      Icons.stars,
-                                      color: Theme.of(context).primaryColor,
-                                      size: 18,
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ],
+                        Container(
+                          width: 4,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isOpen
+                                ? const Color(0xFF1B8A29)
+                                : Colors.red,
+                          ),
+                        ),
+                        const SizedBox(width: 2.5),
+                        Text(
+                          isOpen ? 'open_now'.tr : 'closed'.tr,
+                          style: robotoBold.copyWith(
+                            fontSize: 8.5,
+                            color: isOpen
+                                ? const Color(0xFF1B8A29)
+                                : Colors.red,
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                  ),
 
-                    // Ratings & Chips Wrap (Highly responsive, zero overflow, minimalistic spacing)
-                    Wrap(
-                      spacing: 5,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.star,
-                              color: Colors.amber,
-                              size: 13,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              '${store.avgRating?.toStringAsFixed(1) ?? '0.0'} (${store.ratingCount ?? '0'})',
-                              style: robotoBold.copyWith(
-                                fontSize: 11,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if ((store.delivery ?? false) && showAllChips) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.delivery_dining_outlined,
-                                  color: Theme.of(context).primaryColor,
-                                  size: 12,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'home_delivery'.tr,
-                                  style: robotoBold.copyWith(
-                                    fontSize: 12,
-                                    color: Theme.of(context).primaryColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if ((store.takeAway ?? false) && showAllChips) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.yellow.shade200,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.shopping_bag_outlined,
-                                  color: Colors.green.shade900,
-                                  size: 12,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'pickup'.tr,
-                                  style: robotoBold.copyWith(
-                                    fontSize: 12,
-                                    color: Colors.green.shade900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (FreeDeliveryHelper.isFreeDelivery(store)) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade600,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.local_shipping,
-                                  color: Colors.white,
-                                  size: 12,
-                                ),
-                                const SizedBox(width: 2),
-                                Text(
-                                  'free_delivery'.tr,
-                                  style: robotoBold.copyWith(
-                                    fontSize: 12,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (showAllChips) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.blue.shade100,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.local_offer_outlined,
-                                  color: Colors.green.shade900,
-                                  size: 12,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'in_store_price'.tr,
-                                  style: robotoBold.copyWith(
-                                    fontSize: 12,
-                                    color: Colors.green.shade900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if ((Get.find<StoreController>().getDiscount(store) ?? 0) > 0) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.card_giftcard_outlined,
-                                  color: Colors.white,
-                                  size: 12,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'COUPON',
-                                  style: robotoBold.copyWith(
-                                    fontSize: 12,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 4),
+                  // Divider after Open/Closed
+                  Container(width: 1, height: 10, color: Colors.grey.shade300),
 
-                    // Bottom Delivery Specs Row (no horizontal scrolling)
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.access_time_outlined,
-                              color: Colors.grey.shade600,
-                              size: 13,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              (store.deliveryTime ?? '30-45 mins').deliveryTimeTr,
-                              style: robotoMedium.copyWith(
-                                fontSize: 11,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.location_on_outlined,
-                              color: Colors.grey.shade600,
-                              size: 13,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              '${distance.toStringAsFixed(1)} ${'km'.tr}',
-                              style: robotoMedium.copyWith(
-                                fontSize: 11,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        // Row(
-                        //   mainAxisSize: MainAxisSize.min,
-                        //   children: [
-                        //     Icon(
-                        //       Icons.directions_car_outlined,
-                        //       color: FreeDeliveryHelper.isFreeDelivery(store)
-                        //           ? Colors.green.shade600
-                        //           : Colors.grey.shade600,
-                        //       size: 13,
-                        //     ),
-                        //     const SizedBox(width: 2),
-                        //     Text(
-                        //       FreeDeliveryHelper.isFreeDelivery(store)
-                        //           ? 'free'.tr
-                        //           : '$currencySymbol ${store.minimumShippingCharge?.toStringAsFixed(0) ?? '0'}',
-                        //       style: FreeDeliveryHelper.isFreeDelivery(store)
-                        //           ? robotoBold.copyWith(
-                        //               fontSize: 11,
-                        //               color: Colors.green.shade600,
-                        //             )
-                        //           : robotoMedium.copyWith(
-                        //               fontSize: 11,
-                        //               color: Colors.grey.shade700,
-                        //             ),
-                        //     ),
-                        //   ],
-                        // ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-              const SizedBox(width: 4),
-
-              // Wishlist Heart Icon placed beautifully at the trailing end of the card
-              GetBuilder<FavouriteController>(
-                builder: (favouriteController) {
-                  bool isWished = favouriteController.wishStoreIdList.contains(
-                    store.id,
-                  );
-                  return InkWell(
-                    onTap: () {
-                      if (AuthHelper.isLoggedIn()) {
-                        isWished
-                            ? favouriteController.removeFromFavouriteList(
-                                store.id,
-                                true,
-                              )
-                            : favouriteController.addToFavouriteList(
-                                null,
-                                store.id,
-                                true,
-                              );
-                      } else {
-                        showCustomSnackBar('you_are_not_logged_in'.tr);
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(4.0),
-                      child: Icon(
-                        isWished ? Icons.favorite : Icons.favorite_border,
-                        size: 22,
-                        color: isWished ? Theme.of(context).primaryColor : Colors.grey.shade400,
+                  // 2. Min Order: "Min. order SAR 30"
+                  Flexible(
+                    child: Text(
+                      '${'min_order'.tr} $currencySymbol ${store.minimumOrder?.toStringAsFixed(0) ?? '0'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: robotoRegular.copyWith(
+                        fontSize: 9.5,
+                        color: Colors.grey.shade700,
                       ),
                     ),
-                  );
-                },
+                  ),
+
+                  // Divider after Min Order
+                  Container(width: 1, height: 10, color: Colors.grey.shade300),
+
+                  // 3. Delivery Time: "15-40 min 🕒"
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.access_time_rounded,
+                        size: 11.5,
+                        color: Colors.grey.shade500,
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        (store.deliveryTime != null &&
+                                store.deliveryTime!.isNotEmpty)
+                            ? store.deliveryTime!.deliveryTimeTr
+                            : 'delivery'.tr,
+                        style: robotoRegular.copyWith(
+                          fontSize: 9.5,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Divider after Delivery Time
+                  Container(width: 1, height: 10, color: Colors.grey.shade300),
+
+                  // 4. Distance: "4.3 km 📍"
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: 11.5,
+                        color: Colors.grey.shade500,
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        '${distance.toStringAsFixed(1)} ${'km'.tr}',
+                        style: robotoRegular.copyWith(
+                          fontSize: 9.5,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

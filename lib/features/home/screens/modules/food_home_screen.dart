@@ -20,35 +20,37 @@ class FoodHomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: MediaQuery.of(context).size.width,
-          decoration: Get.find<ThemeController>().darkTheme
-              ? null
-              : const BoxDecoration(
-                  image: DecorationImage(
-                    image: AssetImage(Images.foodModuleBannerBg),
-                    fit: BoxFit.cover,
+        RepaintBoundary(
+          child: Container(
+            width: MediaQuery.of(context).size.width,
+            decoration: Get.find<ThemeController>().darkTheme
+                ? null
+                : const BoxDecoration(
+                    image: DecorationImage(
+                      image: AssetImage(Images.foodModuleBannerBg),
+                      fit: BoxFit.cover,
+                    ),
                   ),
-                ),
-          child: const Column(
-            children: [
-              // BadWeatherWidget(),
-              BannerView(isFeatured: false),
-              SizedBox(height: 12),
-            ],
+            child: const Column(
+              children: [
+                // BadWeatherWidget(),
+                BannerView(isFeatured: false),
+                SizedBox(height: 12),
+              ],
+            ),
           ),
         ),
-        const CategoryView(),
+        const RepaintBoundary(child: CategoryView()),
         // isLoggedIn ? const VisitAgainView(fromFood: true) : const SizedBox(),
         // const SpecialOfferView(isFood: true, isShop: false),
-        const HighlightWidget(),
-        const TopOffersNearMe(),
+        const RepaintBoundary(child: HighlightWidget()),
+        const RepaintBoundary(child: TopOffersNearMe()),
         // const BestReviewItemView(),
-        const BestStoreNearbyView(),
-        const ItemThatYouLoveView(forShop: false),
-        const MostPopularItemView(isFood: true, isShop: false),
-        const JustForYouView(),
-        const NewOnMartView(isNewStore: true, isPharmacy: false, isShop: false),
+        const RepaintBoundary(child: BestStoreNearbyView()),
+        const RepaintBoundary(child: ItemThatYouLoveView(forShop: false)),
+        const RepaintBoundary(child: MostPopularItemView(isFood: true, isShop: false)),
+        const RepaintBoundary(child: JustForYouView()),
+        const RepaintBoundary(child: NewOnMartView(isNewStore: true, isPharmacy: false, isShop: false)),
       ],
     );
   }

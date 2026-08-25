@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:friday_sa/common/widgets/cart_count_view.dart';
 import 'package:friday_sa/common/widgets/corner_banner/banner.dart';
 import 'package:friday_sa/common/widgets/corner_banner/corner_discount_tag.dart';
@@ -63,7 +61,7 @@ class ItemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    log("==>>> variante ${item?.toJson()}");
+    // log("==>>> variante ${item?.toJson()}");
     final bool ltr = Get.find<LocalizationController>().isLtr;
     bool desktop = ResponsiveHelper.isDesktop(context);
     num? discount;
@@ -115,7 +113,7 @@ class ItemWidget extends StatelessWidget {
     return Stack(
       children: [
         Container(
-          margin: ResponsiveHelper.isDesktop(context)
+          margin: ResponsiveHelper.isDesktop(context) || inStore
               ? null
               : const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
           decoration: BoxDecoration(
@@ -208,14 +206,7 @@ class ItemWidget extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(
                                     Dimensions.radiusDefault,
                                   ),
-                                  child: CustomImage(
-                                    isHovered: hovered,
-                                    image:
-                                        '${isStore
-                                            ? store != null
-                                                  ? store!.logoFullUrl
-                                                  : ''
-                                            : item!.imageFullUrl}',
+                                  child: Container(
                                     height:
                                         imageHeight ??
                                         (desktop
@@ -224,7 +215,30 @@ class ItemWidget extends StatelessWidget {
                                             ? 100
                                             : 90),
                                     width: imageWidth ?? (desktop ? 120 : 90),
-                                    fit: BoxFit.cover,
+                                    padding: inStore
+                                        ? const EdgeInsets.all(6)
+                                        : EdgeInsets.zero,
+                                    color: inStore
+                                        ? Theme.of(context).cardColor
+                                        : null,
+                                    child: CustomImage(
+                                      isHovered: hovered,
+                                      image:
+                                          '${isStore
+                                              ? store != null
+                                                    ? store!.logoFullUrl
+                                                    : ''
+                                              : item!.imageFullUrl}',
+                                      height:
+                                          imageHeight ??
+                                          (desktop
+                                              ? 120
+                                              : length == null
+                                              ? 100
+                                              : 90),
+                                      width: imageWidth ?? (desktop ? 120 : 90),
+                                      fit: BoxFit.contain,
+                                    ),
                                   ),
                                 ),
                                 (isStore || isCornerTag!)
@@ -250,25 +264,40 @@ class ItemWidget extends StatelessWidget {
                                         isStore: isStore,
                                         isOutOfStock: isOutOfStock,
                                       ),
-                                Positioned(
-                                  top: 5,
-                                  left: 5,
-                                  child: GetBuilder<FavouriteController>(
-                                    builder: (favouriteController) {
-                                      bool isWished = isStore
-                                          ? favouriteController.wishStoreIdList
-                                                .contains(store!.id)
-                                          : favouriteController.wishItemIdList
-                                                .contains(item!.id);
-                                      return CustomFavouriteWidget(
-                                        isWished: isWished,
-                                        isStore: isStore,
-                                        store: store,
-                                        item: item,
-                                      );
-                                    },
-                                  ),
-                                ),
+                                 Positioned(
+                                   top: 4,
+                                   left: ltr ? 4 : null,
+                                   right: ltr ? null : 4,
+                                   child: GetBuilder<FavouriteController>(
+                                     builder: (favouriteController) {
+                                       bool isWished = isStore
+                                           ? favouriteController.wishStoreIdList
+                                                 .contains(store!.id)
+                                           : favouriteController.wishItemIdList
+                                                 .contains(item!.id);
+                                       return Container(
+                                         padding: const EdgeInsets.all(3),
+                                         decoration: BoxDecoration(
+                                           color: Theme.of(context).cardColor.withValues(alpha: 0.85),
+                                           shape: BoxShape.circle,
+                                           boxShadow: [
+                                             BoxShadow(
+                                               color: Colors.black.withValues(alpha: 0.1),
+                                               blurRadius: 4,
+                                             ),
+                                           ],
+                                         ),
+                                         child: CustomFavouriteWidget(
+                                           isWished: isWished,
+                                           isStore: isStore,
+                                           store: store,
+                                           item: item,
+                                           size: 16,
+                                         ),
+                                       );
+                                     },
+                                   ),
+                                 ),
                               ],
                             ),
                             const SizedBox(width: Dimensions.paddingSizeSmall),

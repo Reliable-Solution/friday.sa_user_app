@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/features/store/controllers/store_controller.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
@@ -56,8 +57,8 @@ class FilterView extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 0),
               child: Container(
-                height: 40,
-                width: 40,
+                height: ResponsiveHelper.isDesktop(context) ? 31 : 24,
+                width: ResponsiveHelper.isDesktop(context) ? 31 : 24,
                 decoration: BoxDecoration(
                   color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
@@ -66,22 +67,24 @@ class FilterView extends StatelessWidget {
                 child: Icon(
                   Icons.filter_list,
                   color: Theme.of(context).primaryColor,
+                  size: 17,
                 ),
               ),
             ),
             onSelected: (dynamic value) => storeController.setFilterType(value),
           )
         : Container(
-            height: 40,
-            width: 40,
+            height: 31,
+            width: 31,
             decoration: BoxDecoration(
               color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              border: Border.all(color: Theme.of(context).disabledColor),
+              border: Border.all(color: Theme.of(context).primaryColor),
             ),
             child: Icon(
               Icons.filter_list,
-              color: Theme.of(context).disabledColor,
+              color: Theme.of(context).primaryColor,
+              size: 17,
             ),
           );
   }

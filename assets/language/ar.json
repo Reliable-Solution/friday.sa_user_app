@@ -1,4 +1,9 @@
 {
+  "ready_in": "جاهز في خلال",
+  "on_orders_over": "للطلبات التي تزيد عن",
+  "all_orders": "جميع الطلبات",
+  "browse_by_category": "تصفح حسب الفئة",
+  "out_of_coverage": "خارج نطاق التغطية",
   "connection_to_api_server_failed": "حدث خطأ ما",
   "select_language": "اختر اللغة",
   "save": "حفظ",
@@ -363,6 +368,7 @@
   "profile_updated_successfully": "تم تحديث الملف الشخصي بنجاح",
   "password_updated_successfully": "تم تحديث كلمة المرور بنجاح",
   "new_address_added_successfully": "تمت إضافة العنوان الجديد بنجاح",
+  "address_deleted_successfully": "تم حذف العنوان بنجاح",
   "restaurant_reviews": "تقييمات المطاعم",
   "store_reviews": "تقييمات المتاجر",
   "popular_restaurants": "المطاعم الشائعة",
@@ -1679,5 +1685,11 @@
   "enter_vat_number": "أدخل رقم الشهادة الضريبية",
   "vat_number_field_is_required": "رقم الشهادة الضريبية مطلوب",
   "public_info": "معلومات عامة",
-  "vendor_additional_info": "معلومات البائع الإضافية"
+  "vendor_additional_info": "معلومات البائع الإضافية",
+  "same_store_prices": "نفس أسعار المتجر",
+  "pickup_from_store": "الاستلام من المتجر",
+  "until": "حتى",
+  "delivery": "توصيل",
+  "store_pickup": "الاستلام من المتجر",
+  "min_order": "الحد الأدنى للطلب"
 }

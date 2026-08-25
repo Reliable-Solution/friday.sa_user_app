@@ -64,6 +64,7 @@ class Store {
     this.open,
     this.active,
     this.deliveryTime,
+    this.pickupTime,
     this.categoryIds,
     this.veg,
     this.nonVeg,
@@ -126,6 +127,7 @@ class Store {
     featured = int.parse(json['featured'].toString());
     zoneId = json['zone_id'];
     deliveryTime = json['delivery_time'];
+    pickupTime = json['pickup_time'];
     veg = json['veg'];
     nonVeg = json['non_veg'];
     moduleId = json['module_id'];
@@ -208,6 +210,7 @@ class Store {
   int? open;
   bool? active;
   String? deliveryTime;
+  String? pickupTime;
   List<int>? categoryIds;
   int? veg;
   int? nonVeg;
@@ -269,6 +272,7 @@ class Store {
     data['module_id'] = moduleId;
     data['order_place_to_schedule_interval'] = orderPlaceToScheduleInterval;
     data['delivery_time'] = deliveryTime;
+    data['pickup_time'] = pickupTime;
     data['category_ids'] = categoryIds;
     if (discount != null) {
       data['discount'] = discount!.toJson();

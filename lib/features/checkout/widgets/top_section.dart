@@ -111,16 +111,17 @@ class TopSection extends StatelessWidget {
           ? BoxDecoration(
               color: Theme.of(context).cardColor,
               borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.1), width: 0.5),
+              border: Border.all(
+                color: Theme.of(context).hintColor.withValues(alpha: 0.1),
+                width: 0.5,
+              ),
             )
           : null,
       child: Column(
         children: [
           storeId != null
               ? Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                  ),
+                  decoration: BoxDecoration(color: Theme.of(context).cardColor),
                   padding: const EdgeInsets.symmetric(
                     horizontal: Dimensions.paddingSizeLarge,
                     vertical: Dimensions.paddingSizeSmall,
@@ -319,9 +320,7 @@ class TopSection extends StatelessWidget {
 
           // delivery option
           Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-            ),
+            decoration: BoxDecoration(color: Theme.of(context).cardColor),
             padding: const EdgeInsets.symmetric(
               horizontal: Dimensions.paddingSizeLarge,
               vertical: Dimensions.paddingSizeSmall,
@@ -337,7 +336,10 @@ class TopSection extends StatelessWidget {
                         value: 'delivery',
                         title: 'home_delivery'.tr,
                         charge: charge,
-                        isFree: FreeDeliveryHelper.isFreeDelivery(checkoutController.store, distance: checkoutController.distance),
+                        isFree: FreeDeliveryHelper.isFreeDelivery(
+                          checkoutController.store,
+                          distance: checkoutController.distance,
+                        ),
                         fromWeb: true,
                         total: total,
                         deliveryChargeForView: deliveryChargeForView,
@@ -357,8 +359,10 @@ class TopSection extends StatelessWidget {
                                     value: 'delivery',
                                     title: 'home_delivery'.tr,
                                     charge: charge,
-                                    isFree:
-                                        FreeDeliveryHelper.isFreeDelivery(checkoutController.store, distance: checkoutController.distance),
+                                    isFree: FreeDeliveryHelper.isFreeDelivery(
+                                      checkoutController.store,
+                                      distance: checkoutController.distance,
+                                    ),
                                     fromWeb: true,
                                     total: total,
                                     deliveryChargeForView:
@@ -506,9 +510,7 @@ class TopSection extends StatelessWidget {
           Container(
             decoration: isDesktop
                 ? const BoxDecoration()
-                : BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                  ),
+                : BoxDecoration(color: Theme.of(context).cardColor),
             padding: const EdgeInsets.symmetric(
               vertical: Dimensions.paddingSizeLarge,
               horizontal: Dimensions.paddingSizeLarge,

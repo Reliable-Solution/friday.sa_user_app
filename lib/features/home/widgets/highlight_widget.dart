@@ -152,8 +152,6 @@ class _HighlightWidgetState extends State<HighlightWidget> {
                   ],
                 ),
               )
-            : advertisementController.advertisementList == null
-            ? const AdvertisementShimmer()
             : const SizedBox();
       },
     );

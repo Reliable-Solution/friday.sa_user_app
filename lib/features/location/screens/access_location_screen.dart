@@ -317,13 +317,21 @@ class BottomButton extends StatelessWidget {
                         false,
                       );
                   if (response.isSuccess) {
-                    Get.find<LocationController>().saveAddressAndNavigate(
-                      address,
-                      fromSignUp,
-                      route,
-                      route != null,
-                      ResponsiveHelper.isDesktop(Get.context),
-                    );
+                    if (AuthHelper.isLoggedIn()) {
+                      Get.back();
+                      Get.toNamed(
+                        RouteHelper.getAddAddressRoute(false, false, 0),
+                        arguments: address,
+                      );
+                    } else {
+                      Get.find<LocationController>().saveAddressAndNavigate(
+                        address,
+                        fromSignUp,
+                        route,
+                        route != null,
+                        ResponsiveHelper.isDesktop(Get.context),
+                      );
+                    }
                   } else {
                     Get.back();
                     if (ResponsiveHelper.isDesktop(Get.context)) {

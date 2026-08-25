@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
-import 'package:friday_sa/helper/string_extension.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import '../../../util/styles.dart';
 import '../../category/controllers/category_controller.dart';
@@ -57,10 +56,10 @@ class CatSubCategoryWidget extends StatelessWidget {
                       },
                     ),
                   ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
                 if (storeController.isSubCatLoad || storeController.subCategoryList.isNotEmpty)
                   Padding(
-                    padding: EdgeInsets.only(left: storeController.isSubCatLoad ? 0 : 20),
+                    padding: const EdgeInsets.only(left: 0),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [

@@ -169,17 +169,26 @@ class _WebBestStoreNearbyViewWidgetState
                                               0,
                                               5,
                                             ),
-                                            child: Text(
-                                              'see_all'.tr,
-                                              style: robotoMedium.copyWith(
-                                                fontSize:
-                                                    Dimensions.fontSizeSmall,
-                                                color: Theme.of(
-                                                  context,
-                                                ).primaryColor,
-                                                decoration:
-                                                    TextDecoration.underline,
-                                              ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  'see_all'.tr,
+                                                  style: robotoMedium.copyWith(
+                                                    fontSize:
+                                                        Dimensions.fontSizeSmall,
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).primaryColor,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Icon(
+                                                  Icons.arrow_forward_ios,
+                                                  size: 11,
+                                                  color: Theme.of(context).primaryColor,
+                                                ),
+                                              ],
                                             ),
                                           ),
                                         ),

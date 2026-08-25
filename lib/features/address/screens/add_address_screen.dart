@@ -127,7 +127,8 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         Get.find<ProfileController>().userInfoModel == null) {
       Get.find<ProfileController>().getUserInfo();
     }
-    if (widget.address == null) {
+    AddressModel? passedAddress = widget.address ?? Get.arguments;
+    if (passedAddress == null) {
       _initialPosition = LatLng(
         double.parse(
           Get.find<SplashController>().configModel!.defaultLocation!.lat ?? '0',
@@ -137,10 +138,10 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         ),
       );
     } else {
-      Get.find<LocationController>().setUpdateAddress(widget.address!);
+      Get.find<LocationController>().setUpdateAddress(passedAddress);
       _initialPosition = LatLng(
-        double.parse(widget.address!.latitude ?? '0'),
-        double.parse(widget.address!.longitude ?? '0'),
+        double.parse(passedAddress.latitude ?? '0'),
+        double.parse(passedAddress.longitude ?? '0'),
       );
 
       if (widget.address!.addressType == 'home') {

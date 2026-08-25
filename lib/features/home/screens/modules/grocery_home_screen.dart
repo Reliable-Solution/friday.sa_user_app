@@ -23,32 +23,34 @@ class GroceryHomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: MediaQuery.of(context).size.width,
-          color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
-          child: const Column(
-            children: [
-              // BadWeatherWidget(),
-              BannerView(isFeatured: false),
-              SizedBox(height: 12),
-            ],
+        RepaintBoundary(
+          child: Container(
+            width: MediaQuery.of(context).size.width,
+            color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
+            child: const Column(
+              children: [
+                // BadWeatherWidget(),
+                BannerView(isFeatured: false),
+                SizedBox(height: 4),
+              ],
+            ),
           ),
         ),
-        const CategoryView(),
+        const RepaintBoundary(child: CategoryView()),
         // isLoggedIn ? const VisitAgainView() : const SizedBox(),
         // const SpecialOfferView(isFood: false, isShop: false),
-        const HighlightWidget(),
-        const FlashSaleViewWidget(),
-        const BestStoreNearbyView(),
-        const MostPopularItemView(isFood: false, isShop: false),
-        const MiddleSectionBannerView(),
+        const RepaintBoundary(child: HighlightWidget()),
+        const RepaintBoundary(child: FlashSaleViewWidget()),
+        const RepaintBoundary(child: BestStoreNearbyView()),
+        const RepaintBoundary(child: MostPopularItemView(isFood: false, isShop: false)),
+        const RepaintBoundary(child: MiddleSectionBannerView()),
         // const BestReviewItemView(),
-        const JustForYouView(),
-        const TopOffersNearMe(),
-        const ItemThatYouLoveView(forShop: false),
-        isLoggedIn ? const PromoCodeBannerView() : const SizedBox(),
-        const NewOnMartView(isPharmacy: false, isShop: false),
-        const PromotionalBannerView(),
+        const RepaintBoundary(child: JustForYouView()),
+        const RepaintBoundary(child: TopOffersNearMe()),
+        const RepaintBoundary(child: ItemThatYouLoveView(forShop: false)),
+        isLoggedIn ? const RepaintBoundary(child: PromoCodeBannerView()) : const SizedBox(),
+        const RepaintBoundary(child: NewOnMartView(isPharmacy: false, isShop: false)),
+        const RepaintBoundary(child: PromotionalBannerView()),
       ],
     );
   }

@@ -170,12 +170,25 @@ class LocationService implements LocationServiceInterface {
     Response response = await locationRepoInterface.searchLocation(text);
     if (response.statusCode == 200) {
       predictionList = [];
-      response.body['suggestions'].forEach(
-        (prediction) =>
-            predictionList.add(PredictionModel.fromJson(prediction)),
-      );
+      if (response.body is List) {
+        for (var prediction in response.body) {
+          predictionList.add(PredictionModel.fromJson(prediction));
+        }
+      } else if (response.body is Map && response.body['suggestions'] != null) {
+        response.body['suggestions'].forEach(
+          (prediction) =>
+              predictionList.add(PredictionModel.fromJson(prediction)),
+        );
+      } else if (response.body is Map && response.body['predictions'] != null) {
+        response.body['predictions'].forEach(
+          (prediction) =>
+              predictionList.add(PredictionModel.fromJson(prediction)),
+        );
+      }
     } else {
-      showCustomSnackBar(response.body['error_message'] ?? response.bodyString);
+      if (response.body is Map) {
+        showCustomSnackBar(response.body['error_message'] ?? response.bodyString);
+      }
     }
     return predictionList;
   }

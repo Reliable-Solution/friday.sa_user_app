@@ -187,7 +187,7 @@ class _ChooseLanguageScreenState extends State<ChooseLanguageScreen> {
                                 Navigator.pop(context);
                               } else {
                                 Get.offNamed(
-                                  RouteHelper.getCountryRoute('splash'),
+                                  RouteHelper.getOnBoardingRoute(),
                                 );
                               }
                             } else {

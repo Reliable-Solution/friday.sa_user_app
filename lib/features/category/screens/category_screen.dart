@@ -46,101 +46,96 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   width: Dimensions.webMaxWidth,
                   child: GetBuilder<CategoryController>(
                     builder: (catController) {
-                      return catController.categoryList != null
-                          ? catController.categoryList!.isNotEmpty
-                                ? GridView.builder(
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
-                                    shrinkWrap: true,
-                                    gridDelegate:
-                                        SliverGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount:
-                                              ResponsiveHelper.isDesktop(
-                                                context,
-                                              )
-                                              ? 6
-                                              : ResponsiveHelper.isTab(context)
-                                              ? 4
-                                              : 3,
-                                          childAspectRatio: 1 / 1,
-                                          mainAxisSpacing:
-                                              Dimensions.paddingSizeSmall,
-                                          crossAxisSpacing:
-                                              Dimensions.paddingSizeSmall,
-                                        ),
-                                    padding: const EdgeInsets.all(
-                                      Dimensions.paddingSizeSmall,
+                      if (catController.categoryList == null) {
+                        return const Center(
+                          child: CircularProgressIndicator(),
+                        );
+                      }
+                      if (catController.categoryList!.isEmpty) {
+                        return NoDataScreen(text: 'no_category_found'.tr);
+                      }
+
+                      final List<Color> bgColors = [
+                        const Color(0xFFEAF8F1), // Light mint green
+                        const Color(0xFFFDF0EE), // Light peach/pink
+                        const Color(0xFFF2F5F8), // Soft lavender/gray
+                        const Color(0xFFEBF5FA), // Light sky blue
+                        const Color(0xFFFFF8E7), // Light warm yellow
+                      ];
+
+                      return GridView.builder(
+                        physics: const NeverScrollableScrollPhysics(),
+                        shrinkWrap: true,
+                        gridDelegate:
+                            SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount:
+                              ResponsiveHelper.isDesktop(context)
+                                  ? 6
+                                  : ResponsiveHelper.isTab(context)
+                                  ? 4
+                                  : 3,
+                          childAspectRatio: 0.75,
+                          mainAxisSpacing: Dimensions.paddingSizeDefault,
+                          crossAxisSpacing: Dimensions.paddingSizeDefault,
+                        ),
+                        padding: const EdgeInsets.all(
+                          Dimensions.paddingSizeDefault,
+                        ),
+                        itemCount: catController.categoryList!.length,
+                        itemBuilder: (context, index) {
+                          Color cardBg = bgColors[index % bgColors.length];
+
+                          return InkWell(
+                            onTap: () => Get.toNamed(
+                              RouteHelper.getCategoryItemRoute(
+                                catController.categoryList![index].id,
+                                catController.categoryList![index].name!,
+                              ),
+                            ),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Square Pastel Container with Image Inside
+                                AspectRatio(
+                                  aspectRatio: 1,
+                                  child: Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: cardBg,
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
-                                    itemCount:
-                                        catController.categoryList!.length,
-                                    itemBuilder: (context, index) {
-                                      return InkWell(
-                                        onTap: () => Get.toNamed(
-                                          RouteHelper.getCategoryItemRoute(
-                                            catController
-                                                .categoryList![index]
-                                                .id,
-                                            catController
-                                                .categoryList![index]
-                                                .name!,
-                                          ),
-                                        ),
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context).cardColor,
-                                            borderRadius: BorderRadius.circular(
-                                              Dimensions.radiusSmall,
-                                            ),
-                                            boxShadow: const [
-                                              BoxShadow(
-                                                color: Colors.black12,
-                                                blurRadius: 5,
-                                                spreadRadius: 1,
-                                              ),
-                                            ],
-                                          ),
-                                          alignment: Alignment.center,
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              ClipRRect(
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                      Dimensions.radiusSmall,
-                                                    ),
-                                                child: CustomImage(
-                                                  height: 50,
-                                                  width: 50,
-                                                  fit: BoxFit.cover,
-                                                  image:
-                                                      '${catController.categoryList![index].imageFullUrl}',
-                                                ),
-                                              ),
-                                              const SizedBox(
-                                                height: Dimensions
-                                                    .paddingSizeExtraSmall,
-                                              ),
-                                              Text(
-                                                catController
-                                                    .categoryList![index]
-                                                    .name!,
-                                                textAlign: TextAlign.center,
-                                                style: robotoMedium.copyWith(
-                                                  fontSize:
-                                                      Dimensions.fontSizeSmall,
-                                                ),
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  )
-                                : NoDataScreen(text: 'no_category_found'.tr)
-                          : const Center(child: CircularProgressIndicator());
+                                    child: Center(
+                                      child: CustomImage(
+                                        image:
+                                            '${catController.categoryList![index].imageFullUrl}',
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                // Category Name Below the square container
+                                Text(
+                                  catController.categoryList![index].name!,
+                                  textAlign: TextAlign.center,
+                                  style: robotoMedium.copyWith(
+                                    fontSize: 12,
+                                    height: 1.15,
+                                    color: Theme.of(context)
+                                        .textTheme
+                                        .bodyLarge
+                                        ?.color,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      );
                     },
                   ),
                 ),

@@ -18,28 +18,30 @@ class PharmacyHomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: MediaQuery.of(context).size.width,
-          color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
-          child: const Column(
-            children: [
-              // BadWeatherWidget(),
-              BannerView(isFeatured: false),
-              SizedBox(height: 12),
-            ],
+        RepaintBoundary(
+          child: Container(
+            width: MediaQuery.of(context).size.width,
+            color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
+            child: const Column(
+              children: [
+                // BadWeatherWidget(),
+                BannerView(isFeatured: false),
+                SizedBox(height: 12),
+              ],
+            ),
           ),
         ),
-        const CategoryView(),
+        const RepaintBoundary(child: CategoryView()),
         // isLoggedIn ? const VisitAgainView() : const SizedBox(),
         // const ProductWithCategoriesView(),
-        const HighlightWidget(),
-        const MiddleSectionBannerView(),
-        const BestStoreNearbyView(),
-        const JustForYouView(),
-        const TopOffersNearMe(),
-        const NewOnMartView(isShop: false, isPharmacy: true, isNewStore: true),
-        const CommonConditionView(),
-        const PromotionalBannerView(),
+        const RepaintBoundary(child: HighlightWidget()),
+        const RepaintBoundary(child: MiddleSectionBannerView()),
+        const RepaintBoundary(child: BestStoreNearbyView()),
+        const RepaintBoundary(child: JustForYouView()),
+        const RepaintBoundary(child: TopOffersNearMe()),
+        const RepaintBoundary(child: NewOnMartView(isShop: false, isPharmacy: true, isNewStore: true)),
+        const RepaintBoundary(child: CommonConditionView()),
+        const RepaintBoundary(child: PromotionalBannerView()),
       ],
     );
   }

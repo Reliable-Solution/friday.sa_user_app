@@ -16,9 +16,9 @@ class StoreBannerWidget extends StatelessWidget {
     return (storeController.storeBanners != null &&
             storeController.storeBanners!.isNotEmpty)
         ? Container(
-            height: context.width * 0.3,
+            height: context.width * 0.22,
             width: double.infinity,
-            margin: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
+            margin: const EdgeInsets.only(top: 4),
             child: CarouselSlider.builder(
               options: CarouselOptions(
                 autoPlay: true,

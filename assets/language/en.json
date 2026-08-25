@@ -1,4 +1,9 @@
 {
+  "ready_in": "Ready in",
+  "on_orders_over": "On orders over",
+  "all_orders": "All orders",
+  "browse_by_category": "Browse by Category",
+  "out_of_coverage": "Out of Zone",
   "connection_to_api_server_failed": "Something went wrong",
   "select_language": "Select Language",
   "save": "Save",
@@ -362,6 +367,7 @@
   "profile_updated_successfully": "Profile updated successfully",
   "password_updated_successfully": "Password updated successfully",
   "new_address_added_successfully": "New address added successfully",
+  "address_deleted_successfully": "Address deleted successfully",
   "restaurant_reviews": "Restaurant Reviews",
   "store_reviews": "Store Reviews",
   "popular_restaurants": "Popular Restaurants",
@@ -1679,5 +1685,14 @@
   "enter_vat_number": "Enter VAT Number",
   "vat_number_field_is_required": "VAT Number is required",
   "public_info": "Public Information",
-  "vendor_additional_info": "Vendor Additional Info"
+  "vendor_additional_info": "Vendor Additional Info",
+  "same_store_prices": "Same store prices",
+  "pickup_from_store": "Pickup from store",
+  "ready_in_10_min": "Ready in 10 min",
+  "all_orders": "All orders",
+  "until": "Until",
+  "delivery": "Delivery",
+  "store_pickup": "Store Pickup",
+  "within_10_min": "Within 10 min",
+  "min_order": "Min. order"
 }

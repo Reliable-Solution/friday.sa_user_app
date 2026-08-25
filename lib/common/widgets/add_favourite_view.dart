@@ -62,7 +62,7 @@ class AddFavouriteView extends StatelessWidget {
           },
           child: Icon(
             isWished ? Icons.favorite : Icons.favorite_border,
-            color: Theme.of(context).primaryColor,
+            color: const Color(0xFF1B8A29),
             size: 20,
           ),
         );

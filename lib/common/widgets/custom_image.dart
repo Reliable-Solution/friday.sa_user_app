@@ -78,6 +78,8 @@ class CustomImage extends StatelessWidget {
               fit: fit,
               alignment: alignment,
               color: color,
+              memCacheWidth: width != null && width! > 0 && width! < 1000 ? (width! * 2).toInt() : 600,
+              memCacheHeight: height != null && height! > 0 && height! < 1000 ? (height! * 2).toInt() : null,
               placeholder: (context, url) => Image.asset(
                 placeholder.isNotEmpty
                     ? placeholder

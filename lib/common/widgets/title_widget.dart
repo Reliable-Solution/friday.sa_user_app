@@ -1,16 +1,22 @@
 
 import 'package:get/get.dart';
 import 'package:friday_sa/features/language/controllers/language_controller.dart';
-import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
 import 'package:flutter/material.dart';
 
 class TitleWidget extends StatelessWidget {
-  const TitleWidget({super.key, required this.title, this.onTap, this.image});
+  const TitleWidget({
+    super.key,
+    required this.title,
+    this.onTap,
+    this.image,
+    this.fontSize,
+  });
   final String title;
   final Function? onTap;
   final String? image;
+  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -24,15 +30,17 @@ class TitleWidget extends StatelessWidget {
             Text(
               title,
               style: robotoBold.copyWith(
-                fontSize: ResponsiveHelper.isDesktop(context)
-                    ? Dimensions.fontSizeExtraLarge
-                    : Dimensions.fontSizeExtraLarge,
-                fontWeight: FontWeight.w800,
+                fontSize: fontSize ?? Dimensions.fontSizeLarge,
+                color: Theme.of(context).textTheme.bodyLarge?.color,
               ),
             ),
             const SizedBox(width: Dimensions.paddingSizeSmall),
             image != null
-                ? Image.asset(image!, height: 20, width: 20)
+                ? Image.asset(
+                    image!,
+                    height: fontSize != null ? (fontSize! + 2) : 20,
+                    width: fontSize != null ? (fontSize! + 2) : 20,
+                  )
                 : const SizedBox(),
           ],
         ),
@@ -46,13 +54,23 @@ class TitleWidget extends StatelessWidget {
                     ltr ? 0 : 10,
                     5,
                   ),
-                  child: Text(
-                    'see_all'.tr,
-                    style: robotoMedium.copyWith(
-                      fontSize: Dimensions.fontSizeSmall,
-                      color: Theme.of(context).primaryColor,
-                      decoration: TextDecoration.underline,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'see_all'.tr,
+                        style: robotoBold.copyWith(
+                          fontSize: Dimensions.fontSizeSmall,
+                          color: const Color(0xFF1B8A29),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.arrow_forward_ios,
+                        size: 11,
+                        color: Color(0xFF1B8A29),
+                      ),
+                    ],
                   ),
                 ),
               )

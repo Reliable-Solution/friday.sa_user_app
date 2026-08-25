@@ -102,7 +102,7 @@ class _JustForYouViewState extends State<JustForYouView> {
                       ),
                     )
                   : const SizedBox()
-            : /*const JustForYouShimmerView();*/ const CircleListViewShimmerView();
+            : const SizedBox();
       },
     );
   }

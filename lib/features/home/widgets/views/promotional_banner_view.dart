@@ -19,7 +19,7 @@ class PromotionalBannerView extends StatelessWidget {
                       height: 90,
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(
-                        vertical: Dimensions.paddingSizeDefault,
+                        vertical: Dimensions.paddingSizeExtraSmall,
                         horizontal: Dimensions.paddingSizeDefault,
                       ),
                       decoration: BoxDecoration(
@@ -42,7 +42,7 @@ class PromotionalBannerView extends StatelessWidget {
                       ),
                     )
                   : const SizedBox()
-            : const PromotionalBannerShimmerView();
+            : const SizedBox();
       },
     );
   }

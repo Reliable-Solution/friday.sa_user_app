@@ -17,6 +17,7 @@ import 'package:friday_sa/features/parcel/controllers/parcel_controller.dart';
 import 'package:friday_sa/features/store/controllers/store_controller.dart';
 import 'package:friday_sa/features/rental_module/rental_cart_screen/taxi_cart_screen.dart';
 import 'package:friday_sa/features/rental_module/rental_favourite/screens/vehicle_favourite_screen.dart';
+import 'package:friday_sa/helper/address_helper.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/helper/route_helper.dart';
@@ -143,7 +144,9 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> suggestAddressBottomSheet() async {
     active = await Get.find<LocationController>().checkLocationActive();
+    bool hasSavedAddress = AddressHelper.getUserAddressFromSharedPref() != null;
     if (widget.fromSplash &&
+        !hasSavedAddress &&
         Get.find<LocationController>().showLocationSuggestion &&
         active) {
       Future.delayed(const Duration(seconds: 1), () {
@@ -215,7 +218,6 @@ class DashboardScreenState extends State<DashboardScreen> {
                   ? orderController.runningOrderModel!.orders!
                   : [];
 
-              
               List<OrderModel> reversOrder = List.from(runningOrder.reversed);
 
               return SafeArea(
@@ -270,7 +272,9 @@ class DashboardScreenState extends State<DashboardScreen> {
                                     isParcel = isParcel && !isTaxiWithCache;
 
                                     _screens = [
-                                      HomeScreen(isLoad: widget.isLoad),
+                                      _screens.isNotEmpty
+                                          ? _screens[0]
+                                          : HomeScreen(isLoad: widget.isLoad),
                                       isParcel
                                           ? const AddressScreen(
                                               fromDashboard: true,
@@ -282,33 +286,45 @@ class DashboardScreenState extends State<DashboardScreen> {
                                       OrderScreen(index: isTaxi ? 1 : 0),
                                       const MenuScreen(),
                                     ];
-                                    bool hideBar = ResponsiveHelper.isDesktop(context) ||
-                                        (widget.fromSplash &&
-                                            Get.find<LocationController>().showLocationSuggestion &&
-                                            active) ||
+                                    bool hideBar =
+                                        ResponsiveHelper.isDesktop(context) ||
                                         (orderController.showBottomSheet &&
-                                            orderController.runningOrderModel != null &&
-                                            orderController.runningOrderModel!.orders!.isNotEmpty &&
+                                            orderController.runningOrderModel !=
+                                                null &&
+                                            orderController
+                                                .runningOrderModel!
+                                                .orders!
+                                                .isNotEmpty &&
                                             _isLogin);
-                                    
+
                                     if (hideBar) {
                                       return const SizedBox();
                                     }
 
-                                    Color barBgColor = Colors.white; // Pristine proper solid white!
-                                    Color barBorderColor = Colors.black.withValues(alpha: 0.04); // Extremely clean, thin soft grey border!
-                                    
+                                    Color barBgColor = Colors
+                                        .white; // Pristine proper solid white!
+                                    Color
+                                    barBorderColor = Colors.black.withValues(
+                                      alpha: 0.04,
+                                    ); // Extremely clean, thin soft grey border!
+
                                     if (Get.isDarkMode) {
                                       barBgColor = const Color(0xFF141414);
-                                      barBorderColor = Colors.white.withValues(alpha: 0.08);
+                                      barBorderColor = Colors.white.withValues(
+                                        alpha: 0.08,
+                                      );
                                     }
 
                                     return Container(
                                       width: size.width,
                                       height: GetPlatform.isIOS ? 100 : 85,
                                       color: Colors.transparent,
-                                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                                      margin: EdgeInsets.only(bottom: GetPlatform.isIOS ? 18 : 10),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      margin: EdgeInsets.only(
+                                        bottom: GetPlatform.isIOS ? 18 : 10,
+                                      ),
                                       child: Stack(
                                         clipBehavior: Clip.none,
                                         children: [
@@ -325,7 +341,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                                               ),
                                             ),
                                           ),
-                                          
+
                                           // 4 Tab Items Row
                                           Positioned(
                                             left: 0,
@@ -333,12 +349,15 @@ class DashboardScreenState extends State<DashboardScreen> {
                                             bottom: 0,
                                             height: 70,
                                             child: Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.spaceEvenly,
                                               children: [
                                                 BottomNavItemWidget(
                                                   title: 'home'.tr,
-                                                  selectedIcon: Images.homeSelect,
-                                                  unSelectedIcon: Images.homeUnselect,
+                                                  selectedIcon:
+                                                      Images.homeSelect,
+                                                  unSelectedIcon:
+                                                      Images.homeUnselect,
                                                   isSelected: _pageIndex == 0,
                                                   onTap: () => _setPage(0),
                                                 ),
@@ -353,16 +372,21 @@ class DashboardScreenState extends State<DashboardScreen> {
                                                       : Images.favouriteSelect,
                                                   unSelectedIcon: isParcel
                                                       ? Images.addressUnselect
-                                                      : Images.favouriteUnselect,
+                                                      : Images
+                                                            .favouriteUnselect,
                                                   isSelected: _pageIndex == 1,
                                                   onTap: () => _setPage(1),
                                                 ),
                                                 // Spacer for the center Floating Button
                                                 const SizedBox(width: 72),
                                                 BottomNavItemWidget(
-                                                  title: isTaxi ? 'trips'.tr : 'orders'.tr,
-                                                  selectedIcon: Images.orderSelect,
-                                                  unSelectedIcon: Images.orderUnselect,
+                                                  title: isTaxi
+                                                      ? 'trips'.tr
+                                                      : 'orders'.tr,
+                                                  selectedIcon:
+                                                      Images.orderSelect,
+                                                  unSelectedIcon:
+                                                      Images.orderUnselect,
                                                   isSelected: _pageIndex == 3,
                                                   onTap: () => _setPage(3),
                                                 ),
@@ -376,20 +400,27 @@ class DashboardScreenState extends State<DashboardScreen> {
                                               ],
                                             ),
                                           ),
-                                          
+
                                           // Center Floating Action Button
                                           Positioned(
-                                            bottom: 27, // Overlapping the notch beautifully
-                                            left: (size.width - 32) / 2 - 27, // 32 is horizontal padding, 27 is button half-width
+                                            bottom:
+                                                27, // Overlapping the notch beautifully
+                                            left:
+                                                (size.width - 32) / 2 -
+                                                27, // 32 is horizontal padding, 27 is button half-width
                                             child: Container(
                                               width: 54,
                                               height: 54,
                                               decoration: BoxDecoration(
-                                                color: Theme.of(context).primaryColor, // Dynamic primary theme color!
+                                                color: Theme.of(
+                                                  context,
+                                                ).primaryColor, // Dynamic primary theme color!
                                                 shape: BoxShape.circle,
                                                 boxShadow: [
                                                   BoxShadow(
-                                                    color: Theme.of(context).primaryColor.withValues(alpha: 0.4),
+                                                    color: Theme.of(context)
+                                                        .primaryColor
+                                                        .withValues(alpha: 0.4),
                                                     blurRadius: 12,
                                                     spreadRadius: 1,
                                                     offset: const Offset(0, 4),
@@ -399,40 +430,53 @@ class DashboardScreenState extends State<DashboardScreen> {
                                               child: Material(
                                                 color: Colors.transparent,
                                                 child: InkWell(
-                                                  borderRadius: BorderRadius.circular(27),
+                                                  borderRadius:
+                                                      BorderRadius.circular(27),
                                                   onTap: () {
                                                     if (isParcel) {
                                                       showModalBottomSheet(
                                                         context: context,
-                                                        isScrollControlled: true,
-                                                        backgroundColor: Colors.transparent,
-                                                        builder: (con) => ParcelBottomSheetWidget(
-                                                          parcelCategoryList: Get.find<ParcelController>().parcelCategoryList,
-                                                        ),
+                                                        isScrollControlled:
+                                                            true,
+                                                        backgroundColor:
+                                                            Colors.transparent,
+                                                        builder: (con) =>
+                                                            ParcelBottomSheetWidget(
+                                                              parcelCategoryList:
+                                                                  Get.find<
+                                                                        ParcelController
+                                                                      >()
+                                                                      .parcelCategoryList,
+                                                            ),
                                                       );
                                                     } else if (isTaxiWithCache) {
-                                                      Get.to(() => const TaxiCartScreen());
+                                                      Get.to(
+                                                        () =>
+                                                            const TaxiCartScreen(),
+                                                      );
                                                     } else {
-                                                      Get.toNamed(RouteHelper.getCartRoute());
+                                                      Get.toNamed(
+                                                        RouteHelper.getCartRoute(),
+                                                      );
                                                     }
                                                   },
-                                                   child: Center(
-                                                     child: isTaxiWithCache
-                                                         ? TaxiCartWidget(
-                                                             color: Colors.white,
-                                                             size: 22,
-                                                           )
-                                                         : isParcel
-                                                         ? const Icon(
-                                                             CupertinoIcons.add,
-                                                             size: 30,
-                                                             color: Colors.white,
-                                                           )
-                                                         : CartWidget(
-                                                             color: Colors.white,
-                                                             size: 22,
-                                                           ),
-                                                   ),
+                                                  child: Center(
+                                                    child: isTaxiWithCache
+                                                        ? TaxiCartWidget(
+                                                            color: Colors.white,
+                                                            size: 22,
+                                                          )
+                                                        : isParcel
+                                                        ? const Icon(
+                                                            CupertinoIcons.add,
+                                                            size: 30,
+                                                            color: Colors.white,
+                                                          )
+                                                        : CartWidget(
+                                                            color: Colors.white,
+                                                            size: 22,
+                                                          ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -555,7 +599,9 @@ class DashboardScreenState extends State<DashboardScreen> {
                 child: Icon(
                   icon,
                   size: 25,
-                  color: isSelected ? Theme.of(context).primaryColor : Colors.grey.shade500,
+                  color: isSelected
+                      ? Theme.of(context).primaryColor
+                      : Colors.grey.shade500,
                 ),
               ),
               const SizedBox(height: 3),
@@ -597,7 +643,7 @@ class NotchedBottomBarPainter extends CustomPainter {
       ..strokeWidth = 1.0;
 
     final path = Path();
-    
+
     double r = 16.0; // Corner radius of the bar
     double cx = size.width / 2;
     double notchWidth = 72.0;
@@ -606,36 +652,47 @@ class NotchedBottomBarPainter extends CustomPainter {
     // Start top-left corner
     path.moveTo(0, r);
     path.quadraticBezierTo(0, 0, r, 0);
-    
+
     // Line to left side of the notch
     path.lineTo(cx - notchWidth / 2, 0);
-    
+
     // Left notch curve
     path.cubicTo(
-      cx - notchWidth / 2 + 12, 0,
-      cx - notchWidth / 2 + 4, notchHeight,
-      cx, notchHeight,
+      cx - notchWidth / 2 + 12,
+      0,
+      cx - notchWidth / 2 + 4,
+      notchHeight,
+      cx,
+      notchHeight,
     );
-    
+
     // Right notch curve
     path.cubicTo(
-      cx + notchWidth / 2 - 4, notchHeight,
-      cx + notchWidth / 2 - 12, 0,
-      cx + notchWidth / 2, 0,
+      cx + notchWidth / 2 - 4,
+      notchHeight,
+      cx + notchWidth / 2 - 12,
+      0,
+      cx + notchWidth / 2,
+      0,
     );
-    
+
     // Line to top-right corner
     path.lineTo(size.width - r, 0);
     path.quadraticBezierTo(size.width, 0, size.width, r);
-    
+
     // Line to bottom-right corner
     path.lineTo(size.width, size.height - r);
-    path.quadraticBezierTo(size.width, size.height, size.width - r, size.height);
-    
+    path.quadraticBezierTo(
+      size.width,
+      size.height,
+      size.width - r,
+      size.height,
+    );
+
     // Line to bottom-left corner
     path.lineTo(r, size.height);
     path.quadraticBezierTo(0, size.height, 0, size.height - r);
-    
+
     path.close();
 
     // Draw highly premium top-oriented drop shadow using custom soft blurs

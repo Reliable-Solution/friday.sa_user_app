@@ -11,7 +11,6 @@ import 'package:friday_sa/common/widgets/item_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/features/favourite/widgets/fav_item_card_widget.dart';
-import 'package:friday_sa/helper/free_delivery_helper.dart';
 import 'package:friday_sa/features/favourite/widgets/fav_store_card_widget.dart';
 
 class ItemsView extends StatefulWidget {
@@ -69,7 +68,6 @@ class _ItemsViewState extends State<ItemsView> {
         !isNull
             ? length > 0
                   ? GridView.builder(
-                      key: UniqueKey(),
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisSpacing: widget.isFavourite
                             ? Dimensions.paddingSizeDefault
@@ -86,17 +84,15 @@ class _ItemsViewState extends State<ItemsView> {
                             ? 2
                             : Dimensions.paddingSizeSmall,
                         mainAxisExtent: widget.isFavourite
-                            ? (widget.isStore ? 122 : 245)
+                            ? (widget.isStore ? 140 : 245)
                             : ResponsiveHelper.isDesktop(context) &&
                                   widget.isStore
                             ? 225
                             : ResponsiveHelper.isMobile(context)
                             ? widget.stores != null && widget.isStore
-                                  ? (widget.stores!.any((s) => s != null && FreeDeliveryHelper.isFreeDelivery(s))
-                                      ? (MediaQuery.of(context).size.width < 340 ? 130 : 145)
-                                      : (MediaQuery.of(context).size.width < 340 ? 120 : 135))
-                                  : 125
-                            : 125,
+                                  ? 100
+                                  : 105
+                            : 100,
                         crossAxisCount: widget.isFavourite
                             ? (ResponsiveHelper.isMobile(context)
                                   ? (widget.isStore ? 1 : 2)
@@ -164,7 +160,6 @@ class _ItemsViewState extends State<ItemsView> {
                               : 'no_item_available'.tr),
                     )
             : GridView.builder(
-                key: UniqueKey(),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisSpacing: widget.isFavourite
                       ? Dimensions.paddingSizeDefault

@@ -1,7 +1,5 @@
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
-import 'package:friday_sa/common/controllers/theme_controller.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
 import 'package:friday_sa/features/banner/controllers/banner_controller.dart';
 import 'package:friday_sa/features/brands/controllers/brands_controller.dart';
@@ -15,7 +13,6 @@ import 'package:friday_sa/features/item/controllers/campaign_controller.dart';
 import 'package:friday_sa/features/category/controllers/category_controller.dart';
 import 'package:friday_sa/features/coupon/controllers/coupon_controller.dart';
 import 'package:friday_sa/features/flash_sale/controllers/flash_sale_controller.dart';
-import 'package:friday_sa/features/language/controllers/language_controller.dart';
 import 'package:friday_sa/features/location/controllers/location_controller.dart';
 import 'package:friday_sa/features/notification/controllers/notification_controller.dart';
 import 'package:friday_sa/features/item/controllers/item_controller.dart';
@@ -74,25 +71,8 @@ class HomeScreen extends StatefulWidget {
             .moduleConfig!
             .module!
             .isTaxi!) {
+      // Priority 1: Primary Above-the-Fold Content (Immediate)
       Get.find<BannerController>().getBannerList(reload);
-      Get.find<StoreController>().getRecommendedStoreList(fromRecall: !reload);
-      if (Get.find<SplashController>().module!.moduleType.toString() ==
-          AppConstants.grocery) {
-        Get.find<FlashSaleController>().getFlashSale(reload, false);
-      }
-      if (Get.find<SplashController>().module!.moduleType.toString() ==
-          AppConstants.eCommerce) {
-        Get.find<ItemController>().getFeaturedCategoriesItemList(false, false);
-        Get.find<FlashSaleController>().getFlashSale(reload, false);
-        Get.find<BrandsController>().getBrandList();
-      }
-      Get.find<BannerController>().getPromotionalBannerList(reload);
-      Get.find<ItemController>().getDiscountedItemList(
-        reload,
-        true,
-        'all',
-        fromRecall: !reload,
-      );
       Get.find<CategoryController>().getCategoryList(
         reload,
         fromRecall: !reload,
@@ -103,39 +83,65 @@ class HomeScreen extends StatefulWidget {
         true,
         fromRecall: !reload,
       );
-      Get.find<CampaignController>().getBasicCampaignList(reload);
-      Get.find<CampaignController>().getItemCampaignList(reload);
+      Get.find<StoreController>().getRecommendedStoreList(fromRecall: !reload);
+
+      // Immediate Parallel Fetching for Blazing Fast Shimmer Completion
       Get.find<ItemController>().getPopularItemList(
         reload,
         'all',
         true,
         fromRecall: !reload,
       );
-      Get.find<StoreController>().getLatestStoreList(
-        reload,
-        'all',
-        true,
-        fromRecall: !reload,
-      );
-      Get.find<StoreController>().getTopOfferStoreList(
-        reload,
-        true,
-        fromRecall: !reload,
-      );
-      Get.find<ItemController>().getReviewedItemList(
-        reload,
-        'all',
-        true,
-        fromRecall: !reload,
-      );
-      Get.find<ItemController>().getRecommendedItemList(
-        reload,
-        'all',
-        true,
-        fromRecall: !reload,
-      );
-      Get.find<StoreController>().getStoreList(1, reload);
-      Get.find<AdvertisementController>().getAdvertisementList();
+      Get.find<CampaignController>().getBasicCampaignList(reload);
+
+      if (Get.find<SplashController>().module!.moduleType.toString() ==
+          AppConstants.grocery) {
+        Get.find<FlashSaleController>().getFlashSale(reload, false);
+      }
+      if (Get.find<SplashController>().module!.moduleType.toString() ==
+          AppConstants.eCommerce) {
+        Get.find<ItemController>().getFeaturedCategoriesItemList(false, false);
+        Get.find<FlashSaleController>().getFlashSale(reload, false);
+        Get.find<BrandsController>().getBrandList();
+      }
+
+      Future.microtask(() {
+        Future.wait([
+          Get.find<BannerController>().getPromotionalBannerList(reload),
+          Get.find<ItemController>().getDiscountedItemList(
+            reload,
+            true,
+            'all',
+            fromRecall: !reload,
+          ),
+          Get.find<CampaignController>().getItemCampaignList(reload),
+          Get.find<StoreController>().getLatestStoreList(
+            reload,
+            'all',
+            true,
+            fromRecall: !reload,
+          ),
+          Get.find<StoreController>().getTopOfferStoreList(
+            reload,
+            true,
+            fromRecall: !reload,
+          ),
+          Get.find<ItemController>().getReviewedItemList(
+            reload,
+            'all',
+            true,
+            fromRecall: !reload,
+          ),
+          Get.find<ItemController>().getRecommendedItemList(
+            reload,
+            'all',
+            true,
+            fromRecall: !reload,
+          ),
+          Get.find<StoreController>().getStoreList(1, reload),
+          Get.find<AdvertisementController>().getAdvertisementList(),
+        ]);
+      });
     }
     if (AuthHelper.isLoggedIn()) {
       // Get.find<StoreController>().getVisitAgainStoreList(fromModule: fromModule);
@@ -290,10 +296,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return GetBuilder<SplashController>(
       builder: (splashController) {
-        if (splashController.moduleList != null &&
-            splashController.moduleList!.length == 1) {
-          splashController.switchModule(0, true);
-        }
         bool showMobileModule =
             !ResponsiveHelper.isDesktop(context) &&
             splashController.module == null &&
@@ -444,6 +446,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 SliverAppBar(
                                   pinned: true,
                                   elevation: 0,
+                                  toolbarHeight: 44,
                                   automaticallyImplyLeading: false,
                                   surfaceTintColor: Theme.of(
                                     context,
@@ -455,73 +458,61 @@ class _HomeScreenState extends State<HomeScreen> {
                                   title: Center(
                                     child: Container(
                                       width: Dimensions.webMaxWidth,
-                                      height:
-                                          Get.find<LocalizationController>()
-                                              .isLtr
-                                          ? 60
-                                          : 70,
+                                      height: 42,
                                       color: Theme.of(
                                         context,
                                       ).colorScheme.surface,
                                       child: Row(
                                         children: [
-                                          (splashController.module != null &&
-                                                  splashController
-                                                          .configModel
-                                                          ?.module ==
-                                                      null &&
-                                                  splashController.moduleList !=
-                                                      null &&
-                                                  splashController
-                                                          .moduleList
-                                                          ?.length !=
-                                                      1)
-                                              ? IgnorePointer(
-                                                  ignoring: true,
-                                                  child: InkWell(
-                                                    onTap: () {
-                                                      splashController
-                                                          .removeModule();
-                                                      Get.find<
-                                                            StoreController
-                                                          >()
-                                                          .resetStoreData();
-                                                    },
-                                                    child: CircleAvatar(
-                                                      child: CustomImage(
-                                                        image:
-                                                            splashController
-                                                                .module
-                                                                ?.iconFullUrl ??
-                                                            '',
-                                                        color: Theme.of(
-                                                          context,
-                                                        ).cardColor,
-                                                        height: 25,
-                                                        width: 25,
-                                                      ),
-                                                    ),
+                                          if (splashController.module != null &&
+                                              splashController
+                                                      .configModel
+                                                      ?.module ==
+                                                  null &&
+                                              splashController.moduleList !=
+                                                  null &&
+                                              splashController
+                                                      .moduleList
+                                                      ?.length !=
+                                                  1) ...[
+                                            InkWell(
+                                              onTap: () {
+                                                splashController.removeModule();
+                                                Get.find<StoreController>()
+                                                    .resetStoreData();
+                                              },
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    Dimensions.radiusDefault,
                                                   ),
-                                                )
-                                              : const SizedBox(),
-                                          SizedBox(
-                                            width:
-                                                (splashController.module !=
-                                                        null &&
-                                                    splashController
-                                                            .configModel
-                                                            ?.module ==
-                                                        null &&
-                                                    splashController
-                                                            .moduleList !=
-                                                        null &&
-                                                    splashController
-                                                            .moduleList
-                                                            ?.length !=
-                                                        1)
-                                                ? Dimensions.paddingSizeSmall
-                                                : 0,
-                                          ),
+                                              child: Container(
+                                                padding: const EdgeInsets.all(
+                                                  4.5,
+                                                ),
+                                                decoration: const BoxDecoration(
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      spreadRadius: -2,
+                                                      blurRadius: 02,
+                                                    ),
+                                                  ],
+                                                  color: Colors.white,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: Icon(
+                                                  Icons.arrow_back,
+                                                  size: 18,
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).textTheme.bodyLarge!.color,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(
+                                              width: Dimensions
+                                                  .paddingSizeExtraSmall,
+                                            ),
+                                          ],
                                           Expanded(
                                             child: InkWell(
                                               onTap: () =>
@@ -531,8 +522,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                       ),
                                               child: Padding(
                                                 padding: EdgeInsets.symmetric(
-                                                  vertical: Dimensions
-                                                      .paddingSizeSmall,
+                                                  vertical: 2,
                                                   horizontal:
                                                       ResponsiveHelper.isDesktop(
                                                         context,
@@ -544,6 +534,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 child: GetBuilder<LocationController>(
                                                   builder: (locationController) {
                                                     return Column(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
                                                       crossAxisAlignment:
                                                           CrossAxisAlignment
                                                               .start,
@@ -555,14 +547,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                                               color: Theme.of(
                                                                 context,
                                                               ).primaryColor,
-                                                              size: 18,
+                                                              size: 16,
                                                             ),
                                                             const SizedBox(
-                                                              width: Dimensions
-                                                                  .paddingSizeExtraSmall,
+                                                              width: 3,
                                                             ),
                                                             Text(
-                                                              AuthHelper.isLoggedIn()
+                                                              (AuthHelper.isLoggedIn() &&
+                                                                      AddressHelper.getUserAddressFromSharedPref() !=
+                                                                          null &&
+                                                                      AddressHelper.getUserAddressFromSharedPref()!
+                                                                              .addressType !=
+                                                                          null)
                                                                   ? AddressHelper.getUserAddressFromSharedPref()!
                                                                         .addressType!
                                                                         .tr
@@ -576,8 +572,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                                         .textTheme
                                                                         .bodyLarge
                                                                         ?.color,
-                                                                fontSize: Dimensions
-                                                                    .fontSizeDefault,
+                                                                fontSize: 13.5,
                                                               ),
                                                               maxLines: 1,
                                                               overflow:
@@ -585,8 +580,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                                       .ellipsis,
                                                             ),
                                                             const SizedBox(
-                                                              width: Dimensions
-                                                                  .paddingSizeExtraSmall,
+                                                              width: 2,
                                                             ),
                                                             Icon(
                                                               Icons
@@ -594,21 +588,21 @@ class _HomeScreenState extends State<HomeScreen> {
                                                               color: Theme.of(
                                                                 context,
                                                               ).primaryColor,
-                                                              size: 18,
+                                                              size: 16,
                                                             ),
                                                           ],
                                                         ),
                                                         Text(
-                                                          AddressHelper.getUserAddressFromSharedPref()!
-                                                                  .address ??
+                                                          AddressHelper.getUserAddressFromSharedPref()
+                                                                  ?.address ??
                                                               '',
-                                                          style: robotoRegular.copyWith(
-                                                            color: Theme.of(
-                                                              context,
-                                                            ).disabledColor,
-                                                            fontSize: Dimensions
-                                                                .fontSizeExtraSmall,
-                                                          ),
+                                                          style: robotoRegular
+                                                              .copyWith(
+                                                                color: Colors
+                                                                    .grey
+                                                                    .shade600,
+                                                                fontSize: 10,
+                                                              ),
                                                           maxLines: 1,
                                                           overflow: TextOverflow
                                                               .ellipsis,
@@ -631,7 +625,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   children: [
                                                     Icon(
                                                       CupertinoIcons.bell,
-                                                      size: 25,
+                                                      size: 22,
                                                       color: Theme.of(context)
                                                           .textTheme
                                                           .bodyLarge!
@@ -643,8 +637,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                             top: 0,
                                                             right: 0,
                                                             child: Container(
-                                                              height: 10,
-                                                              width: 10,
+                                                              height: 8,
+                                                              width: 8,
                                                               decoration: BoxDecoration(
                                                                 color: Theme.of(
                                                                   context,
@@ -679,56 +673,35 @@ class _HomeScreenState extends State<HomeScreen> {
                                               splashController
                                                       .moduleList
                                                       ?.length !=
-                                                  1)
-                                            const SizedBox(
-                                              width: Dimensions
-                                                  .paddingSizeExtraSmall,
-                                            ),
-                                          if (splashController.module != null &&
-                                              splashController
-                                                      .configModel
-                                                      ?.module ==
-                                                  null &&
-                                              splashController.moduleList !=
-                                                  null &&
-                                              splashController
-                                                      .moduleList
-                                                      ?.length !=
-                                                  1)
-                                            InkWell(
-                                              onTap: () {
-                                                splashController.removeModule();
-                                                Get.find<StoreController>()
-                                                    .resetStoreData();
-                                              },
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                    Dimensions.radiusDefault,
+                                                  1) ...[
+                                            const SizedBox(width: 6),
+                                            IgnorePointer(
+                                              ignoring: true,
+                                              child: InkWell(
+                                                onTap: () {
+                                                  splashController
+                                                      .removeModule();
+                                                  Get.find<StoreController>()
+                                                      .resetStoreData();
+                                                },
+                                                child: CircleAvatar(
+                                                  radius: 15.5,
+                                                  child: CustomImage(
+                                                    image:
+                                                        splashController
+                                                            .module
+                                                            ?.iconFullUrl ??
+                                                        '',
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).cardColor,
+                                                    height: 20,
+                                                    width: 20,
                                                   ),
-                                              child: Container(
-                                                padding: const EdgeInsets.all(
-                                                  Dimensions
-                                                      .paddingSizeExtraSmall,
-                                                ),
-                                                decoration: const BoxDecoration(
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      spreadRadius: -2,
-                                                      blurRadius: 02,
-                                                    ),
-                                                  ],
-                                                  color: Colors.white,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                                child: Icon(
-                                                  Icons.arrow_back,
-                                                  size: 22,
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).textTheme.bodyLarge!.color,
                                                 ),
                                               ),
                                             ),
+                                          ],
                                         ],
                                       ),
                                     ),
@@ -741,10 +714,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ? SliverPersistentHeader(
                                         pinned: true,
                                         delegate: SliverDelegate(
+                                          height: 40,
                                           callback: (val) {},
                                           child: Center(
                                             child: Container(
-                                              height: 50,
+                                              height: 42,
                                               width: Dimensions.webMaxWidth,
                                               color: Theme.of(
                                                 context,
@@ -766,7 +740,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                       ),
                                                   margin:
                                                       const EdgeInsets.symmetric(
-                                                        vertical: 3,
+                                                        vertical: 2,
                                                       ),
                                                   decoration: BoxDecoration(
                                                     color: Theme.of(
@@ -783,40 +757,33 @@ class _HomeScreenState extends State<HomeScreen> {
                                                             .withValues(
                                                               alpha: 0.05,
                                                             ),
-                                                        blurRadius: 10,
+                                                        blurRadius: 8,
                                                         spreadRadius: 0,
                                                         offset: const Offset(
                                                           0,
-                                                          4,
+                                                          3,
                                                         ),
                                                       ),
                                                     ],
                                                   ),
                                                   child: Row(
                                                     children: [
-                                                      const SizedBox(
-                                                        width: Dimensions
-                                                            .paddingSizeExtraSmall,
-                                                      ),
+                                                      const SizedBox(width: 2),
                                                       Icon(
                                                         CupertinoIcons.search,
-                                                        size: 22,
+                                                        size: 18,
                                                         color: Theme.of(
                                                           context,
                                                         ).primaryColor,
                                                       ),
-                                                      const SizedBox(
-                                                        width: Dimensions
-                                                            .paddingSizeSmall,
-                                                      ),
+                                                      const SizedBox(width: 8),
                                                       Expanded(
                                                         child: Text(
                                                           'search_item_or_store'
                                                               .tr,
                                                           style: robotoRegular
                                                               .copyWith(
-                                                                fontSize: Dimensions
-                                                                    .fontSizeSmall,
+                                                                fontSize: 12,
                                                                 color: Theme.of(
                                                                   context,
                                                                 ).hintColor,
@@ -868,7 +835,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         key: _headerKey,
                                         pinned: true,
                                         delegate: SliverDelegate(
-                                          height: 100,
+                                          height: 66,
                                           callback: (val) {
                                             searchBgShow = val;
                                           },
@@ -884,14 +851,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                             builder: (storeController) {
                                               return Padding(
                                                 padding: EdgeInsets.only(
-                                                  top: Dimensions
-                                                      .paddingSizeExtraSmall,
+                                                  top: 0,
                                                   bottom:
                                                       ResponsiveHelper.isDesktop(
                                                         context,
                                                       )
                                                       ? 0
-                                                      : 100,
+                                                      : 75,
                                                 ),
                                                 child: PaginatedListView(
                                                   scrollController:
@@ -926,14 +892,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                                 .paddingSizeExtraSmall
                                                           : Dimensions
                                                                 .paddingSizeSmall,
-                                                      vertical:
-                                                          ResponsiveHelper.isDesktop(
-                                                            context,
-                                                          )
-                                                          ? Dimensions
-                                                                .paddingSizeExtraSmall
-                                                          : Dimensions
-                                                                .paddingSizeDefault,
+                                                      vertical: Dimensions
+                                                          .paddingSizeExtraSmall,
                                                     ),
                                                   ),
                                                 ),

@@ -96,8 +96,7 @@ class CartCountView extends StatelessWidget {
                           horizontal: isCompact ? 3 : Dimensions.paddingSizeSmall,
                         ),
                         child:
-                            cartController.isLoading &&
-                                cartController.directAddCartItemIndex == index
+                            cartController.isItemLoading(item.id!)
                             ? SizedBox(
                                 height: isCompact ? 16 : 20,
                                 width: isCompact ? 16 : 20,
@@ -169,8 +168,8 @@ class CartCountView extends StatelessWidget {
                 child:
                     child ??
                     Container(
-                      height: 25,
-                      width: 25,
+                      height: isCompact ? 25 : 28,
+                      width: isCompact ? 25 : 28,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: Theme.of(context).cardColor,
@@ -182,11 +181,19 @@ class CartCountView extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: Icon(
-                        Icons.add,
-                        size: 20,
-                        color: Theme.of(context).primaryColor,
-                      ),
+                      child: cartController.isItemLoading(item.id!)
+                          ? Padding(
+                              padding: const EdgeInsets.all(5.0),
+                              child: CircularProgressIndicator(
+                                color: Theme.of(context).primaryColor,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Icon(
+                              Icons.add,
+                              size: isCompact ? 18 : 20,
+                              color: Theme.of(context).primaryColor,
+                            ),
                     ),
               );
       },

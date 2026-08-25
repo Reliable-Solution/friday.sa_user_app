@@ -22,36 +22,60 @@ class AllStoreFilterWidget extends StatelessWidget {
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
             ),
-            padding: const EdgeInsets.only(top: 0, bottom: 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            padding: EdgeInsets.zero,
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Dimensions.paddingSizeDefault,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          Get.find<SplashController>().configModel!.moduleConfig!.module!.showRestaurantText! ? 'restaurants'.tr : 'stores'.tr,
-                          style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge),
-                        ),
-                        Text(
-                          '${storeController.storeModel?.totalSize ?? 0} ${Get.find<SplashController>().configModel!.moduleConfig!.module!.showRestaurantText! ? 'restaurants_near_you'.tr : 'stores_near_you'.tr}',
-                          style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeExtraSmall),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                Get.find<SplashController>()
+                                        .configModel!
+                                        .moduleConfig!
+                                        .module!
+                                        .showRestaurantText!
+                                    ? 'restaurants'.tr
+                                    : 'stores'.tr,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: robotoBold.copyWith(
+                                  fontSize: 13,
+                                ),
+                              ),
+                              Text(
+                                '${storeController.storeModel?.totalSize ?? 0} ${Get.find<SplashController>().configModel!.moduleConfig!.module!.showRestaurantText! ? 'restaurants_near_you'.tr : 'stores_near_you'.tr}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: robotoRegular.copyWith(
+                                  color: Theme.of(context).disabledColor,
+                                  fontSize: 9.5,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 1),
+                  filter(context, storeController),
+                ],
               ),
-              const SizedBox(height: 10),
-              filter(context, storeController),
-            ],
+            ),
           ),
-        ),
         );
       },
     );
@@ -59,41 +83,47 @@ class AllStoreFilterWidget extends StatelessWidget {
 
   Widget filter(BuildContext context, StoreController storeController) {
     return SizedBox(
-      height: ResponsiveHelper.isDesktop(context) ? 45 : 40,
+      height: ResponsiveHelper.isDesktop(context) ? 40 : 28,
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: ListView(
           scrollDirection: Axis.horizontal,
           shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Dimensions.paddingSizeDefault,
+          ),
           children: [
-            ResponsiveHelper.isDesktop(context) ? const SizedBox() : FilterView(storeController: storeController),
-            const SizedBox(width: Dimensions.paddingSizeSmall),
+            ResponsiveHelper.isDesktop(context)
+                ? const SizedBox()
+                : FilterView(storeController: storeController),
+            const SizedBox(width: 6),
             StoreFilterButtonWidget(
               buttonText: 'all'.tr,
               onTap: () => storeController.setStoreType('all'),
               isSelected: storeController.storeType == 'all',
             ),
-            const SizedBox(width: Dimensions.paddingSizeSmall),
+            const SizedBox(width: 6),
             StoreFilterButtonWidget(
               buttonText: 'newly_joined'.tr,
               onTap: () => storeController.setStoreType('newly_joined'),
               isSelected: storeController.storeType == 'newly_joined',
             ),
-            const SizedBox(width: Dimensions.paddingSizeSmall),
+            const SizedBox(width: 6),
             StoreFilterButtonWidget(
               buttonText: 'popular'.tr,
               onTap: () => storeController.setStoreType('popular'),
               isSelected: storeController.storeType == 'popular',
             ),
-            const SizedBox(width: Dimensions.paddingSizeSmall),
+            const SizedBox(width: 6),
             StoreFilterButtonWidget(
               buttonText: 'top_rated'.tr,
               onTap: () => storeController.setStoreType('top_rated'),
               isSelected: storeController.storeType == 'top_rated',
             ),
-            const SizedBox(width: Dimensions.paddingSizeSmall),
-            ResponsiveHelper.isDesktop(context) ? FilterView(storeController: storeController) : const SizedBox(),
+            const SizedBox(width: 6),
+            ResponsiveHelper.isDesktop(context)
+                ? FilterView(storeController: storeController)
+                : const SizedBox(),
           ],
         ),
       ),

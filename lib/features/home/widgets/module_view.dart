@@ -1,19 +1,11 @@
 import 'package:shimmer_animation/shimmer_animation.dart';
-import 'package:friday_sa/common/widgets/address_widget.dart';
-import 'package:friday_sa/common/widgets/custom_ink_well.dart';
 import 'package:friday_sa/features/banner/controllers/banner_controller.dart';
 import 'package:friday_sa/features/home/widgets/popular_store_view.dart';
-import 'package:friday_sa/features/location/controllers/location_controller.dart';
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
-import 'package:friday_sa/features/address/controllers/address_controller.dart';
-import 'package:friday_sa/features/address/domain/models/address_model.dart';
-import 'package:friday_sa/helper/address_helper.dart';
-import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
-import 'package:friday_sa/common/widgets/custom_loader.dart';
 import 'package:friday_sa/common/widgets/title_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -40,90 +32,64 @@ class ModuleView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Dimensions.paddingSizeSmall,
-                            vertical: Dimensions.paddingSizeDefault,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AuthHelper.isLoggedIn()
-                                    ? 'what_are_you_looking_for_today'.tr
-                                    : 'hey_there'.tr,
-                                style: robotoBold.copyWith(
-                                  fontSize: Dimensions.fontSizeExtraLarge,
-                                  color: Theme.of(context).primaryColor,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                AuthHelper.isLoggedIn()
-                                    ? 'start_ordering_from_your_favorite_store'.tr
-                                    : 'pick_a_module_to_begin'.tr,
-                                style: robotoMedium.copyWith(
-                                  fontSize: Dimensions.fontSizeDefault,
-                                  color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7),
-                                ),
-                              ),
-                            ],
+                          padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+                          child: TitleWidget(
+                            title: 'browse_by_category'.tr,
                           ),
                         ),
                         GridView.builder(
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                             crossAxisCount: 4,
-                            mainAxisSpacing: Dimensions.paddingSizeDefault,
-                            crossAxisSpacing: Dimensions.paddingSizeDefault,
-                            childAspectRatio: MediaQuery.of(context).size.width < 340 ? 1 / 1.55 : 1 / 1.35,
+                            mainAxisSpacing: 10,
+                            crossAxisSpacing: 10,
+                            childAspectRatio: 1.0,
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
                           itemCount: splashController.moduleList!.length,
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           itemBuilder: (context, index) {
-                            return CustomInkWell(
+                            final List<Color> bgColors = [
+                              const Color(0xFFEAF8F1), // Light mint green
+                              const Color(0xFFFDF0EE), // Light peach/pink
+                              const Color(0xFFF2F5F8), // Soft lavender/gray
+                              const Color(0xFFEBF5FA), // Light sky blue
+                              const Color(0xFFFFF8E7), // Light warm yellow
+                            ];
+                            Color cardBg = bgColors[index % bgColors.length];
+
+                            return InkWell(
                               onTap: () => splashController.switchModule(index, true),
-                              radius: Dimensions.radiusLarge,
-                              child: SingleChildScrollView(
-                                physics: const NeverScrollableScrollPhysics(),
+                              borderRadius: BorderRadius.circular(16),
+                              child: Container(
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  color: cardBg,
+                                ),
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                                 child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
-                                        color: Theme.of(context).cardColor,
-                                        border: Border.all(
-                                          color: Theme.of(context).primaryColor.withValues(alpha: 0.05),
-                                          width: 1,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.03),
-                                            blurRadius: 15,
-                                            spreadRadius: 0,
-                                            offset: const Offset(0, 8),
-                                          ),
-                                        ],
-                                      ),
+                                    // Big Centered Icon Inside Square Card
+                                    Expanded(
                                       child: CustomImage(
                                         image: '${splashController.moduleList![index].iconFullUrl}',
-                                        height: 35,
-                                        width: 35,
+                                        fit: BoxFit.contain,
                                       ),
                                     ),
-                                    const SizedBox(height: Dimensions.paddingSizeSmall),
+                                    const SizedBox(height: 4),
+                                    // Module Name with 2-line multiline wrap Inside Square Card
                                     Text(
                                       splashController.moduleList![index].moduleName!,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       textAlign: TextAlign.center,
-                                      style: robotoBold.copyWith(
+                                      style: robotoMedium.copyWith(
                                         fontSize: 10,
-                                        color: Theme.of(context).textTheme.bodyLarge!.color,
-                                        height: 1.2,
+                                        height: 1.1,
+                                        color: Theme.of(context).textTheme.bodyLarge?.color,
                                       ),
                                     ),
                                   ],

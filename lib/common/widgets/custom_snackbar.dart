@@ -12,6 +12,9 @@ void showCustomSnackBar(
 }) {
   if (message != null && message.isNotEmpty) {
     if (getXSnackBar) {
+      try {
+        Get.closeAllSnackbars();
+      } catch (_) {}
       if (Get.context != null && Overlay.maybeOf(Get.context!) != null) {
         try {
           Get.showSnackbar(
@@ -39,6 +42,7 @@ void showCustomSnackBar(
     // Fallback to standard ScaffoldMessenger
     if (Get.context != null && ScaffoldMessenger.maybeOf(Get.context!) != null) {
       try {
+        ScaffoldMessenger.of(Get.context!).clearSnackBars();
         ScaffoldMessenger.of(Get.context!).showSnackBar(
           SnackBar(
             dismissDirection: DismissDirection.endToStart,

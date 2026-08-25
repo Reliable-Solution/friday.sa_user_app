@@ -223,8 +223,8 @@ class _PaginatedListViewState extends State<PaginatedListView> {
     final maxScroll = position.maxScrollExtent;
     final currentScroll = position.pixels;
 
-    // Trigger when user has scrolled to ~80% from the bottom (adjust 0.8 as needed)
-    final threshold = position.viewportDimension * 0.8; // 80% of visible screen
+    // Standard safe pagination pre-fetch threshold
+    final threshold = position.viewportDimension * 0.8;
     final distanceFromBottom = maxScroll - currentScroll;
 
     if (distanceFromBottom <= threshold) {

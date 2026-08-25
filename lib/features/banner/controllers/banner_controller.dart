@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:friday_sa/common/enums/data_source_enum.dart';
 import 'package:friday_sa/features/banner/domain/models/banner_model.dart';
 import 'package:friday_sa/features/banner/domain/models/others_banner_model.dart';
@@ -156,6 +157,13 @@ class BannerController extends GetxController implements GetxService {
       }
       _bannerImageList = bannerImageList;
       _bannerDataList = bannerDataList;
+      if (Get.context != null && _bannerImageList != null) {
+        for (String? imageUrl in _bannerImageList!) {
+          if (imageUrl != null && imageUrl.startsWith('http')) {
+            precacheImage(NetworkImage(imageUrl), Get.context!).catchError((_) {});
+          }
+        }
+      }
     }
     update();
   }

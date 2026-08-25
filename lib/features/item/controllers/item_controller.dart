@@ -772,7 +772,7 @@ class ItemController extends GetxController implements GetxService {
       showStoreClosedSnackbar();
     } else if (item.storeOpen == null) {
       Get.find<StoreController>()
-          .getStoreDetails(store_model.Store(id: item.storeId), false)
+          .getStoreDetails(store_model.Store(id: item.storeId), false, fromCart: true)
           .then((value) {
         if (Get.find<StoreController>().store != null &&
             (Get.find<StoreController>().store!.open == 0 ||

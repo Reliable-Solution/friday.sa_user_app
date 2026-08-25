@@ -24,40 +24,42 @@ class ShopHomeScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: MediaQuery.of(context).size.width,
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage(Images.shopModuleBannerBg),
-              fit: BoxFit.cover,
+        RepaintBoundary(
+          child: Container(
+            width: MediaQuery.of(context).size.width,
+            decoration: const BoxDecoration(
+              image: DecorationImage(
+                image: AssetImage(Images.shopModuleBannerBg),
+                fit: BoxFit.cover,
+              ),
             ),
-          ),
-          child: const Column(
-            children: [
-              // BadWeatherWidget(),
-              BannerView(isFeatured: false),
-              SizedBox(height: 12),
-            ],
+            child: const Column(
+              children: [
+                // BadWeatherWidget(),
+                BannerView(isFeatured: false),
+                SizedBox(height: 12),
+              ],
+            ),
           ),
         ),
 
-        const CategoryView(),
+        const RepaintBoundary(child: CategoryView()),
         // isLoggedIn ? const VisitAgainView() : const SizedBox(),
-        const MostPopularItemView(isFood: false, isShop: true),
-        const FlashSaleViewWidget(),
-        const MiddleSectionBannerView(),
-        const HighlightWidget(),
-        const PopularStoreView(),
-        const BrandsViewWidget(),
+        const RepaintBoundary(child: MostPopularItemView(isFood: false, isShop: true)),
+        const RepaintBoundary(child: FlashSaleViewWidget()),
+        const RepaintBoundary(child: MiddleSectionBannerView()),
+        const RepaintBoundary(child: HighlightWidget()),
+        const RepaintBoundary(child: PopularStoreView()),
+        const RepaintBoundary(child: BrandsViewWidget()),
         // const SpecialOfferView(isFood: false, isShop: true),
-        const ProductWithCategoriesView(fromShop: true),
-        const JustForYouView(),
-        const TopOffersNearMe(),
-        const FeaturedCategoriesView(),
+        const RepaintBoundary(child: ProductWithCategoriesView(fromShop: true)),
+        const RepaintBoundary(child: JustForYouView()),
+        const RepaintBoundary(child: TopOffersNearMe()),
+        const RepaintBoundary(child: FeaturedCategoriesView()),
         // const StoreWiseBannerView(),
-        const ItemThatYouLoveView(forShop: true),
-        const NewOnMartView(isShop: true, isPharmacy: false),
-        const PromotionalBannerView(),
+        const RepaintBoundary(child: ItemThatYouLoveView(forShop: true)),
+        const RepaintBoundary(child: NewOnMartView(isShop: true, isPharmacy: false)),
+        const RepaintBoundary(child: PromotionalBannerView()),
       ],
     );
   }

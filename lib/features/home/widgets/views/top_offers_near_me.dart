@@ -43,7 +43,7 @@ class TopOffersNearMe extends StatelessWidget {
                           ),
                           const SizedBox(height: Dimensions.paddingSizeSmall),
                           SizedBox(
-                            height: 140,
+                            height: 100,
                             child: ListView.builder(
                               controller: ScrollController(),
                               physics: const BouncingScrollPhysics(),
@@ -55,9 +55,7 @@ class TopOffersNearMe extends StatelessWidget {
                               itemBuilder: (context, index) {
                                 return Padding(
                                   padding: const EdgeInsets.only(
-                                    right: Dimensions.paddingSizeDefault,
-                                    bottom: Dimensions.paddingSizeSmall,
-                                    top: Dimensions.paddingSizeSmall,
+                                    right: Dimensions.paddingSizeSmall,
                                   ),
                                   child: StoreCard(
                                     store: storeList[index],
@@ -71,7 +69,7 @@ class TopOffersNearMe extends StatelessWidget {
                       ),
                     )
                   : const SizedBox.shrink()
-            : const WebNewOnShimmerView();
+            : const SizedBox.shrink();
       },
     );
   }

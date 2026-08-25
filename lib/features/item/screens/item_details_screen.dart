@@ -53,7 +53,6 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   List<int>? _lastVariationIndex;
   int? _lastCartIndex;
 
-
   @override
   void initState() {
     super.initState();
@@ -61,16 +60,20 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     Get.find<ItemController>().getProductDetails(widget.item!);
     Get.find<ItemController>().setSelect(0, false);
     if (!widget.inStorePage) {
-      Get.find<StoreController>().getStoreDetails(store_model.Store(id: widget.item!.storeId), false);
+      Get.find<StoreController>().getStoreDetails(
+        store_model.Store(id: widget.item!.storeId),
+        false,
+      );
     }
 
     _initInitialState();
   }
 
   void _initInitialState() {
-      ItemController itemController = Get.find<ItemController>();
+    ItemController itemController = Get.find<ItemController>();
     CartController cartController = Get.find<CartController>();
-    if (itemController.cartIndex != -1 && itemController.cartIndex < cartController.cartList.length) {
+    if (itemController.cartIndex != -1 &&
+        itemController.cartIndex < cartController.cartList.length) {
       CartModel cart = cartController.cartList[itemController.cartIndex];
       _initialQuantity = cart.quantity;
       _initialVariationIndex = List.from(itemController.variationIndex!);
@@ -78,7 +81,9 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
       _initialAddOnQtyList = List.from(itemController.addOnQtyList);
     } else {
       _initialQuantity = itemController.quantity;
-      _initialVariationIndex = itemController.variationIndex != null ? List.from(itemController.variationIndex!) : null;
+      _initialVariationIndex = itemController.variationIndex != null
+          ? List.from(itemController.variationIndex!)
+          : null;
       _initialAddOnActiveList = List.from(itemController.addOnActiveList);
       _initialAddOnQtyList = List.from(itemController.addOnQtyList);
     }
@@ -103,7 +108,14 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 index < itemController.item!.choiceOptions!.length;
                 index++
               ) {
-                if (itemController.variationIndex!.length > index && itemController.item!.choiceOptions![index].options!.isNotEmpty && itemController.item!.choiceOptions![index].options!.length > itemController.variationIndex![index]) {
+                if (itemController.variationIndex!.length > index &&
+                    itemController
+                        .item!
+                        .choiceOptions![index]
+                        .options!
+                        .isNotEmpty &&
+                    itemController.item!.choiceOptions![index].options!.length >
+                        itemController.variationIndex![index]) {
                   variationList.add(
                     itemController
                         .item!
@@ -146,11 +158,13 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                       itemController.item!.storeDiscount == 0)
                   ? itemController.item!.discountType
                   : 'percent';
-              num priceWithDiscount = PriceConverter.convertWithDiscount(
-                price,
-                discount,
-                discountType,
-              ) ?? 0;
+              num priceWithDiscount =
+                  PriceConverter.convertWithDiscount(
+                    price,
+                    discount,
+                    discountType,
+                  ) ??
+                  0;
               num priceWithQuantity =
                   priceWithDiscount * itemController.quantity!;
               num addonsCost = 0;
@@ -161,15 +175,20 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 index < itemController.item!.addOns!.length;
                 index++
               ) {
-                if (itemController.addOnActiveList.length > index && itemController.addOnActiveList[index]) {
+                if (itemController.addOnActiveList.length > index &&
+                    itemController.addOnActiveList[index]) {
                   addonsCost =
                       addonsCost +
                       (itemController.item!.addOns![index].price! *
-                          (itemController.addOnQtyList.length > index ? itemController.addOnQtyList[index]! : 1));
+                          (itemController.addOnQtyList.length > index
+                              ? itemController.addOnQtyList[index]!
+                              : 1));
                   addOnIdList.add(
                     AddOn(
                       id: itemController.item!.addOns![index].id,
-                      quantity: itemController.addOnQtyList.length > index ? itemController.addOnQtyList[index] : 1,
+                      quantity: itemController.addOnQtyList.length > index
+                          ? itemController.addOnQtyList[index]
+                          : 1,
                     ),
                   );
                   addOnsList.add(itemController.item!.addOns![index]);
@@ -212,9 +231,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                 '',
                 variation != null ? [variation] : [],
                 null,
-                (itemController.cartIndex != -1 && itemController.cartIndex < cartController.cartList.length)
-                    ? cartController.cartList[itemController.cartIndex].quantity
-                    : itemController.quantity,
+                itemController.quantity,
                 listOfAddOnId,
                 addOnsList,
                 listOfAddOnQty,
@@ -235,13 +252,20 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
               }
 
               if (itemController.variationIndex != null) {
-                if (_lastVariationIndex == null || !_areListsEqual(_lastVariationIndex!, itemController.variationIndex!)) {
-                  _lastVariationIndex = List.from(itemController.variationIndex!);
+                if (_lastVariationIndex == null ||
+                    !_areListsEqual(
+                      _lastVariationIndex!,
+                      itemController.variationIndex!,
+                    )) {
+                  _lastVariationIndex = List.from(
+                    itemController.variationIndex!,
+                  );
                   _initInitialState();
                 }
               }
 
-              if (_lastCartIndex == null || _lastCartIndex != itemController.cartIndex) {
+              if (_lastCartIndex == null ||
+                  _lastCartIndex != itemController.cartIndex) {
                 _lastCartIndex = itemController.cartIndex;
                 _initInitialState();
               }
@@ -249,27 +273,38 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
 
             bool isChanged = false;
             if (itemController.item != null && _initialQuantity != null) {
-              int currentQuantity = (itemController.cartIndex != -1 && itemController.cartIndex < cartController.cartList.length)
-                  ? cartController.cartList[itemController.cartIndex].quantity!
-                  : itemController.quantity!;
+              int currentQuantity = itemController.quantity!;
 
               bool variationChanged = false;
-              if (_initialVariationIndex != null && itemController.variationIndex != null) {
-                if (!_areListsEqual(_initialVariationIndex!, itemController.variationIndex!)) {
+              if (_initialVariationIndex != null &&
+                  itemController.variationIndex != null) {
+                if (!_areListsEqual(
+                  _initialVariationIndex!,
+                  itemController.variationIndex!,
+                )) {
                   variationChanged = true;
                 }
               }
 
               bool addOnChanged = false;
               for (int i = 0; i < _initialAddOnActiveList!.length; i++) {
-                if (itemController.addOnActiveList.length > i && (_initialAddOnActiveList![i] != itemController.addOnActiveList[i] ||
-                    (itemController.addOnQtyList.length > i && _initialAddOnQtyList![i] != null && itemController.addOnQtyList[i] != null && _initialAddOnQtyList![i] != itemController.addOnQtyList[i]))) {
+                if (itemController.addOnActiveList.length > i &&
+                    (_initialAddOnActiveList![i] !=
+                            itemController.addOnActiveList[i] ||
+                        (itemController.addOnQtyList.length > i &&
+                            _initialAddOnQtyList![i] != null &&
+                            itemController.addOnQtyList[i] != null &&
+                            _initialAddOnQtyList![i] !=
+                                itemController.addOnQtyList[i]))) {
                   addOnChanged = true;
                   break;
                 }
               }
 
-              isChanged = (currentQuantity != _initialQuantity) || variationChanged || addOnChanged;
+              isChanged =
+                  (currentQuantity != _initialQuantity) ||
+                  variationChanged ||
+                  addOnChanged;
             }
 
             return Scaffold(
@@ -513,35 +548,22 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                       child: Row(
                                                         children: [
                                                           InkWell(
-                                                            onTap:
-                                                                cartController
-                                                                    .isLoading
-                                                                ? null
-                                                                : () {
-                                                                     if (itemController.cartIndex != -1 && itemController.cartIndex < cartController.cartList.length) {
-                                                                       if (cartController.cartList[itemController.cartIndex].quantity! > 1) {
-                                                                         cartController.setQuantity(
-                                                                           false,
-                                                                           itemController.cartIndex,
-                                                                           stock,
-                                                                           cartController.cartList[itemController.cartIndex].quantity,
-                                                                         );
-                                                                       } else {
-                                                                          cartController.removeFromCart(itemController.cartIndex, item: itemController.item);
-                                                                          itemController.setQuantity(false, stock, itemController.item!.quantityLimit);
-                                                                       }
-                                                                     } else {
-                                                                      if (itemController.quantity! > 0) {
-                                                                        itemController.setQuantity(
-                                                                          false,
-                                                                          stock,
-                                                                          itemController.item!.quantityLimit,
-                                                                        );
-                                                                      }
-                                                                    }
-                                                                  },
+                                                            onTap: () {
+                                                              if (itemController
+                                                                      .quantity! >
+                                                                  1) {
+                                                                itemController
+                                                                    .setQuantity(
+                                                                      false,
+                                                                      stock,
+                                                                      itemController
+                                                                          .item!
+                                                                          .quantityLimit,
+                                                                    );
+                                                              }
+                                                            },
                                                             child: Padding(
-                                                              padding: EdgeInsets.symmetric(
+                                                              padding: const EdgeInsets.symmetric(
                                                                 horizontal:
                                                                     Dimensions
                                                                         .paddingSizeSmall,
@@ -551,59 +573,46 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                               child: Icon(
                                                                 Icons.remove,
                                                                 size: 20,
-                                                                color: (itemController.cartIndex == -1 && itemController.quantity == 0)
-                                                                    ? Theme.of(context).disabledColor
-                                                                    : Colors.black,
+                                                                color:
+                                                                    (itemController.quantity ==
+                                                                            0 ||
+                                                                        itemController.quantity ==
+                                                                            1)
+                                                                    ? Theme.of(
+                                                                        context,
+                                                                      ).disabledColor
+                                                                    : Colors
+                                                                          .black,
                                                               ),
                                                             ),
                                                           ),
-                                                           Text(
-                                                             (itemController.cartIndex != -1 && itemController.cartIndex < cartController.cartList.length)
-                                                                 ? cartController
-                                                                       .cartList[itemController
-                                                                           .cartIndex]
-                                                                       .quantity
-                                                                       .toString()
-                                                                 : itemController
-                                                                       .quantity
-                                                                       .toString(),
-                                                             style: robotoMedium
-                                                                 .copyWith(
-                                                                   fontSize:
-                                                                       Dimensions
-                                                                           .fontSizeExtraLarge,
-                                                                 ),
-                                                           ),
-                                                           InkWell(
-                                                             onTap:
-                                                                 cartController
-                                                                     .isLoading
-                                                                 ? null
-                                                                 : () =>
-                                                                       (itemController.cartIndex != -1 && itemController.cartIndex < cartController.cartList.length)
-                                                                       ? cartController.setQuantity(
-                                                                           true,
-                                                                           itemController
-                                                                               .cartIndex,
-                                                                           stock,
-                                                                           cartController
-                                                                               .cartList[itemController.cartIndex]
-                                                                               .quantityLimit,
-                                                                         )
-                                                                      : itemController.setQuantity(
-                                                                          true,
-                                                                          stock,
-                                                                          itemController
-                                                                              .item!
-                                                                              .quantityLimit,
-                                                                        ),
+                                                          Text(
+                                                            itemController
+                                                                .quantity
+                                                                .toString(),
+                                                            style: robotoMedium
+                                                                .copyWith(
+                                                                  fontSize:
+                                                                      Dimensions
+                                                                          .fontSizeExtraLarge,
+                                                                ),
+                                                          ),
+                                                          InkWell(
+                                                            onTap: () => itemController
+                                                                .setQuantity(
+                                                                  true,
+                                                                  stock,
+                                                                  itemController
+                                                                      .item!
+                                                                      .quantityLimit,
+                                                                ),
                                                             child: const Padding(
                                                               padding: EdgeInsets.symmetric(
                                                                 horizontal:
                                                                     Dimensions
                                                                         .paddingSizeSmall,
                                                                 vertical: Dimensions
-                                                                        .paddingSizeExtraSmall,
+                                                                    .paddingSizeExtraSmall,
                                                               ),
                                                               child: Icon(
                                                                 Icons.add,
@@ -639,7 +648,14 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                 Text(
                                                   PriceConverter.convertPrice(
                                                     (itemController.cartIndex !=
-                                                            -1 && itemController.cartIndex < Get.find<CartController>().cartList.length)
+                                                                -1 &&
+                                                            itemController
+                                                                    .cartIndex <
+                                                                Get.find<
+                                                                      CartController
+                                                                    >()
+                                                                    .cartList
+                                                                    .length)
                                                         ? _getItemDetailsDiscountPrice(
                                                             cart:
                                                                 Get.find<
@@ -855,80 +871,267 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                 ),
                                 GetBuilder<StoreController>(
                                   builder: (storeController) {
-                                    bool isStoreClosed = (itemController.item!.storeOpen == 0 || itemController.item!.storeActive == false) || (storeController.store != null && (storeController.store!.open == 0 || storeController.store!.active == false));
+                                    bool isStoreClosed =
+                                        (itemController.item!.storeOpen == 0 ||
+                                            itemController.item!.storeActive ==
+                                                false) ||
+                                        (storeController.store != null &&
+                                            (storeController.store!.open == 0 ||
+                                                storeController.store!.active ==
+                                                    false));
 
                                     return GetBuilder<CartController>(
                                       builder: (cartController) {
                                         return Container(
                                           width: Dimensions.webMaxWidth,
-                                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal:
+                                                Dimensions.paddingSizeDefault,
+                                            vertical:
+                                                Dimensions.paddingSizeSmall,
+                                          ),
                                           decoration: BoxDecoration(
                                             color: Theme.of(context).cardColor,
-                                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, -5))],
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.05,
+                                                ),
+                                                blurRadius: 10,
+                                                offset: const Offset(0, -5),
+                                              ),
+                                            ],
                                           ),
                                           child: Row(
                                             children: [
                                               Expanded(
                                                 child: CustomButton(
-                                                  isLoading: cartController.isLoading,
-                                                  radius: Dimensions.radiusLarge,
+                                                  isLoading:
+                                                      cartController.isLoading,
+                                                  radius:
+                                                      Dimensions.radiusLarge,
                                                   height: 50,
-                                                  color: isStoreClosed ? Theme.of(context).disabledColor : (itemController.cartIndex != -1 && itemController.cartIndex < cartController.cartList.length && !isChanged) ? Theme.of(context).disabledColor : Theme.of(context).primaryColor,
-                                                  textColor: isStoreClosed ? Theme.of(context).cardColor : (itemController.cartIndex != -1 && itemController.cartIndex < cartController.cartList.length && !isChanged) ? Theme.of(context).cardColor : Colors.white,
+                                                  color: isStoreClosed
+                                                      ? Theme.of(
+                                                          context,
+                                                        ).disabledColor
+                                                      : (itemController
+                                                                    .cartIndex !=
+                                                                -1 &&
+                                                            itemController
+                                                                    .cartIndex <
+                                                                cartController
+                                                                    .cartList
+                                                                    .length &&
+                                                            !isChanged)
+                                                      ? Theme.of(
+                                                          context,
+                                                        ).disabledColor
+                                                      : Theme.of(
+                                                          context,
+                                                        ).primaryColor,
+                                                  textColor: isStoreClosed
+                                                      ? Theme.of(
+                                                          context,
+                                                        ).cardColor
+                                                      : (itemController
+                                                                    .cartIndex !=
+                                                                -1 &&
+                                                            itemController
+                                                                    .cartIndex <
+                                                                cartController
+                                                                    .cartList
+                                                                    .length &&
+                                                            !isChanged)
+                                                      ? Theme.of(
+                                                          context,
+                                                        ).cardColor
+                                                      : Colors.white,
                                                   buttonText: isStoreClosed
-                                                      ? 'this_store_is_closed_now'.tr
-                                                      : (Get.find<SplashController>().configModel!.moduleConfig!.module!.stock! && stock! <= 0)
+                                                      ? 'this_store_is_closed_now'
+                                                            .tr
+                                                      : (Get.find<
+                                                                  SplashController
+                                                                >()
+                                                                .configModel!
+                                                                .moduleConfig!
+                                                                .module!
+                                                                .stock! &&
+                                                            stock! <= 0)
                                                       ? 'out_of_stock'.tr
-                                                      : itemController.item!.availableDateStarts != null
+                                                      : itemController
+                                                                .item!
+                                                                .availableDateStarts !=
+                                                            null
                                                       ? 'order_now'.tr
-                                                      : (itemController.cartIndex != -1 && itemController.cartIndex < cartController.cartList.length)
+                                                      : (itemController
+                                                                    .cartIndex !=
+                                                                -1 &&
+                                                            itemController
+                                                                    .cartIndex <
+                                                                cartController
+                                                                    .cartList
+                                                                    .length)
                                                       ? 'update_in_cart'.tr
                                                       : 'add_to_cart'.tr,
-                                                  onPressed: isStoreClosed ? null :
-                                                      (!Get.find<SplashController>().configModel!.moduleConfig!.module!.stock! || (stock! > 0 && (((itemController.cartIndex != -1 && itemController.cartIndex < cartController.cartList.length) && isChanged) || ((itemController.cartIndex == -1 || itemController.cartIndex >= cartController.cartList.length) && itemController.quantity! > 0))))
+                                                  onPressed: isStoreClosed
+                                                      ? null
+                                                      : (!Get.find<
+                                                                  SplashController
+                                                                >()
+                                                                .configModel!
+                                                                .moduleConfig!
+                                                                .module!
+                                                                .stock! ||
+                                                            (stock! > 0 &&
+                                                                (((itemController.cartIndex !=
+                                                                                -1 &&
+                                                                            itemController.cartIndex <
+                                                                                cartController.cartList.length) &&
+                                                                        isChanged) ||
+                                                                    ((itemController.cartIndex ==
+                                                                                -1 ||
+                                                                            itemController.cartIndex >=
+                                                                                cartController.cartList.length) &&
+                                                                        itemController.quantity! >
+                                                                            0))))
                                                       ? () async {
-                                                      if (!Get.find<SplashController>().configModel!.moduleConfig!.module!.stock! || stock! > 0) {
-                                                        if (itemController.item!.availableDateStarts != null) {
-                                                          Get.toNamed(RouteHelper.getCheckoutRoute('campaign'), arguments: CheckoutScreen(storeId: null, fromCart: false, cartList: [cartModel]));
-                                                        } else {
-                                                          if (cartController.existAnotherStoreItem(cartModel!.item!.storeId, Get.find<SplashController>().module == null ? Get.find<SplashController>().cacheModule!.id : Get.find<SplashController>().module!.id)) {
-                                                            Get.dialog(ConfirmationDialog(
-                                                              icon: Images.warning,
-                                                              title: 'are_you_sure_to_reset'.tr,
-                                                              description: Get.find<SplashController>().configModel!.moduleConfig!.module!.showRestaurantText! ? 'if_you_continue'.tr : 'if_you_continue_without_another_store'.tr,
-                                                              onYesPressed: () {
-                                                                Get.back();
-                                                                cartController.clearCartOnline().then((success) async {
-                                                                  if (success) {
-                                                                    await cartController.addToCartOnline(cart!);
-                                                                    itemController.setExistInCart(widget.item, null);
-                                                                  }
-                                                                });
-                                                              },
-                                                            ), barrierDismissible: false);
-                                                          } else {
-                                                            if (itemController.cartIndex == -1 || itemController.cartIndex >= cartController.cartList.length) {
-                                                              await cartController.addToCartOnline(cart!).then((success) {
-                                                                if (success) {
-                                                                  itemController.setExistInCart(widget.item, null);
-                                                                  _key.currentState!.shake();
-                                                                  _initInitialState();
-                                                                  setState(() {});
-                                                                }
-                                                              });
+                                                          if (!Get.find<
+                                                                    SplashController
+                                                                  >()
+                                                                  .configModel!
+                                                                  .moduleConfig!
+                                                                  .module!
+                                                                  .stock! ||
+                                                              stock! > 0) {
+                                                            if (itemController
+                                                                    .item!
+                                                                    .availableDateStarts !=
+                                                                null) {
+                                                              Get.toNamed(
+                                                                RouteHelper.getCheckoutRoute(
+                                                                  'campaign',
+                                                                ),
+                                                                arguments:
+                                                                    CheckoutScreen(
+                                                                      storeId:
+                                                                          null,
+                                                                      fromCart:
+                                                                          false,
+                                                                      cartList: [
+                                                                        cartModel,
+                                                                      ],
+                                                                    ),
+                                                              );
                                                             } else {
-                                                              await cartController.updateCartOnline(cart!).then((success) {
-                                                                if (success) {
-                                                                  _key.currentState!.shake();
-                                                                  _initInitialState();
-                                                                  setState(() {});
+                                                              if (cartController.existAnotherStoreItem(
+                                                                cartModel!
+                                                                    .item!
+                                                                    .storeId,
+                                                                Get.find<
+                                                                              SplashController
+                                                                            >()
+                                                                            .module ==
+                                                                        null
+                                                                    ? Get.find<
+                                                                            SplashController
+                                                                          >()
+                                                                          .cacheModule!
+                                                                          .id
+                                                                    : Get.find<
+                                                                            SplashController
+                                                                          >()
+                                                                          .module!
+                                                                          .id,
+                                                              )) {
+                                                                Get.dialog(
+                                                                  ConfirmationDialog(
+                                                                    icon: Images
+                                                                        .warning,
+                                                                    title:
+                                                                        'are_you_sure_to_reset'
+                                                                            .tr,
+                                                                    description:
+                                                                        Get.find<
+                                                                              SplashController
+                                                                            >()
+                                                                            .configModel!
+                                                                            .moduleConfig!
+                                                                            .module!
+                                                                            .showRestaurantText!
+                                                                        ? 'if_you_continue'
+                                                                              .tr
+                                                                        : 'if_you_continue_without_another_store'
+                                                                              .tr,
+                                                                    onYesPressed: () {
+                                                                      Get.back();
+                                                                      cartController.clearCartOnline().then((
+                                                                        success,
+                                                                      ) async {
+                                                                        if (success) {
+                                                                          await cartController.addToCartOnline(
+                                                                            cart!,
+                                                                          );
+                                                                          itemController.setExistInCart(
+                                                                            widget.item,
+                                                                            null,
+                                                                          );
+                                                                        }
+                                                                      });
+                                                                    },
+                                                                  ),
+                                                                  barrierDismissible:
+                                                                      false,
+                                                                );
+                                                              } else {
+                                                                if (itemController
+                                                                            .cartIndex ==
+                                                                        -1 ||
+                                                                    itemController
+                                                                            .cartIndex >=
+                                                                        cartController
+                                                                            .cartList
+                                                                            .length) {
+                                                                  await cartController.addToCartOnline(cart!).then((
+                                                                    success,
+                                                                  ) {
+                                                                    if (success) {
+                                                                      itemController.setExistInCart(
+                                                                        widget
+                                                                            .item,
+                                                                        null,
+                                                                      );
+                                                                      _key.currentState!
+                                                                          .shake();
+                                                                      _initInitialState();
+                                                                      setState(
+                                                                        () {},
+                                                                      );
+                                                                    }
+                                                                  });
+                                                                } else {
+                                                                  await cartController
+                                                                      .updateCartOnline(
+                                                                        cart!,
+                                                                      )
+                                                                      .then((
+                                                                        success,
+                                                                      ) {
+                                                                        if (success) {
+                                                                          _key.currentState!
+                                                                              .shake();
+                                                                          _initInitialState();
+                                                                          setState(
+                                                                            () {},
+                                                                          );
+                                                                        }
+                                                                      });
                                                                 }
-                                                              });
+                                                              }
                                                             }
                                                           }
                                                         }
-                                                      }
-                                                    } : null,
+                                                      : null,
                                                 ),
                                               ),
                                             ],
@@ -1012,14 +1215,21 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
     return true;
   }
 
-  Widget _quantityButton(BuildContext context, IconData icon, bool isActive, VoidCallback onTap) {
+  Widget _quantityButton(
+    BuildContext context,
+    IconData icon,
+    bool isActive,
+    VoidCallback onTap,
+  ) {
     return InkWell(
       onTap: isActive ? onTap : null,
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: isActive ? Theme.of(context).primaryColor : Theme.of(context).disabledColor.withValues(alpha: 0.2),
+          color: isActive
+              ? Theme.of(context).primaryColor
+              : Theme.of(context).disabledColor.withValues(alpha: 0.2),
         ),
         child: Icon(icon, color: Colors.white, size: 20),
       ),
@@ -1064,10 +1274,18 @@ class QuantityButton extends StatelessWidget {
                   );
                 } else if (!isIncrement && quantity! == 1) {
                   Get.find<CartController>().removeFromCart(cartIndex);
-                  Get.find<ItemController>().setQuantity(false, stock, quantityLimit);
+                  Get.find<ItemController>().setQuantity(
+                    false,
+                    stock,
+                    quantityLimit,
+                  );
                 } else if (isIncrement && quantity! >= 0) {
-                  if (quantityLimit != null && quantityLimit != 0 && quantity! >= quantityLimit!) {
-                    showCustomSnackBar('${'maximum_quantity_limit'.tr} $quantityLimit');
+                  if (quantityLimit != null &&
+                      quantityLimit != 0 &&
+                      quantity! >= quantityLimit!) {
+                    showCustomSnackBar(
+                      '${'maximum_quantity_limit'.tr} $quantityLimit',
+                    );
                   } else if (quantity! < stock! ||
                       !Get.find<SplashController>()
                           .configModel!

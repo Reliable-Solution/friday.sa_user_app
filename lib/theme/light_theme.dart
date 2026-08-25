@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:friday_sa/util/app_constants.dart';
 
-ThemeData light({final Color color = const Color(0xFF039D55)}) => ThemeData(
+ThemeData light({final Color color = const Color(0xFF1B8A29)}) => ThemeData(
   fontFamily: AppConstants.fontFamily,
   primaryColor: color,
   secondaryHeaderColor: const Color(0xFF1ED7AA),

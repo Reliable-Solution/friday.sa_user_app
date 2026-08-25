@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
 
 class StoreFilterButtonWidget extends StatelessWidget {
@@ -20,8 +19,8 @@ class StoreFilterButtonWidget extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        height: 35,
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: isSelected == true
               ? Theme.of(context).primaryColor
@@ -37,7 +36,7 @@ class StoreFilterButtonWidget extends StatelessWidget {
           child: Text(
             buttonText,
             style: robotoMedium.copyWith(
-              fontSize: Dimensions.fontSizeSmall,
+              fontSize: 11,
               color: isSelected == true
                   ? Colors.white
                   : Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7),

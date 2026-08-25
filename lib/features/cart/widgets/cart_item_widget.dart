@@ -407,7 +407,7 @@ class CartItemWidget extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               QuantityButton(
-                                onTap: cartController.isLoading
+                                onTap: (cart.item != null && cartController.isItemLoading(cart.item!.id!))
                                     ? null
                                     : () {
                                         if (cart.quantity! > 1) {
@@ -429,14 +429,23 @@ class CartItemWidget extends StatelessWidget {
                                 isIncrement: false,
                                 showRemoveIcon: cart.quantity! == 1,
                               ),
-                              Text(
-                                cart.quantity.toString(),
-                                style: robotoMedium.copyWith(
-                                  fontSize: Dimensions.fontSizeExtraLarge,
-                                ),
-                              ),
+                              (cart.item != null && cartController.isItemLoading(cart.item!.id!))
+                                  ? SizedBox(
+                                      height: 18,
+                                      width: 18,
+                                      child: CircularProgressIndicator(
+                                        color: Theme.of(context).primaryColor,
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(
+                                      cart.quantity.toString(),
+                                      style: robotoMedium.copyWith(
+                                        fontSize: Dimensions.fontSizeExtraLarge,
+                                      ),
+                                    ),
                               QuantityButton(
-                                onTap: cartController.isLoading
+                                onTap: (cart.item != null && cartController.isItemLoading(cart.item!.id!))
                                     ? null
                                     : () {
                                         Get.find<CartController>()
@@ -454,7 +463,7 @@ class CartItemWidget extends StatelessWidget {
                                         );
                                       },
                                 isIncrement: true,
-                                color: cartController.isLoading
+                                color: (cart.item != null && cartController.isItemLoading(cart.item!.id!))
                                     ? Theme.of(context).disabledColor
                                     : null,
                               ),
