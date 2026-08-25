@@ -16,7 +16,6 @@
 *.ipr
 *.iws
 .idea/
-ault.
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -34,15 +33,11 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
+# Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/build/
+/ios/build/
+/scratch/
 
-/android/build
-/android/build
-*.lock
-pubspec.yaml
-/ios/build
-/android/build
-/scratch
-/android/build/ios
