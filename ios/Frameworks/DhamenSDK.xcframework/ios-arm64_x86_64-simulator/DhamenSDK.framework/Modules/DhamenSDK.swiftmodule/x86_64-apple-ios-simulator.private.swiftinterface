@@ -1,0 +1,315 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.2.1 (swiftlang-6.2.1.4.8 clang-1700.4.4.1)
+// swift-module-flags: -target x86_64-apple-ios17.0-simulator -enable-objc-interop -enable-library-evolution -swift-version 6 -enforce-exclusivity=checked -O -enable-upcoming-feature MemberImportVisibility -enable-upcoming-feature InferIsolatedConformances -enable-upcoming-feature NonisolatedNonsendingByDefault -enable-experimental-feature DebugDescriptionMacro -module-name DhamenSDK
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.2.1
+import Combine
+import CryptoKit
+import DeveloperToolsSupport
+import Foundation
+import PassKit
+import Security
+import Swift
+import SwiftUI
+import UIKit
+import _Concurrency
+import _PassKit_SwiftUI
+import _StringProcessing
+import _SwiftConcurrencyShims
+import os
+@_hasMissingDesignatedInitializers final public class LogManager : @unchecked Swift.Sendable {
+  public static let shared: DhamenSDK.LogManager
+  final public var verboseMode: Swift.Bool {
+    get
+    set
+  }
+  final public var captureConsoleOutput: Swift.Bool
+  final public var maxBufferSize: Swift.Int
+  public struct LogEntry : Swift.Sendable, Swift.Identifiable {
+    public let id: Foundation.UUID
+    public let timestamp: Foundation.Date
+    public let level: os.OSLogType
+    public let category: Swift.String
+    public let message: Swift.String
+    public init(id: Foundation.UUID = UUID(), timestamp: Foundation.Date, level: os.OSLogType, category: Swift.String, message: Swift.String)
+    public var formattedTimestamp: Swift.String {
+      get
+    }
+    public var levelEmoji: Swift.String {
+      get
+    }
+    public var formattedMessage: Swift.String {
+      get
+    }
+    public typealias ID = Foundation.UUID
+  }
+  final public func getConsoleBuffer() -> [DhamenSDK.LogManager.LogEntry]
+  final public func clearConsoleBuffer()
+  final public func getConsoleText() -> Swift.String
+  @objc deinit
+}
+extension DhamenSDK.LogManager {
+  final public func error(_ message: Swift.String, category: Swift.String = "General")
+  final public func warning(_ message: Swift.String, category: Swift.String = "General")
+  final public func info(_ message: Swift.String, category: Swift.String = "General")
+  final public func debug(_ message: Swift.String, category: Swift.String = "General")
+}
+
+
+public enum DhamenError : Swift.Error {
+  case networkError(underlying: any Swift.Error)
+  case authenticationFailed
+  case invalidPaymentID
+  case integrityCheckFailed
+  case jailbreakDetected
+  case paymentProcessingFailed(underlying: any Swift.Error)
+  case sessionExpired
+  case certificateValidationFailed
+  case unknown
+  public var safeDescription: Swift.String {
+    get
+  }
+  public var userMessage: Swift.String {
+    get
+  }
+  public var code: Swift.String {
+    get
+  }
+}
+extension DhamenSDK.DhamenError : Foundation.LocalizedError {
+  #if compiler(>=5.3) && $NonescapableTypes
+  public var errorDescription: Swift.String? {
+    get
+  }
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  public var failureReason: Swift.String? {
+    get
+  }
+  #endif
+}
+@_Concurrency.MainActor final public class DhamenSDKModel : Foundation.ObservableObject {
+  @Combine.Published @_projectedValueProperty($dhamenSDKPresentationState) @_Concurrency.MainActor final public var dhamenSDKPresentationState: DhamenSDK.DhamenSDKPresentationState {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  @_Concurrency.MainActor final public var $dhamenSDKPresentationState: Combine.Published<DhamenSDK.DhamenSDKPresentationState>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @_Concurrency.MainActor public init(configuration: DhamenSDK.PaymentConfiguration)
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor final public func start(paymentID: Swift.String, paymentMethod: DhamenSDK.SelectedPaymentMethod? = nil) async
+  #endif
+  @_Concurrency.MainActor final public func clearSensitiveData()
+  @objc deinit
+  public typealias ObjectWillChangePublisher = Combine.ObservableObjectPublisher
+}
+public enum DhamenSDKPresentationState {
+  case presented
+  case notPresented
+  public var isPresented: Swift.Bool {
+    get
+  }
+  public static func == (a: DhamenSDK.DhamenSDKPresentationState, b: DhamenSDK.DhamenSDKPresentationState) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+public enum DhamenSDKResult {
+  case success(DhamenSDK.DhamenSDKResult.PaymentMethod)
+  case failure
+  case canceled
+}
+extension DhamenSDK.DhamenSDKResult {
+  public enum PaymentMethod {
+    case card(totalAmount: Foundation.Decimal)
+  }
+}
+public enum SelectedPaymentMethod : Swift.Sendable {
+  case applePay
+  case card
+  public static func == (a: DhamenSDK.SelectedPaymentMethod, b: DhamenSDK.SelectedPaymentMethod) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+final public class PaymentConfiguration {
+  final public let scheme: Swift.String
+  public init(scheme: Swift.String, environment: DhamenSDK.PaymentEnvironment = .qa) throws
+  @objc deinit
+}
+public enum PaymentEnvironment : Swift.Sendable {
+  case production
+  case qa
+  public static func == (a: DhamenSDK.PaymentEnvironment, b: DhamenSDK.PaymentEnvironment) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+@_hasMissingDesignatedInitializers final public class IntegrityVerifier : Swift.Sendable {
+  public static let shared: DhamenSDK.IntegrityVerifier
+  final public func verifyCodeSignature() -> Swift.Bool
+  #if compiler(>=5.3) && $NonescapableTypes
+  final public func verifyExecutableIntegrity(expectedHash: Swift.String? = nil) -> Swift.Bool
+  #endif
+  final public func detectFrameworkInjection() -> Swift.Bool
+  final public func detectMethodSwizzling(for className: Swift.String, methodName: Swift.String) -> Swift.Bool
+  final public func performIntegrityCheck(checkCriticalMethods: Swift.Bool = true) -> Swift.Bool
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers final public class JailbreakDetector : Swift.Sendable {
+  public static let shared: DhamenSDK.JailbreakDetector
+  public struct DetectionResult : Swift.Sendable {
+    public let isJailbroken: Swift.Bool
+    public let detectedMethods: [Swift.String]
+    public let timestamp: Foundation.Date
+  }
+  final public func detectJailbreak() -> DhamenSDK.JailbreakDetector.DetectionResult
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers final public class JailbreakHandler : Swift.Sendable {
+  public enum JailbreakPolicy : Swift.Sendable {
+    case block
+    case warn
+    case restrictFeatures
+    public static func == (a: DhamenSDK.JailbreakHandler.JailbreakPolicy, b: DhamenSDK.JailbreakHandler.JailbreakPolicy) -> Swift.Bool
+    public func hash(into hasher: inout Swift.Hasher)
+    public var hashValue: Swift.Int {
+      get
+    }
+  }
+  nonisolated(unsafe) public static var policy: DhamenSDK.JailbreakHandler.JailbreakPolicy
+  public static func validateDeviceIntegrity() -> Swift.Bool
+  public static func canPerformSensitiveOperation() -> Swift.Bool
+  #if compiler(>=5.3) && $NonescapableTypes
+  public static func getUserMessage() -> Swift.String?
+  #endif
+  @objc deinit
+}
+@_hasMissingDesignatedInitializers final public class SecureDataCleanup {
+  public static func clearString(_ string: inout Swift.String)
+  #if compiler(>=5.3) && $NonescapableTypes
+  public static func clearOptionalString(_ string: inout Swift.String?)
+  #endif
+  public static func clearData(_ data: inout Foundation.Data)
+  #if compiler(>=5.3) && $NonescapableTypes
+  public static func clearOptionalData(_ data: inout Foundation.Data?)
+  #endif
+  public static func clearStringArray(_ array: inout [Swift.String])
+  public static func clearDataArray(_ array: inout [Foundation.Data])
+  public static func clearStringDictionary(_ dictionary: inout [Swift.String : Swift.String])
+  public static func memoryBarrier()
+  @objc deinit
+}
+public protocol SecurelyCleanable {
+  mutating func secureClear()
+}
+extension Foundation.Data {
+  public mutating func secureZero()
+}
+extension Swift.String {
+  public mutating func secureClear()
+}
+@propertyWrapper final public class SecureClearable<Value> {
+  final public var wrappedValue: Value {
+    get
+    set
+  }
+  public init(wrappedValue: Value, clearHandler: @escaping (inout Value) -> Swift.Void)
+  @objc deinit
+}
+extension DhamenSDK.SecureClearable where Value == Swift.String {
+  convenience public init(wrappedValue: Swift.String)
+}
+extension DhamenSDK.SecureClearable where Value == Foundation.Data {
+  convenience public init(wrappedValue: Foundation.Data)
+}
+extension DhamenSDK.SecureClearable where Value == Swift.String? {
+  #if compiler(>=5.3) && $NonescapableTypes
+  convenience public init(wrappedValue: Swift.String?)
+  #endif
+}
+@_hasMissingDesignatedInitializers final public class SecureLogging {
+  public static func redact(_ string: Swift.String) -> Swift.String
+  public static func redact(_ dictionary: [Swift.String : Any]) -> [Swift.String : Any]
+  public static func redact(_ data: Foundation.Data) -> Foundation.Data
+  public static func partialRedact(_ string: Swift.String) -> Swift.String
+  public enum LogLevel {
+    case debug
+    case info
+    case warning
+    case error
+    public static func == (a: DhamenSDK.SecureLogging.LogLevel, b: DhamenSDK.SecureLogging.LogLevel) -> Swift.Bool
+    public func hash(into hasher: inout Swift.Hasher)
+    public var hashValue: Swift.Int {
+      get
+    }
+  }
+  public static func redactedDescription(of request: Foundation.URLRequest) -> Swift.String
+  public static func redactedDescription(of response: Foundation.HTTPURLResponse, data: Foundation.Data) -> Swift.String
+  @objc deinit
+}
+public struct URLSchemeValidator {
+  public static func validate(scheme: Swift.String) throws
+  public static func validateCallbackURL(_ url: Foundation.URL) throws
+  public static func sanitize(scheme: Swift.String) -> Swift.String
+  public enum ValidationError : Swift.Error {
+    case emptyScheme
+    case schemeTooLong
+    case invalidFormat
+    case reservedScheme(Swift.String)
+    case dangerousPattern(Swift.String)
+    case missingScheme
+    case sensitiveDataInURL
+    public var localizedDescription: Swift.String {
+      get
+    }
+  }
+}
+extension Foundation.URL {
+  public func validateForIPC() throws
+  public var isSafeForIPC: Swift.Bool {
+    get
+  }
+}
+extension Swift.String {
+  public func validateAsURLScheme() throws
+  public var isValidURLScheme: Swift.Bool {
+    get
+  }
+  public var sanitizedURLScheme: Swift.String {
+    get
+  }
+}
+
+extension SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public func dhamenSDKHandleAsyncPayment(scheme: Swift.String) -> some SwiftUICore.View
+  
+}
+extension SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public func dhamenSDK(model: DhamenSDK.DhamenSDKModel, completion: @escaping (DhamenSDK.DhamenSDKResult) -> Swift.Void) -> some SwiftUICore.View
+  
+}
+
+
+
+
+
+extension DhamenSDK.DhamenSDKModel : Swift.Sendable {}
+extension DhamenSDK.DhamenSDKPresentationState : Swift.Equatable {}
+extension DhamenSDK.DhamenSDKPresentationState : Swift.Hashable {}
+extension DhamenSDK.SelectedPaymentMethod : Swift.Equatable {}
+extension DhamenSDK.SelectedPaymentMethod : Swift.Hashable {}
+extension DhamenSDK.PaymentEnvironment : Swift.Equatable {}
+extension DhamenSDK.PaymentEnvironment : Swift.Hashable {}
+extension DhamenSDK.JailbreakHandler.JailbreakPolicy : Swift.Equatable {}
+extension DhamenSDK.JailbreakHandler.JailbreakPolicy : Swift.Hashable {}
+extension DhamenSDK.SecureLogging.LogLevel : Swift.Equatable {}
+extension DhamenSDK.SecureLogging.LogLevel : Swift.Hashable {}

@@ -466,7 +466,7 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 //             field: '101',
                 //             field3: "$onTime~$offTime",
                 //           );
-                //           Api3("Status update");
+                //           Api3("status_update".tr);
                 //         } catch (error) {
                 //           print(error);
                 //         }
@@ -476,7 +476,7 @@ class _ControllerScreenState extends State<ControllerScreen> {
                 //         width: 150,
                 //         color: Colors.grey.shade400,
                 //         alignment: Alignment.center,
-                //         child: const Text("Status update"),
+                //         child: Text('status_update'.tr),
                 //       ),
                 //     ),
                 //   ],

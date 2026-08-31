@@ -520,7 +520,9 @@ class ItemWidget extends StatelessWidget {
                                             ),
                                           ],
                                         )
-                                      : Row(
+                                      : Wrap(
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
                                           children: [
                                             Text(
                                               PriceConverter.convertPrice(
@@ -533,28 +535,26 @@ class ItemWidget extends StatelessWidget {
                                                     Dimensions.fontSizeSmall,
                                               ),
                                             ),
-                                            SizedBox(
-                                              width: discount! > 0
-                                                  ? Dimensions
-                                                        .paddingSizeExtraSmall
-                                                  : 0,
-                                            ),
-                                            discount > 0
-                                                ? Text(
-                                                    PriceConverter.convertPrice(
-                                                      item!.price,
-                                                    ),
-                                                    style: robotoMedium.copyWith(
-                                                      fontSize: Dimensions
-                                                          .fontSizeExtraSmall,
-                                                      color: Theme.of(
-                                                        context,
-                                                      ).disabledColor,
-                                                      decoration: TextDecoration
-                                                          .lineThrough,
-                                                    ),
-                                                  )
-                                                : const SizedBox(),
+                                            if (discount! > 0) ...[
+                                              const SizedBox(
+                                                width: Dimensions
+                                                    .paddingSizeExtraSmall,
+                                              ),
+                                              Text(
+                                                PriceConverter.convertPrice(
+                                                  item!.price,
+                                                ),
+                                                style: robotoMedium.copyWith(
+                                                  fontSize: Dimensions
+                                                      .fontSizeExtraSmall,
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).disabledColor,
+                                                  decoration: TextDecoration
+                                                      .lineThrough,
+                                                ),
+                                              ),
+                                            ],
                                           ],
                                         ),
                                 ],

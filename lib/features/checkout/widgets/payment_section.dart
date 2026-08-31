@@ -127,8 +127,7 @@ class PaymentSection extends StatelessWidget {
                     : const SizedBox()
               : InkWell(
                   onTap: () {
-                    if (ResponsiveHelper.isDesktop(context) &&
-                        checkoutController.paymentMethodIndex == -1) {
+                    if (ResponsiveHelper.isDesktop(context)) {
                       Get.dialog(
                         Dialog(
                           backgroundColor: Colors.transparent,
@@ -140,6 +139,20 @@ class PaymentSection extends StatelessWidget {
                             totalPrice: total,
                             isOfflinePaymentActive: isOfflinePaymentActive,
                           ),
+                        ),
+                      );
+                    } else {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (con) => PaymentMethodBottomSheet(
+                          isCashOnDeliveryActive: isCashOnDeliveryActive,
+                          isDigitalPaymentActive: isDigitalPaymentActive,
+                          isWalletActive: isWalletActive,
+                          storeId: storeId,
+                          totalPrice: total,
+                          isOfflinePaymentActive: isOfflinePaymentActive,
                         ),
                       );
                     }

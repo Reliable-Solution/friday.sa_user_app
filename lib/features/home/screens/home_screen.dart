@@ -92,6 +92,12 @@ class HomeScreen extends StatefulWidget {
         true,
         fromRecall: !reload,
       );
+      Get.find<ItemController>().getDiscountedItemList(
+        reload,
+        true,
+        'all',
+        fromRecall: !reload,
+      );
       Get.find<CampaignController>().getBasicCampaignList(reload);
 
       if (Get.find<SplashController>().module!.moduleType.toString() ==
@@ -108,12 +114,6 @@ class HomeScreen extends StatefulWidget {
       Future.microtask(() {
         Future.wait([
           Get.find<BannerController>().getPromotionalBannerList(reload),
-          Get.find<ItemController>().getDiscountedItemList(
-            reload,
-            true,
-            'all',
-            fromRecall: !reload,
-          ),
           Get.find<CampaignController>().getItemCampaignList(reload),
           Get.find<StoreController>().getLatestStoreList(
             reload,
@@ -674,29 +674,40 @@ class _HomeScreenState extends State<HomeScreen> {
                                                       .moduleList
                                                       ?.length !=
                                                   1) ...[
-                                            const SizedBox(width: 6),
-                                            IgnorePointer(
-                                              ignoring: true,
-                                              child: InkWell(
-                                                onTap: () {
-                                                  splashController
-                                                      .removeModule();
-                                                  Get.find<StoreController>()
-                                                      .resetStoreData();
-                                                },
-                                                child: CircleAvatar(
-                                                  radius: 15.5,
+                                            const SizedBox(width: 8),
+                                            InkWell(
+                                              onTap: () {
+                                                splashController
+                                                    .removeModule();
+                                                Get.find<StoreController>()
+                                                    .resetStoreData();
+                                              },
+                                              child: Container(
+                                                height: 30,
+                                                width: 30,
+                                                padding: const EdgeInsets.all(3.5),
+                                                decoration: BoxDecoration(
+                                                  color: Theme.of(context)
+                                                      .cardColor,
+                                                  shape: BoxShape.circle,
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Colors.black
+                                                          .withValues(alpha: 0.08),
+                                                      blurRadius: 4,
+                                                      offset: const Offset(0, 1),
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: ClipOval(
                                                   child: CustomImage(
-                                                    image:
-                                                        splashController
+                                                    image: splashController
                                                             .module
                                                             ?.iconFullUrl ??
                                                         '',
-                                                    color: Theme.of(
-                                                      context,
-                                                    ).cardColor,
-                                                    height: 20,
-                                                    width: 20,
+                                                    fit: BoxFit.contain,
+                                                    height: 23,
+                                                    width: 23,
                                                   ),
                                                 ),
                                               ),

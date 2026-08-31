@@ -11,6 +11,7 @@ import 'package:friday_sa/features/item/domain/models/item_model.dart';
 import 'package:friday_sa/common/models/module_model.dart';
 import 'package:friday_sa/helper/date_converter.dart';
 import 'package:friday_sa/helper/price_converter.dart';
+import 'package:friday_sa/helper/string_extension.dart';
 import 'package:friday_sa/util/images.dart';
 import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
@@ -317,42 +318,44 @@ class FavItemCardWidget extends StatelessWidget {
                         // Rating, Delivery Time & Halal Tags Row
                         Row(
                           children: [
-                            if (item.avgRating! > 0) ...[
-                              Icon(
-                                Icons.star_rounded,
-                                size: 14,
-                                color: Colors.amber.shade700,
-                              ),
-                              const SizedBox(width: 2),
-                              Text(
-                                item.avgRating!.toStringAsFixed(1),
-                                style: robotoBold.copyWith(fontSize: 10),
-                              ),
-                              const SizedBox(width: 6),
-                            ],
-                            
-                            // Delivery Time
-                            Icon(
-                              Icons.access_time_filled_rounded,
-                              size: 12,
-                              color: Theme.of(context).disabledColor,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              '30-40 min',
-                              style: robotoMedium.copyWith(
-                                fontSize: 10,
-                                color: Theme.of(context).disabledColor,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            
-                            if (item.isStoreHalalActive! && item.isHalalItem!)
-                              const CustomAssetImageWidget(
-                                Images.halalTag,
-                                height: 11,
-                                width: 11,
-                              ),
+                              if (item.avgRating! > 0) ...[
+                                Icon(
+                                  Icons.star_rounded,
+                                  size: 14,
+                                  color: Colors.amber.shade700,
+                                ),
+                                const SizedBox(width: 2),
+                                Text(
+                                  item.avgRating!.toStringAsFixed(1),
+                                  style: robotoBold.copyWith(fontSize: 10),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+
+                              // Dynamic Delivery Time
+                              if (item.deliveryTime != null && item.deliveryTime!.isNotEmpty) ...[
+                                Icon(
+                                  Icons.access_time_filled_rounded,
+                                  size: 12,
+                                  color: Theme.of(context).disabledColor,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  item.deliveryTime!.deliveryTimeTr,
+                                  style: robotoMedium.copyWith(
+                                    fontSize: 10,
+                                    color: Theme.of(context).disabledColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+
+                              if (item.isStoreHalalActive! && item.isHalalItem!)
+                                const CustomAssetImageWidget(
+                                  Images.halalTag,
+                                  height: 11,
+                                  width: 11,
+                                ),
                           ],
                         ),
                         

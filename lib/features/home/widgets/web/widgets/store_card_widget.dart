@@ -362,7 +362,7 @@ class StoreCardWidget extends StatelessWidget {
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
-                                            'COUPON',
+                                            'coupon'.tr.toUpperCase(),
                                             style: robotoBold.copyWith(
                                               fontSize: 10,
                                               color: Colors.white,

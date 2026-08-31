@@ -138,6 +138,7 @@ import 'package:friday_sa/features/parcel/domain/repositories/parcel_repository_
 import 'package:friday_sa/features/parcel/domain/services/parcel_service.dart';
 import 'package:friday_sa/features/parcel/domain/services/parcel_service_interface.dart';
 import 'package:friday_sa/features/payment/controllers/payment_controller.dart';
+import 'package:friday_sa/features/payment/controllers/dhamen_controller.dart';
 import 'package:friday_sa/features/payment/domain/repositories/payement_repository.dart';
 import 'package:friday_sa/features/payment/domain/repositories/payment_repository_interface.dart';
 import 'package:friday_sa/features/payment/domain/services/payment_service.dart';
@@ -216,7 +217,8 @@ import 'package:get/get.dart';
 Future<Map<String, Map<String, String>>> init() async {
   /// Core
   final sharedPreferences = await SharedPreferences.getInstance();
-  if (sharedPreferences.containsKey('baseUrl') && (sharedPreferences.getString('baseUrl')?.isNotEmpty ?? false)) {
+  if (sharedPreferences.containsKey('baseUrl') &&
+      (sharedPreferences.getString('baseUrl')?.isNotEmpty ?? false)) {
     AppConstants.baseUrl = sharedPreferences.getString('baseUrl')!;
   }
   Get.put<SharedPreferences>(sharedPreferences, permanent: true);
@@ -704,6 +706,7 @@ Future<Map<String, Map<String, String>>> init() async {
   Get.lazyPut(() => FlashSaleController(flashSaleServiceInterface: Get.find()));
   Get.lazyPut(() => CheckoutController(checkoutServiceInterface: Get.find()));
   Get.lazyPut(() => PaymentController(paymentServiceInterface: Get.find()));
+  Get.lazyPut(() => DhamenController(apiClient: Get.find()));
   Get.lazyPut(() => HtmlController(htmlServiceInterface: Get.find()));
   Get.lazyPut(() => ReviewController(reviewServiceInterface: Get.find()));
   Get.lazyPut(() => CategoryController(categoryServiceInterface: Get.find()));

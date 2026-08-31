@@ -1021,13 +1021,14 @@ num _calculateOriginalDeliveryCharge({
   if (store != null &&
       distance != null &&
       distance != -1 &&
-      store.selfDeliverySystem == 1) {
+      store.selfDeliverySystem == 1 &&
+      store.deliveryCharges == true) {
     perKmCharge = store.perKmShippingCharge?.printWithName(
       'store.perKmShippingCharge',
-    );
+    ) ?? 0;
     minimumCharge = store.minimumShippingCharge?.printWithName(
       'store.minimumShippingCharge',
-    );
+    ) ?? 0;
     maximumCharge = store.maximumShippingCharge.printWithName(
       'store.maximumShippingCharge',
     );

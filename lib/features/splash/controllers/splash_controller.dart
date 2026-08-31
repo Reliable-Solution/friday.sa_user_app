@@ -101,17 +101,17 @@ class SplashController extends GetxController implements GetxService {
 
   void changeCountry({String? baseUrl}) {
     Get.find<SharedPreferences>().setInt('country', _selectedCountryIndex);
-
-    String? selectedUrl = baseUrl ??
-        (_countryModel != null && _selectedCountryIndex >= 0 && _selectedCountryIndex < _countryModel!.length
-            ? _countryModel![_selectedCountryIndex].url
-            : null);
-
-    if (selectedUrl != null && selectedUrl.isNotEmpty) {
-      Get.find<SharedPreferences>().setString('baseUrl', selectedUrl);
-      AppConstants.baseUrl = selectedUrl;
-      Get.find<ApiClient>().updateBaseUrl(selectedUrl);
-    }
+    //
+    // String? selectedUrl = baseUrl ??
+    //     (_countryModel != null && _selectedCountryIndex >= 0 && _selectedCountryIndex < _countryModel!.length
+    //         ? _countryModel![_selectedCountryIndex].url
+    //         : null);
+    //
+    // if (selectedUrl != null && selectedUrl.isNotEmpty) {
+    //   Get.find<SharedPreferences>().setString('baseUrl', selectedUrl);
+    //   AppConstants.baseUrl = selectedUrl;
+    //   Get.find<ApiClient>().updateBaseUrl(selectedUrl);
+    // }
 
     update();
   }

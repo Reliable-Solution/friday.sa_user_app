@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:shimmer_animation/shimmer_animation.dart';
+import 'package:friday_sa/util/app_constants.dart';
 import 'package:friday_sa/common/widgets/custom_ink_well.dart';
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/features/store/controllers/store_controller.dart';
@@ -92,7 +94,7 @@ class StoreCardWithDistance extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // --- FAR LEFT: Store Logo Image (Unchanged size: 54x54) ---
+                  // --- FAR LEFT: Store Logo Image (54x54) ---
                   Container(
                     width: 54,
                     height: 54,
@@ -144,21 +146,21 @@ class StoreCardWithDistance extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                  if (store.featured == 1) ...[
-                                    Container(
-                                      padding: const EdgeInsets.all(1.5),
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFF1B8A29),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.star,
-                                        color: Colors.white,
-                                        size: 8,
-                                      ),
+                                if (store.featured == 1) ...[
+                                  Container(
+                                    padding: const EdgeInsets.all(1.5),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF1B8A29),
+                                      shape: BoxShape.circle,
                                     ),
-                                    const SizedBox(width: 6),
-                                  ],
+                                    child: const Icon(
+                                      Icons.star,
+                                      color: Colors.white,
+                                      size: 8,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
 
                                 // Wishlist Heart Icon (Far Right)
                                 GetBuilder<FavouriteController>(
@@ -211,7 +213,7 @@ class StoreCardWithDistance extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.start,
                           children: [
-                            // Same as Store Price Tag (Darker Blue) - Dynamic based on takeAway
+                            // 1. Same as Store Price Tag (Darker Blue) - Dynamic based on takeAway
                             if (isTakeAway)
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -246,8 +248,11 @@ class StoreCardWithDistance extends StatelessWidget {
                                 ),
                               ),
 
-                            // Free Delivery Tag (Green) - Dynamic based on store / admin config
-                            if (FreeDeliveryHelper.getFreeDeliveryInfo(store, distance: distance).isEligible) ...[
+                            // 2. Free Delivery Tag (Green) - Dynamic based on store / admin config
+                            if (FreeDeliveryHelper.getFreeDeliveryInfo(
+                              store,
+                              distance: distance,
+                            ).isEligible) ...[
                               if (isTakeAway) const SizedBox(width: 4),
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -268,7 +273,10 @@ class StoreCardWithDistance extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 2),
                                     Text(
-                                      FreeDeliveryHelper.getFreeDeliveryInfo(store, distance: distance).text,
+                                      FreeDeliveryHelper.getFreeDeliveryInfo(
+                                        store,
+                                        distance: distance,
+                                      ).text,
                                       style: robotoBlack.copyWith(
                                         fontWeight: FontWeight.w900,
                                         fontSize: 8.0,
@@ -427,8 +435,10 @@ class StoreCardWithDistance extends StatelessWidget {
                                               ],
                                             ),
                                             Text(
-                                              (store.deliveryTime ?? ' ')
-                                                  .deliveryTimeTr,
+                                              FreeDeliveryHelper.getDeliveryFeeDisplay(
+                                                store,
+                                                distance: distance,
+                                              ),
                                               style: robotoMedium.copyWith(
                                                 fontSize: 8.0,
                                                 color: Colors.black87,
@@ -570,3 +580,181 @@ class StoreCardWithDistance extends StatelessWidget {
     );
   }
 }
+
+class StoreCardWithDistanceShimmer extends StatelessWidget {
+  const StoreCardWithDistanceShimmer({super.key, this.fromAllStore = false});
+  final bool fromAllStore;
+
+  @override
+  Widget build(BuildContext context) {
+    bool isSupermarket = Get.find<SplashController>().module?.moduleType == AppConstants.grocery ||
+        (Get.find<SplashController>().module?.moduleName?.toLowerCase().contains('super') ?? false);
+
+    return Container(
+      width: fromAllStore
+          ? double.infinity
+          : MediaQuery.of(context).size.width * 0.94,
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade100, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 10,
+            spreadRadius: 0,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Shimmer(
+        duration: const Duration(seconds: 2),
+        enabled: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Store Logo 54x54
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).shadowColor,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // Middle details
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Row 1: Title + Heart
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              height: 11,
+                              width: 140,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).shadowColor,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                            Container(
+                              height: 16,
+                              width: 16,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).shadowColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+
+                        // Row 2: Same store prices badge
+                        Container(
+                          height: 10,
+                          width: 80,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).shadowColor,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+
+                        // Row 3: Rating + Pickup Badge (Supermarket) + Delivery Badge
+                        Row(
+                          children: [
+                            Container(
+                              height: 9,
+                              width: 35,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).shadowColor,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                            const Spacer(),
+                            if (isSupermarket) ...[
+                              Container(
+                                height: 13,
+                                width: 56,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).shadowColor,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            Container(
+                              height: 13,
+                              width: 48,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).shadowColor,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+
+              // Bottom Status Row (Open now | Min order | Time | Distance)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    height: 8,
+                    width: 45,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).shadowColor,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  Container(
+                    height: 8,
+                    width: 55,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).shadowColor,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  Container(
+                    height: 8,
+                    width: 50,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).shadowColor,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  Container(
+                    height: 8,
+                    width: 40,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).shadowColor,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+

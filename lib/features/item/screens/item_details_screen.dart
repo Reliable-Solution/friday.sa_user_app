@@ -57,6 +57,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   void initState() {
     super.initState();
 
+    Get.find<CartController>().forceResetLoading(notify: false);
     Get.find<ItemController>().getProductDetails(widget.item!);
     Get.find<ItemController>().setSelect(0, false);
     if (!widget.inStorePage) {

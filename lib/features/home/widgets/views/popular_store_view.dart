@@ -74,7 +74,7 @@ class PopularStoreShimmer extends StatelessWidget {
     return ListView.builder(
       scrollDirection: Axis.horizontal,
       physics: const BouncingScrollPhysics(),
-      itemCount: 10,
+      itemCount: 6,
       padding: const EdgeInsets.only(left: Dimensions.paddingSizeDefault),
       itemBuilder: (context, index) {
         return Padding(
@@ -89,8 +89,98 @@ class PopularStoreShimmer extends StatelessWidget {
               height: 170,
               width: 260,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: Theme.of(context).cardColor,
                 borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withValues(alpha: 0.1),
+                    spreadRadius: 1,
+                    blurRadius: 5,
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                child: Column(
+                  children: [
+                    // Cover photo shimmer
+                    Container(
+                      height: 81,
+                      width: double.infinity,
+                      color: Colors.grey.shade300,
+                    ),
+                    // Bottom card info shimmer
+                    Container(
+                      height: 89,
+                      width: double.infinity,
+                      color: Theme.of(context).cardColor,
+                      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Circular logo
+                          Container(
+                            height: 40,
+                            width: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.grey.shade300,
+                            ),
+                          ),
+                          const SizedBox(width: Dimensions.paddingSizeDefault),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                // Title
+                                Container(
+                                  height: 12,
+                                  width: 100,
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade300,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                // Subtitle
+                                Container(
+                                  height: 10,
+                                  width: 75,
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade300,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                // Rating & items
+                                Row(
+                                  children: [
+                                    Container(
+                                      height: 10,
+                                      width: 40,
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.shade300,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      height: 10,
+                                      width: 45,
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.shade300,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

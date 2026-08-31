@@ -129,7 +129,7 @@ class ApiClient extends GetxService {
   String appBaseUrl;
   final SharedPreferences sharedPreferences;
   static final String noInternetMessage = 'connection_to_api_server_failed'.tr;
-  final int timeoutInSeconds = 30;
+  final int timeoutInSeconds = 90;
 
   void updateBaseUrl(String baseUrl) {
     appBaseUrl = baseUrl;
@@ -231,6 +231,7 @@ class ApiClient extends GetxService {
         duration: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
+      debugPrint('🔴 API Client Error ($uri): $e');
       return Response(statusCode: 1, statusText: noInternetMessage);
     }
   }
@@ -267,6 +268,13 @@ class ApiClient extends GetxService {
         duration: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
+      if (e is dio.DioException && e.response != null) {
+        return handleDioResponse(
+          e.response!,
+          uri,
+          handleError,
+        );
+      }
       return Response(statusCode: 1, statusText: noInternetMessage);
     }
   }
@@ -405,13 +413,19 @@ class ApiClient extends GetxService {
   }
 
   Future<bool> _hasNetwork() async {
-    List<ConnectivityResult> result = await Connectivity().checkConnectivity();
-    if (result.contains(ConnectivityResult.none)) {
-      await Future.delayed(const Duration(milliseconds: 1000));
-      result = await Connectivity().checkConnectivity();
+    try {
+      List<ConnectivityResult> result = await Connectivity().checkConnectivity();
+      if (result.isNotEmpty && result.contains(ConnectivityResult.none) && result.length == 1) {
+        // Fallback: check again after a short delay
+        await Future.delayed(const Duration(milliseconds: 300));
+        result = await Connectivity().checkConnectivity();
+      }
+      // Never block API requests solely based on connectivity plugin on iOS/Simulator;
+      // let Dio attempt the real HTTP request and handle socket errors gracefully.
+      return true;
+    } catch (e) {
+      return true;
     }
-    bool isConnected = result.isNotEmpty && !result.contains(ConnectivityResult.none);
-    return isConnected;
   }
 
   Response handleDioResponse(
@@ -430,15 +444,13 @@ class ApiClient extends GetxService {
 
     Response response0 = Response(
       body: response.data,
-      bodyString: response.data.toString(),
+      bodyString: response.data is String ? response.data : null,
       headers: response.headers.map.map(
         (key, value) => MapEntry(key, value.join(',')),
       ),
       statusCode: response.statusCode,
       statusText: response.statusMessage,
     );
-
-    debugPrint('Response Body: ${response.data}');
 
     if (response0.statusCode != 200 &&
         response0.body != null &&

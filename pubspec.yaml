@@ -88,6 +88,7 @@ dependencies:
   flutter_facebook_auth: ^7.1.2
   dio: ^5.9.0
   date_format: ^2.0.9
+  flutter_native_splash: ^2.4.0
 
 dev_dependencies:
   flutter_test:
@@ -97,7 +98,6 @@ dev_dependencies:
   drift_dev: ^2.21.2
   build_runner: ^2.4.13
   flutter_launcher_icons: ^0.13.1
-  flutter_native_splash: ^2.4.0
 
 flutter_launcher_icons:
   android: "launcher_icon"

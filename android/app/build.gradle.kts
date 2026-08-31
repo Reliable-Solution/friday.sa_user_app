@@ -64,13 +64,22 @@ flutter {
     source = "../.."
 }
 
+repositories {
+    maven {
+        url = uri("../sdk")
+    }
+}
+
 dependencies {
-    coreLibraryDesugaring ("com.android.tools:desugar_jdk_libs:2.1.5")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-messaging")
-    implementation ("com.facebook.android:facebook-android-sdk:latest.release")
+    implementation("com.facebook.android:facebook-android-sdk:latest.release")
+    // --- Dhamen SDK Environments (Toggle between Live and QA) ---
+    implementation("sa.elm:dhamen_production:1.1.1") // LIVE / PRODUCTION
+    // implementation("sa.elm:dhamen_qa:1.1.1")         // QA / SANDBOX TESTING
 }
 
 

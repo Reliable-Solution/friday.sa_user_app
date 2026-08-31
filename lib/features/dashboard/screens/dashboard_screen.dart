@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:expandable_bottom_sheet/expandable_bottom_sheet.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:friday_sa/features/rental_module/common/widgets/taxi_cart_widget.dart';
@@ -45,11 +44,13 @@ class DashboardScreen extends StatefulWidget {
     required this.pageIndex,
     this.fromSplash = false,
     this.isLoad = false,
+    this.orderTabIndex = 0,
   });
 
   final int pageIndex;
   final bool fromSplash;
   final bool isLoad;
+  final int orderTabIndex;
 
   @override
   DashboardScreenState createState() => DashboardScreenState();
@@ -61,8 +62,6 @@ class DashboardScreenState extends State<DashboardScreen> {
   late List<Widget> _screens;
   final GlobalKey<ScaffoldMessengerState> _scaffoldKey = GlobalKey();
   bool _canExit = GetPlatform.isWeb ? true : false;
-
-  GlobalKey<ExpandableBottomSheetState> key = GlobalKey();
 
   late bool _isLogin;
   bool active = false;
@@ -97,7 +96,7 @@ class DashboardScreenState extends State<DashboardScreen> {
       HomeScreen(isLoad: widget.isLoad),
       const FavouriteScreen(),
       const SizedBox(),
-      const OrderScreen(),
+      OrderScreen(tabIndex: widget.orderTabIndex),
       const MenuScreen(),
     ];
   }
@@ -225,30 +224,59 @@ class DashboardScreenState extends State<DashboardScreen> {
                 bottom: GetPlatform.isAndroid,
                 child: Scaffold(
                   key: _scaffoldKey,
-                  body: ExpandableBottomSheet(
-                    background: Stack(
-                      children: [
-                        PageView.builder(
-                          controller: _pageController,
-                          itemCount: _screens.length,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemBuilder: (context, index) {
-                            return _screens[index];
-                          },
-                        ),
-                        ResponsiveHelper.isDesktop(context) || keyboardVisible
-                            ? const SizedBox()
-                            : Align(
-                                alignment: Alignment.bottomCenter,
-                                child: GetBuilder<SplashController>(
-                                  builder: (splashController) {
-                                    bool isParcel =
-                                        splashController.module != null &&
-                                        splashController
-                                            .configModel!
-                                            .moduleConfig!
-                                            .module!
-                                            .isParcel!;
+                  body: Stack(
+                    children: [
+                      PageView.builder(
+                        controller: _pageController,
+                        itemCount: _screens.length,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemBuilder: (context, index) {
+                          return _screens[index];
+                        },
+                      ),
+                      ResponsiveHelper.isDesktop(context) || keyboardVisible
+                          ? const SizedBox()
+                          : Align(
+                              alignment: Alignment.bottomCenter,
+                              child: (_isLogin &&
+                                      orderController.showBottomSheet &&
+                                      orderController.runningOrderModel != null &&
+                                      orderController.runningOrderModel!.orders != null &&
+                                      orderController.runningOrderModel!.orders!.isNotEmpty &&
+                                      !ResponsiveHelper.isDesktop(context) &&
+                                      !(widget.fromSplash &&
+                                          Get.find<LocationController>().showLocationSuggestion &&
+                                          active))
+                                  ? Dismissible(
+                                      key: const ValueKey('running_order_dismissible'),
+                                      direction: DismissDirection.horizontal,
+                                      onDismissed: (direction) {
+                                        if (orderController.showBottomSheet) {
+                                          orderController.showRunningOrders();
+                                        }
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(left: 12, right: 12, bottom: 10),
+                                        child: RunningOrderViewWidget(
+                                          reversOrder: reversOrder,
+                                          onOrderTap: () {
+                                            _setPage(3);
+                                            if (orderController.showBottomSheet) {
+                                              orderController.showRunningOrders();
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                    )
+                                  : GetBuilder<SplashController>(
+                                    builder: (splashController) {
+                                      bool isParcel =
+                                          splashController.module != null &&
+                                          splashController
+                                              .configModel!
+                                              .moduleConfig!
+                                              .module!
+                                              .isParcel!;
                                     bool isTaxiWithCache =
                                         ((splashController.module != null &&
                                                 splashController
@@ -283,19 +311,11 @@ class DashboardScreenState extends State<DashboardScreen> {
                                           ? const VehicleFavouriteScreen()
                                           : const FavouriteScreen(),
                                       const SizedBox(),
-                                      OrderScreen(index: isTaxi ? 1 : 0),
+                                      OrderScreen(index: isTaxi ? 1 : 0, tabIndex: widget.orderTabIndex),
                                       const MenuScreen(),
                                     ];
                                     bool hideBar =
-                                        ResponsiveHelper.isDesktop(context) ||
-                                        (orderController.showBottomSheet &&
-                                            orderController.runningOrderModel !=
-                                                null &&
-                                            orderController
-                                                .runningOrderModel!
-                                                .orders!
-                                                .isNotEmpty &&
-                                            _isLogin);
+                                        ResponsiveHelper.isDesktop(context);
 
                                     if (hideBar) {
                                       return const SizedBox();
@@ -489,68 +509,14 @@ class DashboardScreenState extends State<DashboardScreen> {
                               ),
                       ],
                     ),
-                    persistentContentHeight:
-                        (widget.fromSplash &&
-                            Get.find<LocationController>()
-                                .showLocationSuggestion &&
-                            active)
-                        ? 0
-                        : GetPlatform.isIOS
-                        ? 110
-                        : 100,
-                    onIsContractedCallback: () {
-                      if (!orderController.showOneOrder) {
-                        orderController.showOrders();
-                      }
-                    },
-                    onIsExtendedCallback: () {
-                      if (orderController.showOneOrder) {
-                        orderController.showOrders();
-                      }
-                    },
-                    enableToggle: true,
-                    expandableContent:
-                        (widget.fromSplash &&
-                            Get.find<LocationController>()
-                                .showLocationSuggestion &&
-                            active &&
-                            !ResponsiveHelper.isDesktop(context))
-                        ? const SizedBox()
-                        : (ResponsiveHelper.isDesktop(context) ||
-                              !_isLogin ||
-                              orderController.runningOrderModel == null ||
-                              orderController
-                                  .runningOrderModel!
-                                  .orders!
-                                  .isEmpty ||
-                              !orderController.showBottomSheet)
-                        ? const SizedBox()
-                        : Dismissible(
-                            key: UniqueKey(),
-                            onDismissed: (direction) {
-                              if (orderController.showBottomSheet) {
-                                orderController.showRunningOrders();
-                              }
-                            },
-                            child: RunningOrderViewWidget(
-                              reversOrder: reversOrder,
-                              onOrderTap: () {
-                                _setPage(3);
-                                if (orderController.showBottomSheet) {
-                                  orderController.showRunningOrders();
-                                }
-                              },
-                            ),
-                          ),
                   ),
-                ),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
+                );
+              },
+            ),
+          );
+        },
+      );
+    }
 
   void _setPage(int pageIndex) {
     setState(() {

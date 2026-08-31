@@ -37,15 +37,14 @@ class NoInternetScreen extends StatelessWidget {
             const SizedBox(height: 40),
             GestureDetector(
               onTap: () async {
-                final List<ConnectivityResult> connectivityResult =
-                    await Connectivity().checkConnectivity();
-
-                if (!connectivityResult.contains(ConnectivityResult.none)) {
-                  try {
+                try {
+                  if (child != null) {
                     Get.off(child);
-                  } catch (e) {
+                  } else {
                     Get.offAllNamed(RouteHelper.getInitialRoute());
                   }
+                } catch (e) {
+                  Get.offAllNamed(RouteHelper.getInitialRoute());
                 }
               },
               child: Container(

@@ -158,7 +158,7 @@ class StoreController extends GetxController implements GetxService {
               storeLatLng.latitude,
               storeLatLng.longitude,
               double.parse(userAddress!.latitude!),
-              double.parse(userAddress!.longitude!),
+              double.parse(userAddress.longitude!),
             ) /
             1000;
       }
@@ -557,13 +557,11 @@ class StoreController extends GetxController implements GetxService {
         final addedIds = <int>{};
         for (var id in _store!.categoryIds!) {
           if (!addedIds.contains(id)) {
-            var category = findById(storeCats, id);
-            if (category == null) {
-              category = findById(
-                Get.find<CategoryController>().storeCategoryList,
-                id,
-              );
-            }
+            var category = findById(storeCats, id) ??
+                findById(
+                  Get.find<CategoryController>().storeCategoryList,
+                  id,
+                );
             if (category != null) {
               _categoryList.add(category);
               addedIds.add(id);
@@ -659,12 +657,12 @@ class StoreController extends GetxController implements GetxService {
       _subCategoryIndex = 0;
       _categoryList.clear();
       _subCategoryList.clear();
+    if (store.name != null) {
+      _store = store;
+      _isLoading = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         update();
       });
-    }
-    if (store.name != null) {
-      _store = store;
     } else {
       if (!fromCart) {
         _isLoading = true;
@@ -673,19 +671,20 @@ class StoreController extends GetxController implements GetxService {
           update();
         });
       }
-      try {
-        Store? storeDetails = await storeServiceInterface.getStoreDetails(
-          store.id.toString(),
-          fromCart,
-          slug,
-          Get.find<LocalizationController>().locale.languageCode,
-          ModuleHelper.getModule(),
-          ModuleHelper.getCacheModule()?.id,
-          ModuleHelper.getModule()?.id,
-        );
-        log("===>>>> storeDetails api called === ${storeDetails?.toJson()}");
-        if (storeDetails != null) {
-          _store = storeDetails;
+    }
+    try {
+      Store? storeDetails = await storeServiceInterface.getStoreDetails(
+        store.id.toString(),
+        fromCart,
+        slug,
+        Get.find<LocalizationController>().locale.languageCode,
+        ModuleHelper.getModule(),
+        ModuleHelper.getCacheModule()?.id,
+        ModuleHelper.getModule()?.id,
+      );
+      if (storeDetails != null) {
+        _store = storeDetails;
+        setCategoryList();
           Get.find<CheckoutController>().initializeTimeSlot(_store!);
           if (!fromCart && slug.isEmpty) {
             final userAddress = AddressHelper.getUserAddressFromSharedPref();
@@ -713,9 +712,6 @@ class StoreController extends GetxController implements GetxService {
               ),
             );
           }
-          Future.delayed(const Duration(milliseconds: 1500), () {
-            HomeScreen.loadData(false);
-          });
           Get.find<CheckoutController>().clearPrevData();
         }
         Get.find<CheckoutController>().setOrderType(
@@ -807,6 +803,9 @@ class StoreController extends GetxController implements GetxService {
       if (storeItemModel != null) {
         if (offset == 1 || _storeItemModel == null) {
           _storeItemModel = storeItemModel;
+          Future.delayed(const Duration(milliseconds: 600), () {
+            HomeScreen.loadData(false);
+          });
         } else {
           if (storeItemModel.items != null) {
             _storeItemModel!.items ??= [];
@@ -1063,13 +1062,27 @@ class StoreController extends GetxController implements GetxService {
       setCategoryList();
       setCategoryIndex(0, animate: false);
       if (categoryList.isEmpty) {
-        getStoreItemList(storeId ?? store?.id, 1, 'all', false);
+        getStoreItemList(storeId, 1, 'all', false);
       }
     }
 
     getStoreBannerList(storeId ?? store?.id);
     getRestaurantRecommendedItemList(storeId ?? store?.id, false);
     update();
+  }
+
+  void clearStoreDetailData({Store? newStore}) {
+    _store = newStore;
+    _storeItemModel = null;
+    _recommendedItemModel = null;
+    _storeBanners = null;
+    _storeSearchItemModel = null;
+    _categoryIndex = 0;
+    _subCategoryIndex = 0;
+    _categoryList.clear();
+    _subCategoryList.clear();
+    _isSearching = false;
+    _isLoading = newStore?.name == null;
   }
 
   void clearStoreData() {

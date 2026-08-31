@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/helper/free_delivery_helper.dart';
+import 'package:friday_sa/helper/price_converter.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:shimmer_animation/shimmer_animation.dart';
 import 'package:friday_sa/common/widgets/card_design/store_card_with_distance.dart';
@@ -8,18 +9,14 @@ import 'package:friday_sa/features/language/controllers/language_controller.dart
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/features/store/controllers/store_controller.dart';
 import 'package:friday_sa/features/favourite/controllers/favourite_controller.dart';
-import 'package:friday_sa/common/models/module_model.dart';
 import 'package:friday_sa/features/store/domain/models/store_model.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/route_helper.dart';
 import 'package:friday_sa/util/app_constants.dart';
 import 'package:friday_sa/util/dimensions.dart';
-import 'package:friday_sa/util/images.dart';
 import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
-import 'package:friday_sa/common/widgets/discount_tag.dart';
-import 'package:friday_sa/common/widgets/rating_bar.dart';
 import 'package:friday_sa/common/widgets/title_widget.dart';
 import 'package:friday_sa/features/store/screens/store_screen.dart';
 
@@ -65,7 +62,7 @@ class BestStoreNearbyView extends StatelessWidget {
                               ).disabledColor.withValues(alpha: 0.1),
                         child: Column(
                           children: [
-                            (isPharmacy || isFood)
+                            isPharmacy
                                 ? Padding(
                                     padding: const EdgeInsets.only(
                                       top: Dimensions.paddingSizeDefault,
@@ -73,12 +70,10 @@ class BestStoreNearbyView extends StatelessWidget {
                                       right: Dimensions.paddingSizeDefault,
                                     ),
                                     child: TitleWidget(
-                                      title: isPharmacy
-                                          ? 'featured_store'.tr
-                                          : 'best_store_nearby'.tr,
+                                      title: 'featured_store'.tr,
                                       onTap: () => Get.toNamed(
                                         RouteHelper.getAllStoreRoute(
-                                          isPharmacy ? 'featured' : 'popular',
+                                          'featured',
                                           isNearbyStore: true,
                                         ),
                                       ),
@@ -104,20 +99,12 @@ class BestStoreNearbyView extends StatelessWidget {
                                                 .primaryColor
                                                 .withValues(alpha: 0.4),
                                           ),
-                                          Container(
-                                            // transform:
-                                            //     Matrix4.translationValues(
-                                            //       -2,
-                                            //       0,
-                                            //       0,
-                                            //     ),
-                                            child: Icon(
-                                              Icons.arrow_forward,
-                                              size: 18,
-                                              color: Theme.of(context)
-                                                  .primaryColor
-                                                  .withValues(alpha: 0.5),
-                                            ),
+                                          Icon(
+                                            Icons.arrow_forward,
+                                            size: 18,
+                                            color: Theme.of(context)
+                                                .primaryColor
+                                                .withValues(alpha: 0.5),
                                           ),
                                           InkWell(
                                             onTap: () => Get.toNamed(
@@ -187,502 +174,508 @@ class BestStoreNearbyView extends StatelessWidget {
                                       },
                                     ),
                                   )
-                                : isFood
-                                ? SizedBox(
-                                    height: 104,
+                                : SizedBox(
+                                    height: 138,
+                                    width: Get.width,
                                     child: ListView.builder(
-                                      physics: const BouncingScrollPhysics(),
                                       scrollDirection: Axis.horizontal,
-                                      padding: EdgeInsets.zero,
-                                      itemCount: storeList.length,
+                                      physics: const BouncingScrollPhysics(),
+                                      clipBehavior: Clip.none,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal:
+                                            Dimensions.paddingSizeDefault,
+                                      ),
+                                      itemCount: storeList.length + 1,
                                       itemBuilder: (context, index) {
-                                        return Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: Dimensions
-                                                .paddingSizeExtraSmall,
-                                          ),
-                                          child: InkWell(
-                                            onTap: () {
-                                              if (storeList[index].open == 0 ||
-                                                  storeList[index].active ==
-                                                      false) {
-                                                showCustomSnackBar(
-                                                  'this_store_is_closed_now'.tr,
-                                                );
-                                              } else {
-                                                if (Get.find<SplashController>()
-                                                        .moduleList !=
-                                                    null) {
-                                                  for (ModuleModel module
-                                                      in Get.find<
-                                                            SplashController
-                                                          >()
-                                                          .moduleList!) {
-                                                    if (module.id ==
-                                                        storeList[index]
-                                                            .moduleId) {
-                                                      Get.find<
-                                                            SplashController
-                                                          >()
-                                                          .setModule(module);
-                                                      break;
-                                                    }
-                                                  }
-                                                }
-                                                Get.toNamed(
-                                                  RouteHelper.getStoreRoute(
-                                                    id: storeList[index].id,
-                                                    page: 'store',
-                                                  ),
-                                                  arguments: StoreScreen(
-                                                    store: storeList[index],
-                                                    fromModule: false,
-                                                  ),
-                                                );
-                                              }
-                                            },
-                                            child: StoreCardWithDistance(
-                                              store: storeList[index],
+                                        if (index == 0) {
+                                          return Padding(
+                                            padding: const EdgeInsets.only(
+                                              right: 8,
+                                              top: 4,
+                                              bottom: 4,
                                             ),
+                                            child: RotatedBox(
+                                              quarterTurns: 3,
+                                              child: Text(
+                                                (storeList.isNotEmpty &&
+                                                        storeList.every(
+                                                          (e) => e.open == 0,
+                                                        ))
+                                                    ? 'closed'.tr
+                                                    : 'best_store_nearby'.tr,
+                                                style: robotoBold.copyWith(
+                                                  fontSize: Dimensions
+                                                      .fontSizeSmall,
+                                                  color: (storeList
+                                                              .isNotEmpty &&
+                                                          storeList.every(
+                                                            (e) => e.open == 0,
+                                                          ))
+                                                      ? Theme.of(
+                                                          context,
+                                                        ).colorScheme.error
+                                                      : Theme.of(
+                                                          context,
+                                                        ).primaryColor,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        }
+
+                                        final store = storeList[index - 1];
+                                        num distance =
+                                            Get.find<StoreController>()
+                                                .getRestaurantDistance(
+                                                  LatLng(
+                                                    double.parse(
+                                                      store.latitude!,
+                                                    ),
+                                                    double.parse(
+                                                      store.longitude!,
+                                                    ),
+                                                  ),
+                                                );
+
+                                        return Padding(
+                                          padding: const EdgeInsets.only(
+                                            right:
+                                                Dimensions.paddingSizeDefault,
+                                            top: 18,
+                                            bottom: 2,
+                                          ),
+                                          child: Stack(
+                                            clipBehavior: Clip.none,
+                                            children: [
+                                              InkWell(
+                                                onTap: () {
+                                                  if (store.open == 0 ||
+                                                      store.active == false) {
+                                                    showCustomSnackBar(
+                                                      'this_store_is_closed_now'
+                                                          .tr,
+                                                    );
+                                                  } else {
+                                                    Get.toNamed(
+                                                      RouteHelper
+                                                          .getStoreRoute(
+                                                        id: store.id,
+                                                        page: 'store',
+                                                      ),
+                                                      arguments: StoreScreen(
+                                                        store: store,
+                                                        fromModule: false,
+                                                      ),
+                                                    );
+                                                  }
+                                                },
+                                                child: Container(
+                                                  width: 135,
+                                                  padding:
+                                                      const EdgeInsets.fromLTRB(
+                                                        6,
+                                                        32,
+                                                        6,
+                                                        6,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).cardColor,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          12,
+                                                        ),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: Colors.black
+                                                            .withValues(
+                                                              alpha: 0.05,
+                                                            ),
+                                                        blurRadius: 8,
+                                                        offset: const Offset(
+                                                          0,
+                                                          3,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  child: Column(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Text(
+                                                        store.name ?? '',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style:
+                                                            robotoBold.copyWith(
+                                                          fontSize: 11,
+                                                        ),
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                      ),
+                                                      const SizedBox(
+                                                        height: 1,
+                                                      ),
+                                                      Row(
+                                                        mainAxisAlignment:
+                                                            MainAxisAlignment
+                                                                .center,
+                                                        children: [
+                                                          Icon(
+                                                            Icons.star,
+                                                            size: 10,
+                                                            color: Theme.of(
+                                                              context,
+                                                            ).primaryColor,
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 2,
+                                                          ),
+                                                          Text(
+                                                            store.avgRating!
+                                                                .toStringAsFixed(
+                                                                  1,
+                                                                ),
+                                                            style: robotoMedium
+                                                                .copyWith(
+                                                                  fontSize: 9,
+                                                                ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      const SizedBox(
+                                                        height: 1,
+                                                      ),
+                                                      Text(
+                                                        '${distance > 10 ? '10+' : distance.toStringAsFixed(1)} ${'km'.tr} ${'from_you'.tr}',
+                                                        style: robotoRegular
+                                                            .copyWith(
+                                                          color: Theme.of(
+                                                            context,
+                                                          ).primaryColor,
+                                                          fontSize: 8,
+                                                        ),
+                                                      ),
+                                                      if (FreeDeliveryHelper.isFreeDelivery(
+                                                        store,
+                                                      ))
+                                                        Padding(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .only(
+                                                                top: 1,
+                                                              ),
+                                                          child: Row(
+                                                            mainAxisAlignment:
+                                                                MainAxisAlignment
+                                                                    .center,
+                                                            children: [
+                                                              Icon(
+                                                                Icons
+                                                                    .check_circle,
+                                                                size: 9,
+                                                                color: Theme.of(
+                                                                  context,
+                                                                ).primaryColor,
+                                                              ),
+                                                              const SizedBox(
+                                                                width: 2,
+                                                              ),
+                                                              Text(
+                                                                'free_delivery'
+                                                                    .tr,
+                                                                style: robotoMedium
+                                                                    .copyWith(
+                                                                  fontSize: 8,
+                                                                  color: Theme.of(
+                                                                    context,
+                                                                  ).primaryColor,
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      const SizedBox(
+                                                        height: 2,
+                                                      ),
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                              horizontal: 7,
+                                                              vertical: 2,
+                                                            ),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: Theme.of(
+                                                            context,
+                                                          ).primaryColor
+                                                              .withValues(
+                                                                alpha: 0.1,
+                                                              ),
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(
+                                                                    50,
+                                                                  ),
+                                                        ),
+                                                        child: Text(
+                                                          'visit_now'.tr,
+                                                          style: robotoMedium
+                                                              .copyWith(
+                                                            fontSize: 9,
+                                                            color: Theme.of(
+                                                              context,
+                                                            ).primaryColor,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                              Positioned(
+                                                top: -16,
+                                                left: 0,
+                                                right: 0,
+                                                child: Center(
+                                                  child: Stack(
+                                                    children: [
+                                                      Container(
+                                                        height: 46,
+                                                        width: 46,
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .all(3),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: Colors.white,
+                                                          shape:
+                                                              BoxShape.circle,
+                                                          border: Border.all(
+                                                            color: Colors
+                                                                .grey.shade200,
+                                                            width: 1,
+                                                          ),
+                                                          boxShadow: [
+                                                            BoxShadow(
+                                                              color: Colors
+                                                                  .black
+                                                                  .withValues(
+                                                                    alpha:
+                                                                        0.08,
+                                                                  ),
+                                                              blurRadius: 6,
+                                                              offset:
+                                                                  const Offset(
+                                                                    0,
+                                                                    2,
+                                                                  ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                        child: ClipOval(
+                                                          child: CustomImage(
+                                                            image:
+                                                                '${store.logoFullUrl}',
+                                                            fit: BoxFit.contain,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      (store.open == 0 ||
+                                                              !store.active!)
+                                                          ? Positioned.fill(
+                                                              child: Container(
+                                                                decoration:
+                                                                    BoxDecoration(
+                                                                  color: Colors
+                                                                      .black
+                                                                      .withValues(
+                                                                        alpha:
+                                                                            0.5,
+                                                                      ),
+                                                                  shape:
+                                                                      BoxShape
+                                                                          .circle,
+                                                                ),
+                                                                child: Center(
+                                                                  child: Text(
+                                                                    'closed'
+                                                                        .tr,
+                                                                    style:
+                                                                        robotoMedium
+                                                                            .copyWith(
+                                                                      color: Colors
+                                                                          .white,
+                                                                      fontSize:
+                                                                          8,
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            )
+                                                          : const SizedBox(),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                              Positioned(
+                                                top: 5,
+                                                right: ltr ? 5 : null,
+                                                left: ltr ? null : 5,
+                                                child: GetBuilder<
+                                                  FavouriteController
+                                                >(
+                                                  builder: (
+                                                    favouriteController,
+                                                  ) {
+                                                    bool isWished =
+                                                        favouriteController
+                                                            .wishStoreIdList
+                                                            .contains(
+                                                              store.id,
+                                                            );
+                                                    return InkWell(
+                                                      onTap: () {
+                                                        if (AuthHelper
+                                                            .isLoggedIn()) {
+                                                          isWished
+                                                              ? favouriteController
+                                                                  .removeFromFavouriteList(
+                                                                    store.id,
+                                                                    true,
+                                                                  )
+                                                              : favouriteController
+                                                                  .addToFavouriteList(
+                                                                    null,
+                                                                    store.id,
+                                                                    true,
+                                                                  );
+                                                        } else {
+                                                          showCustomSnackBar(
+                                                            'you_are_not_logged_in'
+                                                                .tr,
+                                                          );
+                                                        }
+                                                      },
+                                                      child: Icon(
+                                                        isWished
+                                                            ? Icons.favorite
+                                                            : Icons
+                                                                .favorite_border,
+                                                        color: isWished
+                                                            ? Theme.of(
+                                                              context,
+                                                            ).primaryColor
+                                                            : Theme.of(
+                                                              context,
+                                                            ).disabledColor,
+                                                        size: 18,
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                              ),
+                                              Builder(
+                                                builder: (context) {
+                                                  num? discount =
+                                                      storeController
+                                                          .getDiscount(store);
+                                                  String? discountType =
+                                                      storeController
+                                                          .getDiscountType(
+                                                            store,
+                                                          );
+                                                  if (discount == null ||
+                                                      discount <= 0) {
+                                                    return const SizedBox();
+                                                  }
+
+                                                  String discountText =
+                                                      discountType == 'percent'
+                                                          ? '${discount.toInt() == discount ? discount.toInt() : discount}%'
+                                                          : PriceConverter
+                                                              .convertPrice(
+                                                                discount,
+                                                              );
+
+                                                  return Positioned(
+                                                    top: 0,
+                                                    left: ltr ? 0 : null,
+                                                    right: ltr ? null : 0,
+                                                    child: Container(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                        horizontal: 4,
+                                                        vertical: 1.2,
+                                                      ),
+                                                      decoration:
+                                                          BoxDecoration(
+                                                        color: const Color(
+                                                          0xFFE53935,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius.only(
+                                                          topLeft:
+                                                              Radius.circular(
+                                                                ltr ? 12 : 0,
+                                                              ),
+                                                          topRight:
+                                                              Radius.circular(
+                                                                ltr ? 0 : 12,
+                                                              ),
+                                                          bottomRight:
+                                                              Radius.circular(
+                                                                ltr ? 5 : 0,
+                                                              ),
+                                                          bottomLeft:
+                                                              Radius.circular(
+                                                                ltr ? 0 : 5,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                      child: Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          const Icon(
+                                                            Icons.local_offer,
+                                                            size: 6.5,
+                                                            color:
+                                                                Colors.white,
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 1.5,
+                                                          ),
+                                                          Text(
+                                                            '$discountText ${'off'.tr}',
+                                                            style: robotoBlack
+                                                                .copyWith(
+                                                                  color: Colors
+                                                                      .white,
+                                                                  fontSize:
+                                                                      6.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w900,
+                                                                ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                            ],
                                           ),
                                         );
                                       },
-                                    ),
-                                  )
-                                : SizedBox(
-                                    height: 124,
-                                    width: Get.width,
-                                    child: Row(
-                                      children: [
-                                         const SizedBox(
-                                           width: Dimensions.paddingSizeDefault,
-                                         ),
-                                         Padding(
-                                           padding: const EdgeInsets.symmetric(
-                                             vertical: 4,
-                                             horizontal: 2,
-                                           ),
-                                           child: RotatedBox(
-                                             quarterTurns: 3,
-                                             child: Text(
-                                               (storeList.isNotEmpty &&
-                                                       storeList.every(
-                                                         (e) => e.open == 0,
-                                                       ))
-                                                   ? 'closed'.tr
-                                                   : 'best_store_nearby'.tr,
-                                               style: robotoBold.copyWith(
-                                                 fontSize:
-                                                     Dimensions.fontSizeSmall,
-                                                 color: (storeList.isNotEmpty &&
-                                                         storeList.every(
-                                                           (e) => e.open == 0,
-                                                         ))
-                                                     ? Theme.of(
-                                                         context,
-                                                       ).colorScheme.error
-                                                     : Theme.of(
-                                                         context,
-                                                       ).primaryColor,
-                                               ),
-                                             ),
-                                           ),
-                                         ),
-                                         Expanded(
-                                           child: ListView.builder(
-                                             scrollDirection: Axis.horizontal,
-                                             physics:
-                                                 const BouncingScrollPhysics(),
-                                             clipBehavior: Clip.none,
-                                             padding: const EdgeInsets.only(
-                                               left:
-                                                   Dimensions.paddingSizeDefault,
-                                             ),
-                                             itemCount: storeList.length,
-                                             itemBuilder: (context, index) {
-                                               num distance =
-                                                   Get.find<StoreController>()
-                                                       .getRestaurantDistance(
-                                                         LatLng(
-                                                           double.parse(
-                                                             storeList[index]
-                                                                 .latitude!,
-                                                           ),
-                                                           double.parse(
-                                                             storeList[index]
-                                                                 .longitude!,
-                                                           ),
-                                                         ),
-                                                       );
-                                               return Padding(
-                                                 padding: const EdgeInsets.only(
-                                                   right: Dimensions
-                                                       .paddingSizeDefault,
-                                                   top: 18,
-                                                   bottom: 2,
-                                                 ),
-                                                 child: Stack(
-                                                   clipBehavior: Clip.none,
-                                                   children: [
-                                                     InkWell(
-                                                       onTap: () {
-                                                         if (storeList[index]
-                                                                     .open ==
-                                                                 0 ||
-                                                             storeList[index]
-                                                                     .active ==
-                                                                 false) {
-                                                           showCustomSnackBar(
-                                                             'this_store_is_closed_now'
-                                                                 .tr,
-                                                           );
-                                                         } else {
-                                                           Get.toNamed(
-                                                             RouteHelper.getStoreRoute(
-                                                               id: storeList[index]
-                                                                   .id,
-                                                               page: 'store',
-                                                             ),
-                                                             arguments: StoreScreen(
-                                                               store:
-                                                                   storeList[index],
-                                                               fromModule: false,
-                                                             ),
-                                                           );
-                                                         }
-                                                       },
-                                                       child: Container(
-                                                         width: 135,
-                                                         padding:
-                                                             const EdgeInsets.fromLTRB(
-                                                               6,
-                                                               24,
-                                                               6,
-                                                               4,
-                                                             ),
-                                                         decoration: BoxDecoration(
-                                                           color: Theme.of(
-                                                             context,
-                                                           ).cardColor,
-                                                           borderRadius:
-                                                               BorderRadius.circular(
-                                                                 12,
-                                                               ),
-                                                           boxShadow: [
-                                                             BoxShadow(
-                                                               color: Colors
-                                                                   .black
-                                                                   .withValues(
-                                                                     alpha: 0.05,
-                                                                   ),
-                                                               blurRadius: 8,
-                                                               offset:
-                                                                   const Offset(
-                                                                     0,
-                                                                     3,
-                                                                   ),
-                                                             ),
-                                                           ],
-                                                         ),
-                                                         child: Column(
-                                                           mainAxisSize:
-                                                               MainAxisSize.min,
-                                                           mainAxisAlignment:
-                                                               MainAxisAlignment
-                                                                   .center,
-                                                           children: [
-                                                             Text(
-                                                               storeList[index]
-                                                                       .name ??
-                                                                   '',
-                                                               maxLines: 1,
-                                                               overflow:
-                                                                   TextOverflow
-                                                                       .ellipsis,
-                                                               style: robotoBold
-                                                                   .copyWith(
-                                                                     fontSize:
-                                                                         11,
-                                                                   ),
-                                                               textAlign:
-                                                                   TextAlign
-                                                                       .center,
-                                                             ),
-                                                             const SizedBox(
-                                                               height: 1,
-                                                             ),
-                                                             Row(
-                                                               mainAxisAlignment:
-                                                                   MainAxisAlignment
-                                                                       .center,
-                                                               children: [
-                                                                 Icon(
-                                                                   Icons.star,
-                                                                   size: 10,
-                                                                   color: Theme.of(
-                                                                     context,
-                                                                   ).primaryColor,
-                                                                 ),
-                                                                 const SizedBox(
-                                                                   width: 2,
-                                                                 ),
-                                                                 Text(
-                                                                   storeList[index]
-                                                                       .avgRating!
-                                                                       .toStringAsFixed(
-                                                                         1,
-                                                                       ),
-                                                                   style: robotoMedium
-                                                                       .copyWith(
-                                                                         fontSize:
-                                                                             9,
-                                                                       ),
-                                                                 ),
-                                                               ],
-                                                             ),
-                                                             const SizedBox(
-                                                               height: 1,
-                                                             ),
-                                                             Text(
-                                                               '${distance > 10 ? '10+' : distance.toStringAsFixed(1)} ${'km'.tr} ${'from_you'.tr}',
-                                                               style: robotoRegular
-                                                                   .copyWith(
-                                                                     color: Theme.of(
-                                                                       context,
-                                                                     ).primaryColor,
-                                                                     fontSize: 8,
-                                                                   ),
-                                                             ),
-                                                             if (FreeDeliveryHelper.isFreeDelivery(
-                                                               storeList[index],
-                                                             ))
-                                                               Padding(
-                                                                 padding:
-                                                                     const EdgeInsets.only(
-                                                                       top: 1,
-                                                                     ),
-                                                                 child: Row(
-                                                                   mainAxisAlignment:
-                                                                       MainAxisAlignment
-                                                                           .center,
-                                                                   children: [
-                                                                     Icon(
-                                                                       Icons
-                                                                           .check_circle,
-                                                                       size: 9,
-                                                                       color: Theme.of(
-                                                                         context,
-                                                                       ).primaryColor,
-                                                                     ),
-                                                                     const SizedBox(
-                                                                       width: 2,
-                                                                     ),
-                                                                     Text(
-                                                                       'free_delivery'
-                                                                           .tr,
-                                                                       style: robotoMedium.copyWith(
-                                                                         fontSize:
-                                                                             8,
-                                                                         color: Theme.of(
-                                                                           context,
-                                                                         ).primaryColor,
-                                                                       ),
-                                                                     ),
-                                                                   ],
-                                                                 ),
-                                                               ),
-                                                            const SizedBox(
-                                                              height: 2,
-                                                            ),
-                                                            Container(
-                                                              padding:
-                                                                  const EdgeInsets.symmetric(
-                                                                    horizontal:
-                                                                        7,
-                                                                    vertical:
-                                                                        2,
-                                                                  ),
-                                                              decoration: BoxDecoration(
-                                                                color:
-                                                                    Theme.of(
-                                                                          context,
-                                                                        )
-                                                                        .primaryColor
-                                                                        .withValues(
-                                                                          alpha:
-                                                                              0.1,
-                                                                        ),
-                                                                borderRadius:
-                                                                    BorderRadius.circular(
-                                                                      50,
-                                                                    ),
-                                                              ),
-                                                              child: Text(
-                                                                'visit_now'.tr,
-                                                                style: robotoMedium
-                                                                    .copyWith(
-                                                                      fontSize:
-                                                                          9,
-                                                                      color: Theme.of(
-                                                                        context,
-                                                                      ).primaryColor,
-                                                                    ),
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    Positioned(
-                                                      top: -16,
-                                                      left: 0,
-                                                      right: 0,
-                                                      child: Center(
-                                                        child: Stack(
-                                                          children: [
-                                                            Container(
-                                                              height: 46,
-                                                              width: 46,
-                                                              decoration: BoxDecoration(
-                                                                color: Theme.of(
-                                                                  context,
-                                                                ).cardColor,
-                                                                shape: BoxShape
-                                                                    .circle,
-                                                                boxShadow: [
-                                                                  BoxShadow(
-                                                                    color: Colors
-                                                                        .black
-                                                                        .withValues(
-                                                                          alpha:
-                                                                              0.1,
-                                                                        ),
-                                                                    blurRadius:
-                                                                        6,
-                                                                    offset:
-                                                                        const Offset(
-                                                                          0,
-                                                                          3,
-                                                                        ),
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                              child: ClipOval(
-                                                                child: CustomImage(
-                                                                  image:
-                                                                      '${storeList[index].logoFullUrl}',
-                                                                  fit: BoxFit
-                                                                      .cover,
-                                                                ),
-                                                              ),
-                                                            ),
-                                                            (storeList[index]
-                                                                            .open ==
-                                                                        0 ||
-                                                                    !storeList[index]
-                                                                        .active!)
-                                                                ? Positioned.fill(
-                                                                    child: Container(
-                                                                      decoration: BoxDecoration(
-                                                                        color: Colors
-                                                                            .black
-                                                                            .withValues(
-                                                                              alpha: 0.5,
-                                                                            ),
-                                                                        shape: BoxShape
-                                                                            .circle,
-                                                                      ),
-                                                                      child: Center(
-                                                                        child: Text(
-                                                                          'closed'
-                                                                              .tr,
-                                                                          style: robotoMedium.copyWith(
-                                                                            color:
-                                                                                Colors.white,
-                                                                            fontSize:
-                                                                                8,
-                                                                          ),
-                                                                        ),
-                                                                      ),
-                                                                    ),
-                                                                  )
-                                                                : const SizedBox(),
-                                                          ],
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    Positioned(
-                                                      top: 5,
-                                                      right: 5,
-                                                      child: GetBuilder<FavouriteController>(
-                                                        builder: (favouriteController) {
-                                                          bool isWished =
-                                                              favouriteController
-                                                                  .wishStoreIdList
-                                                                  .contains(
-                                                                    storeList[index]
-                                                                        .id,
-                                                                  );
-                                                          return InkWell(
-                                                            onTap: () {
-                                                              if (AuthHelper.isLoggedIn()) {
-                                                                isWished
-                                                                    ? favouriteController.removeFromFavouriteList(
-                                                                        storeList[index]
-                                                                            .id,
-                                                                        true,
-                                                                      )
-                                                                    : favouriteController.addToFavouriteList(
-                                                                        null,
-                                                                        storeList[index]
-                                                                            .id,
-                                                                        true,
-                                                                      );
-                                                              } else {
-                                                                showCustomSnackBar(
-                                                                  'you_are_not_logged_in'
-                                                                      .tr,
-                                                                );
-                                                              }
-                                                            },
-                                                            child: Icon(
-                                                              isWished
-                                                                  ? Icons
-                                                                        .favorite
-                                                                  : Icons
-                                                                        .favorite_border,
-                                                              color: isWished
-                                                                  ? Theme.of(
-                                                                      context,
-                                                                    ).primaryColor
-                                                                  : Theme.of(
-                                                                      context,
-                                                                    ).disabledColor,
-                                                              size: 20,
-                                                            ),
-                                                          );
-                                                        },
-                                                      ),
-                                                    ),
-                                                    DiscountTag(
-                                                      discount: storeController
-                                                          .getDiscount(
-                                                            storeList[index],
-                                                          ),
-                                                      discountType:
-                                                          storeController
-                                                              .getDiscountType(
-                                                                storeList[index],
-                                                              ),
-                                                      fontSize: 10,
-                                                    ),
-                                                  ],
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                        ),
-                                      ],
                                     ),
                                   ),
                           ],
@@ -708,7 +701,7 @@ class BestStoreNearbyShimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        (isPharmacy || isFood)
+        isPharmacy
             ? Padding(
                 padding: const EdgeInsets.only(
                   top: Dimensions.paddingSizeDefault,
@@ -716,9 +709,7 @@ class BestStoreNearbyShimmer extends StatelessWidget {
                   right: Dimensions.paddingSizeDefault,
                 ),
                 child: TitleWidget(
-                  title: isPharmacy
-                      ? 'featured_store'.tr
-                      : 'best_store_nearby'.tr,
+                  title: 'featured_store'.tr,
                 ),
               )
             : Padding(
@@ -764,474 +755,142 @@ class BestStoreNearbyShimmer extends StatelessWidget {
               ),
         isPharmacy
             ? SizedBox(
-                height: 170,
+                height: 104,
                 width: Get.width,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.only(
-                    bottom: Dimensions.paddingSizeExtraSmall,
+                    left: Dimensions.paddingSizeDefault,
                   ),
-                  itemCount: 6,
+                  itemCount: 4,
                   itemBuilder: (context, index) {
-                    return Padding(
-                      padding: const EdgeInsets.only(
-                        left: Dimensions.paddingSizeDefault,
-                        top: Dimensions.paddingSizeSmall,
+                    return const Padding(
+                      padding: EdgeInsets.only(
+                        right: Dimensions.paddingSizeSmall,
                       ),
-                      child: Shimmer(
-                        duration: const Duration(seconds: 2),
-                        enabled: true,
-                        child: Container(
-                          width: 300,
-                          padding: const EdgeInsets.all(
-                            Dimensions.paddingSizeSmall,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.grey[300],
-                            borderRadius: BorderRadius.circular(
-                              Dimensions.radiusDefault,
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              Expanded(
-                                flex: 5,
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(
-                                        Dimensions.radiusSmall,
-                                      ),
-                                      child: Container(
-                                        height: 50,
-                                        width: 50,
-                                        color: Theme.of(context).cardColor,
-                                      ),
-                                    ),
-                                    const SizedBox(
-                                      width: Dimensions.paddingSizeSmall,
-                                    ),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Container(
-                                            height: 10,
-                                            width: 100,
-                                            color: Theme.of(context).cardColor,
-                                          ),
-                                          const SizedBox(
-                                            height: Dimensions
-                                                .paddingSizeExtraSmall,
-                                          ),
-                                          !isPharmacy
-                                              ? const RatingBar(
-                                                  rating: 0,
-                                                  ratingCount: 0,
-                                                  size: 12,
-                                                )
-                                              : Row(
-                                                  children: [
-                                                    Icon(
-                                                      Icons.storefront,
-                                                      size: 15,
-                                                      color: Theme.of(
-                                                        context,
-                                                      ).primaryColor,
-                                                    ),
-                                                    const SizedBox(
-                                                      width: Dimensions
-                                                          .paddingSizeExtraSmall,
-                                                    ),
-                                                    Expanded(
-                                                      child: Container(
-                                                        height: 10,
-                                                        width: 100,
-                                                        color: Theme.of(
-                                                          context,
-                                                        ).cardColor,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                          const SizedBox(
-                                            height: Dimensions
-                                                .paddingSizeExtraSmall,
-                                          ),
-                                          !isPharmacy
-                                              ? Row(
-                                                  children: [
-                                                    Icon(
-                                                      Icons.storefront,
-                                                      size: 15,
-                                                      color: Theme.of(
-                                                        context,
-                                                      ).primaryColor,
-                                                    ),
-                                                    const SizedBox(
-                                                      width: Dimensions
-                                                          .paddingSizeExtraSmall,
-                                                    ),
-                                                    Expanded(
-                                                      child: Container(
-                                                        height: 10,
-                                                        width: 100,
-                                                        color: Theme.of(
-                                                          context,
-                                                        ).cardColor,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                )
-                                              : Container(
-                                                  height: 10,
-                                                  width: 100,
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).cardColor,
-                                                ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Expanded(
-                                flex: 2,
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: Dimensions.paddingSizeSmall,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(
-                                          context,
-                                        ).primaryColor.withValues(alpha: 0.1),
-                                        borderRadius: BorderRadius.circular(
-                                          Dimensions.radiusExtraLarge,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Image.asset(
-                                            Images.distanceLine,
-                                            height: 15,
-                                            width: 15,
-                                          ),
-                                          const SizedBox(
-                                            width: Dimensions
-                                                .paddingSizeExtraSmall,
-                                          ),
-                                          Container(
-                                            height: 10,
-                                            width: 50,
-                                            color: Theme.of(context).cardColor,
-                                          ),
-                                          const SizedBox(
-                                            width: Dimensions
-                                                .paddingSizeExtraSmall,
-                                          ),
-                                          Container(
-                                            height: 10,
-                                            width: 50,
-                                            color: Theme.of(context).cardColor,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: Dimensions.paddingSizeSmall,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context).cardColor,
-                                        borderRadius: BorderRadius.circular(
-                                          Dimensions.radiusExtraLarge,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Image.asset(
-                                            Images.clockIcon,
-                                            height: 15,
-                                            width: 15,
-                                          ),
-                                          const SizedBox(
-                                            width: Dimensions
-                                                .paddingSizeExtraSmall,
-                                          ),
-                                          Container(
-                                            height: 10,
-                                            width: 50,
-                                            color: Theme.of(context).cardColor,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              )
-            : isFood
-            ? SizedBox(
-                height: 215,
-                child: ListView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.only(
-                    top: Dimensions.paddingSizeDefault,
-                    bottom: Dimensions.paddingSizeDefault,
-                  ),
-                  itemCount: 6,
-                  itemBuilder: (context, index) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Dimensions.paddingSizeSmall,
-                      ),
-                      child: Stack(
-                        children: [
-                          Shimmer(
-                            duration: const Duration(seconds: 2),
-                            enabled: true,
-                            child: Container(
-                              width: 260,
-                              decoration: BoxDecoration(
-                                color: Colors.grey[300],
-                                borderRadius: BorderRadius.circular(
-                                  Dimensions.radiusDefault,
-                                ),
-                              ),
-                              child: Column(
-                                children: [
-                                  Expanded(
-                                    flex: 1,
-                                    child: ClipRRect(
-                                      borderRadius: const BorderRadius.only(
-                                        topLeft: Radius.circular(
-                                          Dimensions.radiusDefault,
-                                        ),
-                                        topRight: Radius.circular(
-                                          Dimensions.radiusDefault,
-                                        ),
-                                      ),
-                                      child: Stack(
-                                        clipBehavior: Clip.none,
-                                        children: [
-                                          Container(
-                                            height: double.infinity,
-                                            width: double.infinity,
-                                            color: Theme.of(context)
-                                                .primaryColor
-                                                .withValues(alpha: 0.1),
-                                          ),
-                                          Positioned(
-                                            top: 15,
-                                            right: 15,
-                                            child: Container(
-                                              padding: const EdgeInsets.all(2),
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: Theme.of(context)
-                                                    .cardColor
-                                                    .withValues(alpha: 0.8),
-                                              ),
-                                              child: Icon(
-                                                Icons.favorite_border,
-                                                color: Theme.of(
-                                                  context,
-                                                ).primaryColor,
-                                                size: 20,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    flex: 1,
-                                    child: Column(
-                                      children: [
-                                        Expanded(
-                                          flex: 2,
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(
-                                              left: 95,
-                                            ),
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Expanded(
-                                                  child: Container(
-                                                    height: 5,
-                                                    width: 100,
-                                                    color: Theme.of(
-                                                      context,
-                                                    ).cardColor,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 2),
-                                                Row(
-                                                  children: [
-                                                    const Icon(
-                                                      Icons
-                                                          .location_on_outlined,
-                                                      color: Colors.blue,
-                                                      size: 15,
-                                                    ),
-                                                    const SizedBox(
-                                                      width: Dimensions
-                                                          .paddingSizeExtraSmall,
-                                                    ),
-                                                    Expanded(
-                                                      child: Container(
-                                                        height: 10,
-                                                        width: 100,
-                                                        color: Theme.of(
-                                                          context,
-                                                        ).cardColor,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        Expanded(
-                                          flex: 3,
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal:
-                                                  Dimensions.paddingSizeDefault,
-                                            ),
-                                            child: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment
-                                                      .spaceBetween,
-                                              children: [
-                                                Container(
-                                                  height: 10,
-                                                  width: 70,
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        vertical: 3,
-                                                        horizontal: Dimensions
-                                                            .paddingSizeSmall,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: Theme.of(context)
-                                                        .primaryColor
-                                                        .withValues(alpha: 0.1),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          Dimensions
-                                                              .radiusLarge,
-                                                        ),
-                                                  ),
-                                                ),
-                                                Container(
-                                                  height: 20,
-                                                  width: 65,
-                                                  decoration: BoxDecoration(
-                                                    color: Theme.of(
-                                                      context,
-                                                    ).cardColor,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          Dimensions
-                                                              .radiusSmall,
-                                                        ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            top: 60,
-                            left: 15,
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Container(
-                                  height: 65,
-                                  width: 65,
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context).cardColor,
-                                    borderRadius: BorderRadius.circular(
-                                      Dimensions.radiusSmall,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                      child: StoreCardWithDistanceShimmer(
+                        fromAllStore: false,
                       ),
                     );
                   },
                 ),
               )
             : SizedBox(
-                height: 160,
-                width: Get.width,
+                height: 140,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
                   clipBehavior: Clip.none,
-                  padding: const EdgeInsets.only(
-                    left: Dimensions.paddingSizeDefault,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Dimensions.paddingSizeDefault,
                   ),
                   itemCount: 5,
                   itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return Padding(
+                        padding: const EdgeInsets.only(
+                          right: 8,
+                          top: 4,
+                          bottom: 4,
+                        ),
+                        child: RotatedBox(
+                          quarterTurns: 3,
+                          child: Text(
+                            'best_store_nearby'.tr,
+                            style: robotoBold.copyWith(
+                              fontSize: Dimensions.fontSizeSmall,
+                              color: Theme.of(context).primaryColor,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
                     return Padding(
                       padding: const EdgeInsets.only(
                         right: Dimensions.paddingSizeDefault,
-                        top: 25,
-                        bottom: 10,
+                        top: 18,
+                        bottom: 2,
                       ),
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          Shimmer(
-                            duration: const Duration(seconds: 2),
-                            enabled: true,
-                            child: Container(
-                              width: 180,
-                              decoration: BoxDecoration(
-                                color: Colors.grey[300],
-                                borderRadius: BorderRadius.circular(
-                                  Dimensions.radiusLarge,
+                          Container(
+                            width: 135,
+                            padding: const EdgeInsets.fromLTRB(6, 32, 6, 6),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).cardColor,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: Colors.grey.shade100,
+                                width: 1,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.03),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
                                 ),
+                              ],
+                            ),
+                            child: Shimmer(
+                              duration: const Duration(seconds: 2),
+                              enabled: true,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  // Store Name
+                                  Container(
+                                    height: 10,
+                                    width: 85,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context).shadowColor,
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+
+                                  // Rating
+                                  Container(
+                                    height: 9,
+                                    width: 40,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context).shadowColor,
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+
+                                  // Distance
+                                  Container(
+                                    height: 8,
+                                    width: 70,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context).shadowColor,
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                  ),
+                                  const Spacer(),
+
+                                  // "Visit Now" Button
+                                  Container(
+                                    height: 20,
+                                    width: 75,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context).shadowColor,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
+
+                          // Floating Circle Logo Shimmer
                           Positioned(
-                            top: -25,
+                            top: -18,
                             left: 0,
                             right: 0,
                             child: Center(
@@ -1239,11 +898,15 @@ class BestStoreNearbyShimmer extends StatelessWidget {
                                 duration: const Duration(seconds: 2),
                                 enabled: true,
                                 child: Container(
-                                  height: 70,
-                                  width: 70,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white24,
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context).shadowColor,
                                     shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2,
+                                    ),
                                   ),
                                 ),
                               ),

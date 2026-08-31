@@ -45,33 +45,21 @@ class SplashScreenState extends State<SplashScreen> {
 
     Get.find<SplashController>().isSplashVideoFinished = false;
 
-    Timer? fallbackTimer;
-
     _videoController = VideoPlayerController.asset('assets/video/splash.mp4')
       ..initialize().then((_) {
         debugPrint('Splash video initialized successfully');
         _videoController!.setVolume(0.0);
+        _videoController!.setLooping(false);
         if (mounted) {
           setState(() {
             _isVideoInitialized = true;
           });
         }
         _videoController!.play();
-
-        // Safety fallback set dynamically to (Video Duration + 3 Seconds)
-        // Isse video kisi bhi device par poori khatam hone se pehle TIMEOUT SE CUT OFF NAHI HOGI.
-        final videoDuration = _videoController!.value.duration;
-        fallbackTimer?.cancel();
-        fallbackTimer = Timer(videoDuration + const Duration(seconds: 3), () {
-          if (!_isVideoFinished) {
-            _isVideoFinished = true;
-            _checkAndNavigate();
-          }
-        });
       }).catchError((error) {
         debugPrint('Splash video initialization error: $error');
-        // Video initialize fail hone par safety fallback (10s)
-        fallbackTimer = Timer(const Duration(seconds: 10), () {
+        // Sirf tab fallback timer chalega agar video asset load hone me koi error aaye
+        Timer(const Duration(seconds: 4), () {
           if (!_isVideoFinished) {
             _isVideoFinished = true;
             _checkAndNavigate();
@@ -82,12 +70,18 @@ class SplashScreenState extends State<SplashScreen> {
     _videoController!.addListener(() {
       if (_videoController != null &&
           _videoController!.value.isInitialized &&
-          _videoController!.value.position >=
-              _videoController!.value.duration &&
           !_isVideoFinished) {
-        _isVideoFinished = true;
-        fallbackTimer?.cancel();
-        _checkAndNavigate();
+        final position = _videoController!.value.position;
+        final duration = _videoController!.value.duration;
+
+        // Video complete 100% hone par hi aage navigate karega
+        if (position >= duration ||
+            (!_videoController!.value.isPlaying &&
+                position > Duration.zero &&
+                position >= duration - const Duration(milliseconds: 300))) {
+          _isVideoFinished = true;
+          _checkAndNavigate();
+        }
       }
     });
 

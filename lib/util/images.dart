@@ -1,6 +1,6 @@
 class Images {
   static const String logo = 'assets/image/logo.png';
-  static const String splashLogo = 'assets/image/logo.gif';
+  static const String splashLogo = 'assets/image/logo.png';
   static const String logoCircle = 'assets/image/logo_circle.png';
   static const String placeholder = 'assets/image/placeholder.jpg';
   static const String notificationPlaceholder =

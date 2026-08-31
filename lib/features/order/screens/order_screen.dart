@@ -1,4 +1,3 @@
-import 'package:friday_sa/common/widgets/custom_ink_well.dart';
 import 'package:friday_sa/features/order/controllers/order_controller.dart';
 import 'package:friday_sa/features/rental_module/rental_order/controllers/taxi_order_controller.dart';
 import 'package:friday_sa/features/rental_module/rental_order/widgets/trip_order_view_widget.dart';
@@ -15,8 +14,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 class OrderScreen extends StatefulWidget {
-  const OrderScreen({super.key, this.index = 0});
+  const OrderScreen({super.key, this.index = 0, this.tabIndex = 0});
   final int? index;
+  final int tabIndex;
 
   @override
   OrderScreenState createState() => OrderScreenState();
@@ -34,7 +34,7 @@ class OrderScreenState extends State<OrderScreen>
   void initState() {
     super.initState();
 
-    _tabController = TabController(length: 2, initialIndex: 0, vsync: this);
+    _tabController = TabController(length: 2, initialIndex: widget.tabIndex, vsync: this);
     selectTypeIndex = widget.index!;
     haveTaxiModule = TaxiHelper.haveTaxiModule();
 

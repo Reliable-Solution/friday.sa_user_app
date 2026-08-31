@@ -57,14 +57,7 @@ class _AccessLocationScreenState extends State<AccessLocationScreen> {
   }
 
   Future<void> checkInternet() async {
-    final List<ConnectivityResult> connectivityResult = await Connectivity()
-        .checkConnectivity();
-    bool isConnected =
-        connectivityResult.contains(ConnectivityResult.wifi) ||
-        connectivityResult.contains(ConnectivityResult.mobile);
-    if (!isConnected) {
-      Get.offAll(() => const NoInternetScreen());
-    }
+    // Let API and Dio handle network status gracefully instead of blocking on wifi/mobile-only interfaces
   }
 
   @override

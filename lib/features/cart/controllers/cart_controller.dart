@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/features/item/domain/models/item_model.dart';
 import 'package:friday_sa/common/models/module_model.dart';
@@ -341,6 +342,15 @@ class CartController extends GetxController implements GetxService {
     }
   }
 
+  void forceResetLoading({bool notify = false}) {
+    _isLoading = false;
+    _directAddCartItemIndex = -1;
+    _loadingItemIds.clear();
+    if (notify) {
+      update();
+    }
+  }
+
   Future<bool> addToCartOnline(OnlineCart cart) async {
     _isLoading = true;
     if (cart.itemId != null) {
@@ -348,23 +358,28 @@ class CartController extends GetxController implements GetxService {
     }
     bool success = false;
     update();
-    List<OnlineCartModel>? onlineCartList = await cartServiceInterface
-        .addToCartOnline(cart);
-    if (onlineCartList != null) {
-      _cartList = [];
-      _cartList.addAll(
-        cartServiceInterface.formatOnlineCartToLocalCart(
-          onlineCartModel: onlineCartList,
-        ),
-      );
-      calculationCart();
-      success = true;
+    try {
+      List<OnlineCartModel>? onlineCartList = await cartServiceInterface
+          .addToCartOnline(cart);
+      if (onlineCartList != null) {
+        _cartList = [];
+        _cartList.addAll(
+          cartServiceInterface.formatOnlineCartToLocalCart(
+            onlineCartModel: onlineCartList,
+          ),
+        );
+        calculationCart();
+        success = true;
+      }
+    } catch (e) {
+      debugPrint('Error adding to cart online: $e');
+    } finally {
+      _isLoading = false;
+      if (cart.itemId != null) {
+        _loadingItemIds.remove(cart.itemId!);
+      }
+      update();
     }
-    _isLoading = false;
-    if (cart.itemId != null) {
-      _loadingItemIds.remove(cart.itemId!);
-    }
-    update();
 
     return success;
   }
@@ -373,20 +388,25 @@ class CartController extends GetxController implements GetxService {
     _isLoading = true;
     bool success = false;
     update();
-    List<OnlineCartModel>? onlineCartList = await cartServiceInterface
-        .updateCartOnline(cart);
-    if (onlineCartList != null) {
-      _cartList = [];
-      _cartList.addAll(
-        cartServiceInterface.formatOnlineCartToLocalCart(
-          onlineCartModel: onlineCartList,
-        ),
-      );
-      calculationCart();
-      success = true;
+    try {
+      List<OnlineCartModel>? onlineCartList = await cartServiceInterface
+          .updateCartOnline(cart);
+      if (onlineCartList != null) {
+        _cartList = [];
+        _cartList.addAll(
+          cartServiceInterface.formatOnlineCartToLocalCart(
+            onlineCartModel: onlineCartList,
+          ),
+        );
+        calculationCart();
+        success = true;
+      }
+    } catch (e) {
+      debugPrint('Error updating cart online: $e');
+    } finally {
+      _isLoading = false;
+      update();
     }
-    _isLoading = false;
-    update();
 
     return success;
   }
@@ -408,17 +428,22 @@ class CartController extends GetxController implements GetxService {
     calculationCart();
     update();
 
-    bool success = await cartServiceInterface.updateCartQuantityOnline(
-      cartId,
-      price,
-      quantity,
-    );
-
-    if (targetItemId != null) {
-      _loadingItemIds.remove(targetItemId);
+    bool success = false;
+    try {
+      success = await cartServiceInterface.updateCartQuantityOnline(
+        cartId,
+        price,
+        quantity,
+      );
+    } catch (e) {
+      debugPrint('Error updating cart quantity online: $e');
+    } finally {
+      if (targetItemId != null) {
+        _loadingItemIds.remove(targetItemId);
+      }
+      _isLoading = false;
+      update();
     }
-    _isLoading = false;
-    update();
     return success;
   }
 

@@ -2,7 +2,6 @@ import 'package:friday_sa/common/widgets/card_design/store_card_with_distance.da
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/features/item/domain/models/item_model.dart';
 import 'package:friday_sa/features/store/domain/models/store_model.dart';
-import 'package:friday_sa/features/home/widgets/web/widgets/store_card_widget.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/common/widgets/no_data_screen.dart';
@@ -181,7 +180,7 @@ class _ItemsViewState extends State<ItemsView> {
                       ? 225
                       : ResponsiveHelper.isMobile(context)
                       ? widget.isStore
-                            ? 315
+                            ? 100
                             : 125
                       : 125,
                   crossAxisCount: widget.isFavourite
@@ -202,9 +201,7 @@ class _ItemsViewState extends State<ItemsView> {
                 padding: widget.padding,
                 itemBuilder: (context, index) {
                   return widget.isStore
-                      ? widget.isFoodOrGrocery!
-                            ? const StoreCardShimmer()
-                            : const NewOnShimmerView()
+                      ? const StoreCardWithDistanceShimmer(fromAllStore: true)
                       : ItemShimmer(
                           isEnabled: isNull,
                           isStore: widget.isStore,

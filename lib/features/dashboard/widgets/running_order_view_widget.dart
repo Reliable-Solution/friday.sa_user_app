@@ -34,29 +34,58 @@ class RunningOrderViewWidget extends StatelessWidget {
             ],
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(
-                    top: Dimensions.paddingSizeDefault,
-                  ),
-                  height: 3,
-                  width: 40,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).highlightColor,
-                    borderRadius: BorderRadius.circular(
-                      Dimensions.paddingSizeExtraSmall,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onVerticalDragEnd: (details) {
+                  if (details.primaryVelocity != null) {
+                    if (details.primaryVelocity! < -50 && orderController.showOneOrder) {
+                      orderController.showOrders();
+                    } else if (details.primaryVelocity! > 50 && !orderController.showOneOrder) {
+                      orderController.showOrders();
+                    }
+                  }
+                },
+                child: InkWell(
+                  onTap: () {
+                    orderController.showOrders();
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.only(
+                      top: Dimensions.paddingSizeDefault,
+                      bottom: Dimensions.paddingSizeExtraSmall,
+                    ),
+                    alignment: Alignment.center,
+                    child: Container(
+                      height: 4,
+                      width: 40,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).highlightColor,
+                        borderRadius: BorderRadius.circular(
+                          Dimensions.paddingSizeExtraSmall,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-              ListView.builder(
-                itemCount: reversOrder.length,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                itemBuilder: (context, index) {
-                  bool isFirstOrder = index == 0;
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.45,
+                ),
+                child: ListView.builder(
+                  itemCount: (orderController.showOneOrder || reversOrder.length == 1)
+                      ? 1
+                      : reversOrder.length,
+                  shrinkWrap: true,
+                  physics: orderController.showOneOrder
+                      ? const NeverScrollableScrollPhysics()
+                      : const BouncingScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  itemBuilder: (context, index) {
+                    bool isFirstOrder = index == 0;
 
                   String? orderStatus = reversOrder[index].orderStatus;
                   int status = 0;
@@ -248,7 +277,9 @@ class RunningOrderViewWidget extends StatelessWidget {
                               child: isFirstOrder
                                   ? !(reversOrder.length < 2)
                                         ? InkWell(
-                                            onTap: onOrderTap,
+                                            onTap: () {
+                                              orderController.showOrders();
+                                            },
                                             child: Column(
                                               mainAxisAlignment:
                                                   MainAxisAlignment.center,
@@ -296,7 +327,8 @@ class RunningOrderViewWidget extends StatelessWidget {
                   );
                 },
               ),
-            ],
+            ),
+          ],
           ),
         );
       },

@@ -457,10 +457,13 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                               ),
                               const SizedBox(height: 1),
                               Text(
-                                (store!.deliveryTime != null &&
-                                        store!.deliveryTime!.isNotEmpty)
-                                    ? store!.deliveryTime!.deliveryTimeTr
-                                    : 'delivery'.tr,
+                                FreeDeliveryHelper.getDeliveryFeeDisplay(
+                                  store,
+                                  distance: (store!.distance != null &&
+                                          store!.distance! > 0)
+                                      ? (store!.distance! / 1000)
+                                      : null,
+                                ),
                                 style: robotoMedium.copyWith(
                                   fontSize: 8.5,
                                   color: const Color(0xFF374151),

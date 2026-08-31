@@ -44,23 +44,30 @@ class ItemImageViewWidget extends StatelessWidget {
                     },
               child: Stack(
                 children: [
-                  SizedBox(
+                  Container(
                     height: ResponsiveHelper.isDesktop(context)
                         ? 350
-                        : MediaQuery.of(context).size.width * 0.7,
+                        : MediaQuery.of(context).size.width * 0.65,
+                    width: double.infinity,
+                    alignment: Alignment.center,
                     child: PageView.builder(
                       controller: _controller,
                       itemCount: isCampaign
                           ? imageListForCampaign.length
                           : imageList.length,
                       itemBuilder: (context, index) {
-                        return ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: CustomImage(
-                            image:
-                                '${isCampaign ? imageListForCampaign[index] : imageList[index]}',
-                            height: 200,
-                            width: MediaQuery.of(context).size.width,
+                        return Center(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: CustomImage(
+                              image:
+                                  '${isCampaign ? imageListForCampaign[index] : imageList[index]}',
+                              fit: BoxFit.contain,
+                              height: ResponsiveHelper.isDesktop(context)
+                                  ? 350
+                                  : MediaQuery.of(context).size.width * 0.65,
+                              width: MediaQuery.of(context).size.width,
+                            ),
                           ),
                         );
                       },

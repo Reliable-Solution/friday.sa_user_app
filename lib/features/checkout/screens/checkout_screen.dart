@@ -90,8 +90,6 @@ class CheckoutScreenState extends State<CheckoutScreen> {
   final FocusNode guestPasswordNode = FocusNode();
   final FocusNode guestConfirmPasswordNode = FocusNode();
 
-  bool _firstTimeCheckPayment = false;
-
   @override
   void initState() {
     super.initState();
@@ -136,6 +134,8 @@ class CheckoutScreenState extends State<CheckoutScreen> {
       '',
       isUpdate: false,
     );
+
+    Get.find<CheckoutController>().setPaymentMethod(-1, isUpdate: false);
 
     if (Get.find<CheckoutController>().isCreateAccount) {
       Get.find<CheckoutController>().toggleCreateAccount(willUpdate: false);
@@ -195,28 +195,7 @@ class CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   void _setSinglePaymentActive() {
-    if ((!_firstTimeCheckPayment &&
-            !_isCashOnDeliveryActive! &&
-            _isDigitalPaymentActive! &&
-            Get.find<SplashController>()
-                    .configModel!
-                    .activePaymentMethodList!
-                    .length ==
-                1) &&
-        ((!_isWalletActive && AuthHelper.isLoggedIn()) ||
-            !AuthHelper.isLoggedIn())) {
-      Future.delayed(const Duration(milliseconds: 600), () {
-        Get.find<CheckoutController>().setPaymentMethod(2, isUpdate: false);
-        Get.find<CheckoutController>().changeDigitalPaymentName(
-          Get.find<SplashController>()
-              .configModel!
-              .activePaymentMethodList![0]
-              .getWay!,
-          willUpdate: false,
-        );
-        _firstTimeCheckPayment = true;
-      });
-    }
+    // Keep payment method unselected until user explicitly chooses
   }
 
   @override
@@ -308,7 +287,11 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                   builder: (couponController) {
                     num? maxCodOrderAmount;
 
-                    if (moduleData != null) {
+                    if (checkoutController.store != null &&
+                        checkoutController.store!.selfDeliverySystem == 1 &&
+                        checkoutController.store!.maximumCodOrderAmount != null) {
+                      maxCodOrderAmount = checkoutController.store!.maximumCodOrderAmount;
+                    } else if (moduleData != null) {
                       maxCodOrderAmount = moduleData.maximumCodOrderAmount;
                     }
                     num price = _calculatePrice(
@@ -440,9 +423,6 @@ class CheckoutScreenState extends State<CheckoutScreen> {
 
                     total = total - referralDiscount;
 
-                    if (widget.storeId != null) {
-                      checkoutController.setPaymentMethod(0, isUpdate: false);
-                    }
                     checkoutController.setTotalAmount(
                       total -
                           (checkoutController.isPartialPay
@@ -981,11 +961,10 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                         showCustomSnackBar(
                           'you_must_upload_prescription_for_this_order'.tr,
                         );
-                      } else if (!_isCashOnDeliveryActive! &&
-                          !_isDigitalPaymentActive! &&
-                          !_isWalletActive) {
-                        showCustomSnackBar('no_payment_method_is_enabled'.tr);
                       } else if (checkoutController.paymentMethodIndex == -1) {
+                        showCustomSnackBar(
+                          'please_select_payment_method'.tr,
+                        );
                         if (ResponsiveHelper.isDesktop(context)) {
                           Get.dialog(
                             Dialog(
@@ -1017,6 +996,10 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                             ),
                           );
                         }
+                      } else if (!_isCashOnDeliveryActive! &&
+                          !_isDigitalPaymentActive! &&
+                          !_isWalletActive) {
+                        showCustomSnackBar('no_payment_method_is_enabled'.tr);
                       } else if (orderAmount <
                               checkoutController.store!.minimumOrder! &&
                           widget.storeId == null) {
@@ -1601,14 +1584,27 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     required AddressModel? address,
   }) {
     bool isCashOnDeliveryActive = false;
-    if (store != null && address != null) {
-      for (ZoneData zData in address.zoneData ?? []) {
-        if (zData.id == store.zoneId) {
-          isCashOnDeliveryActive =
-              zData.cashOnDelivery! &&
-              Get.find<SplashController>().configModel!.cashOnDelivery! &&
-              store.cashPaymentPermission == 1;
+    final bool configCOD =
+        Get.find<SplashController>().configModel?.cashOnDelivery ?? false;
+    final bool storePermission = store?.cashPaymentPermission == 1;
+
+    if (store != null && configCOD && storePermission) {
+      if (address != null &&
+          address.zoneData != null &&
+          address.zoneData!.isNotEmpty) {
+        bool zoneFound = false;
+        for (ZoneData zData in address.zoneData!) {
+          if (zData.id == store.zoneId) {
+            zoneFound = true;
+            isCashOnDeliveryActive = (zData.cashOnDelivery ?? true);
+            break;
+          }
         }
+        if (!zoneFound) {
+          isCashOnDeliveryActive = true;
+        }
+      } else {
+        isCashOnDeliveryActive = true;
       }
     }
     return isCashOnDeliveryActive;
@@ -1619,14 +1615,27 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     required AddressModel? address,
   }) {
     bool isDigitalPaymentActive = false;
-    if (store != null && address != null) {
-      for (ZoneData zData in address.zoneData ?? []) {
-        if (zData.id == store.zoneId) {
-          isDigitalPaymentActive =
-              zData.digitalPayment! &&
-              Get.find<SplashController>().configModel!.digitalPayment! &&
-              store.digitalPaymentPermission == 1;
+    final bool configDigital =
+        Get.find<SplashController>().configModel?.digitalPayment ?? false;
+    final bool storePermission = store?.digitalPaymentPermission == 1;
+
+    if (store != null && configDigital && storePermission) {
+      if (address != null &&
+          address.zoneData != null &&
+          address.zoneData!.isNotEmpty) {
+        bool zoneFound = false;
+        for (ZoneData zData in address.zoneData!) {
+          if (zData.id == store.zoneId) {
+            zoneFound = true;
+            isDigitalPaymentActive = (zData.digitalPayment ?? true);
+            break;
+          }
         }
+        if (!zoneFound) {
+          isDigitalPaymentActive = true;
+        }
+      } else {
+        isDigitalPaymentActive = true;
       }
     }
     return isDigitalPaymentActive;
@@ -2005,15 +2014,15 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     num perKmCharge = 0;
     num minimumCharge = 0;
     num? maximumCharge = 0;
-    /*if (store != null &&
+    if (store != null &&
         distance != null &&
         distance != -1 &&
-        store.selfDeliverySystem == 1) {
+        store.selfDeliverySystem == 1 &&
+        store.deliveryCharges == true) {
       perKmCharge = store.perKmShippingCharge ?? 0;
       minimumCharge = store.minimumShippingCharge ?? 0;
       maximumCharge = store.maximumShippingCharge;
-    } else*/
-    if (store != null &&
+    } else if (store != null &&
         distance != null &&
         distance != -1 &&
         moduleData != null) {

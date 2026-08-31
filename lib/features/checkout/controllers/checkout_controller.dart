@@ -16,12 +16,14 @@ import 'package:friday_sa/features/address/domain/models/address_model.dart';
 import 'package:friday_sa/features/auth/controllers/auth_controller.dart';
 import 'package:friday_sa/features/store/domain/models/store_model.dart';
 import 'package:friday_sa/features/order/controllers/order_controller.dart';
+import 'package:friday_sa/features/payment/controllers/dhamen_controller.dart';
 import 'package:friday_sa/features/payment/domain/models/offline_method_model.dart';
 import 'package:friday_sa/features/checkout/domain/models/place_order_body_model.dart';
 import 'package:friday_sa/features/checkout/domain/models/timeslote_model.dart';
 import 'package:friday_sa/features/checkout/domain/services/checkout_service_interface.dart';
 import 'package:friday_sa/features/checkout/widgets/order_successfull_dialog.dart';
 import 'package:friday_sa/features/checkout/widgets/partial_pay_dialog_widget.dart';
+import 'package:friday_sa/features/dashboard/screens/dashboard_screen.dart';
 import 'package:friday_sa/features/home/screens/home_screen.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/address_helper.dart';
@@ -812,7 +814,12 @@ class CheckoutController extends GetxController implements GetxService {
       stopLoader(canUpdate: false);
       HomeScreen.loadData(true);
       if (paymentMethodIndex == 2) {
-        if (GetPlatform.isWeb) {
+        bool isElm = digitalPaymentName?.toLowerCase().contains('elm') == true ||
+            digitalPaymentName?.toLowerCase().contains('dhamen') == true;
+
+        if (isElm) {
+          handleNativeElmFlow(orderID, contactNumber, userID, fromCart);
+        } else if (GetPlatform.isWeb) {
           // Get.back();
           await Get.find<AuthController>().saveGuestNumber(contactNumber ?? '');
           String? hostname = html.window.location.hostname;
@@ -868,6 +875,7 @@ class CheckoutController extends GetxController implements GetxService {
               orderID,
               contactNumber,
               createAccount: _isCreateAccount,
+              guestId: userID.isNotEmpty ? userID : AuthHelper.getGuestId(),
             ),
           );
         }
@@ -881,11 +889,7 @@ class CheckoutController extends GetxController implements GetxService {
         notify: false,
       );
     } else {
-      if (message == 'product unavailable warning') {
-        showCustomSnackBar('product_unavailable_warning'.tr);
-      } else {
-        showCustomSnackBar(message);
-      }
+      showCustomSnackBar(message);
     }
   }
 
@@ -949,6 +953,102 @@ class CheckoutController extends GetxController implements GetxService {
     _isCreateAccount = !_isCreateAccount;
     if (willUpdate) {
       update();
+    }
+  }
+
+  // =========================================================================
+  // 💳 ELM (DHAMEN) NATIVE FLOW
+  // =========================================================================
+  bool _isWaitingForDhamen = false;
+  bool get isWaitingForDhamen => _isWaitingForDhamen;
+
+  void handleNativeElmFlow(
+    String orderID,
+    String? contactNumber,
+    String userID,
+    bool fromCart,
+  ) async {
+    final dhamenController = Get.find<DhamenController>();
+    int? customerId = Get.find<ProfileController>().userInfoModel?.id;
+    String? guestId = (customerId == null || customerId == 0)
+        ? (userID.isNotEmpty ? userID : AuthHelper.getGuestId())
+        : null;
+
+    _isLoading = true;
+    update();
+    try {
+      // Step 1: Initiate Payment with Backend
+      Response initiateResponse = await dhamenController.initiateElmPayment(
+        orderId: int.parse(orderID),
+        customerId: customerId,
+        guestId: guestId,
+      );
+
+      if (initiateResponse.statusCode == 200 &&
+          initiateResponse.body != null &&
+          initiateResponse.body['success'] == true &&
+          initiateResponse.body['data'] != null) {
+        final data = initiateResponse.body['data'];
+        final String? checkoutId = data['checkoutId']?.toString();
+        final String? paymentId = data['payment_id']?.toString();
+        final String? trxRef = data['trxRef']?.toString();
+        final String? customerIdentifier = data['customerIdentifier']?.toString();
+
+        if (checkoutId != null && checkoutId.isNotEmpty) {
+          if (fromCart) {
+            Get.find<CartController>().clearCartList();
+          }
+
+          // Step 2: Launch Native SDK
+          _isWaitingForDhamen = true;
+          try {
+            await dhamenController.launchDhamen(checkoutId: checkoutId);
+          } catch (e) {
+            debugPrint('⚠️ [ELM] SDK Exception: $e');
+          }
+          _isWaitingForDhamen = false;
+
+          // Step 3: Verify Payment with Backend
+          Response verifyResponse = await dhamenController.verifyElmPayment(
+            checkoutId,
+            paymentId,
+            trxRef,
+            customerIdentifier,
+          );
+
+          stopLoader();
+          if (verifyResponse.statusCode == 200 &&
+              verifyResponse.body != null &&
+              (verifyResponse.body['status'] == 'success' ||
+                  verifyResponse.body['success'] == true)) {
+            // ELM Payment SUCCESS: Open Order Success Screen
+            Get.offNamed(
+              RouteHelper.getOrderSuccessRoute(
+                orderID,
+                contactNumber,
+                createAccount: _isCreateAccount,
+                guestId: userID.isNotEmpty ? userID : AuthHelper.getGuestId(),
+              ),
+            );
+          } else {
+            // ELM Payment FAILED / CANCELLED:
+            // 1. Show bottom snackbar message
+            showCustomSnackBar('something_went_wrong'.tr, isError: true);
+
+            // 2. Open "My Orders" screen on "History" tab (Orders tab with footer)
+            Get.offAll(() => const DashboardScreen(pageIndex: 3, orderTabIndex: 1));
+          }
+        }
+      } else {
+        stopLoader();
+        showCustomSnackBar(
+          initiateResponse.body?['message'] ?? 'Payment Initiation Failed',
+        );
+      }
+    } catch (e) {
+      stopLoader();
+      debugPrint('🔴 [ELM] Critical Error: $e');
+      showCustomSnackBar('something_went_wrong_with_elm_payment'.tr);
     }
   }
 }

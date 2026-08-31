@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="sa.elm.dhamen" >
+
+    <uses-sdk android:minSdkVersion="24" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application>
+        <provider
+            android:name="sa.elm.dhamen.DhamenInitializer"
+            android:authorities="${applicationId}.dhamen.initializer"
+            android:exported="false"
+            android:initOrder="100" />
+
+        <activity
+            android:name="sa.elm.dhamen.PaymentActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:networkSecurityConfig="@xml/network_security_config" >
+            <intent-filter>
+                <data android:scheme="@string/callback_scheme" />
+
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.oppwa.mobile.connect.checkout.dialog.CheckoutActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustPan"
+            tools:replace="android:windowSoftInputMode,launchMode,exported" />
+        <!-- Required for Android 13+ to allow the redirect -->
+        <service
+            android:name="androidx.browser.customtabs.PostMessageService"
+            android:exported="true"
+            tools:node="remove" />
+    </application>
+
+</manifest>

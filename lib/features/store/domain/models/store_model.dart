@@ -91,6 +91,8 @@ class Store {
     this.categories,
     this.cashPaymentPermission,
     this.digitalPaymentPermission,
+    this.deliveryCharges,
+    this.maximumCodOrderAmount,
   });
 
   Store.fromJson(Map<String, dynamic> json) {
@@ -122,6 +124,8 @@ class Store {
     perKmShippingCharge = json['per_km_shipping_charge'] != null
         ? json['per_km_shipping_charge'].toDouble()
         : 0;
+    deliveryCharges = json['deliverycharges'] ?? json['delivery_charges'];
+    maximumCodOrderAmount = json['maximum_cod_order_amount']?.toDouble();
     open = json['open'];
     active = json['active'];
     featured = int.parse(json['featured'].toString());
@@ -207,6 +211,8 @@ class Store {
   num? minimumShippingCharge;
   num? maximumShippingCharge;
   num? perKmShippingCharge;
+  bool? deliveryCharges;
+  num? maximumCodOrderAmount;
   int? open;
   bool? active;
   String? deliveryTime;
@@ -263,6 +269,8 @@ class Store {
     data['minimum_shipping_charge'] = minimumShippingCharge;
     data['maximum_shipping_charge'] = maximumShippingCharge;
     data['per_km_shipping_charge'] = perKmShippingCharge;
+    data['deliverycharges'] = deliveryCharges;
+    data['maximum_cod_order_amount'] = maximumCodOrderAmount;
     data['open'] = open;
     data['active'] = active;
     data['veg'] = veg;

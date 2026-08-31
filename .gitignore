@@ -10,6 +10,7 @@
 .history
 .svn/
 .swiftpm/
+nul
 
 # IntelliJ related
 *.iml
@@ -21,10 +22,13 @@
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.flutter-plugins
 .flutter-plugins-dependencies
+.packages
 .pub-cache/
 .pub/
 /build/
+build/
 /coverage/
 
 # Symbolication related
@@ -33,11 +37,40 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
-# Android Studio will place build artifacts here
+# Android Studio and Gradle build artifacts
 /android/app/debug
 /android/app/profile
 /android/app/release
 /android/build/
+android/app/build/
+android/.gradle/
+android/captures/
+android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
+
+# iOS / Xcode build artifacts & Pods
 /ios/build/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Flutter/Flutter.podspec
+ios/Flutter/Flutter.framework
+ios/Flutter/App.framework
+ios/Flutter/flutter_assets/
+ios/Flutter/ephemeral/
+ios/Pods/
+ios/.symlinks/
+**/ios/**/GeneratedPluginRegistrant.h
+**/ios/**/GeneratedPluginRegistrant.m
+**/ios/**/GeneratedPluginRegistrant.swift
+*.mode1v3
+*.mode2v3
+*.moved-aside
+*.pbxuser
+*.perspectivev3
+*.xcuserstate
+project.xcworkspace
+xcuserdata/
+
+# Scratch & temporary files
 /scratch/
 

@@ -36,7 +36,7 @@
 //     bool isLoggedIn = AuthHelper.isLoggedIn();
 //     return Scaffold(
 //       backgroundColor: Theme.of(context).colorScheme.surface,
-//       appBar: const CustomAppBar(title: "Upload documents"),
+//       appBar: CustomAppBar(title: 'upload_documents'.tr),
 //       endDrawer: const MenuDrawer(),
 //       endDrawerEnableOpenDragGesture: false,
 //       bottomNavigationBar: IntrinsicHeight(
@@ -47,7 +47,7 @@
 //             right: 20,
 //             top: 10,
 //           ),
-//           child: const CustomButton(buttonText: 'Upload'),
+//           child: CustomButton(buttonText: 'upload'.tr),
 //         ),
 //       ),
 //       body: isLoggedIn
@@ -81,7 +81,7 @@
 //                                   size: 30,
 //                                   color: Theme.of(context).disabledColor,
 //                                 ),
-//                                 const Text("Upload your documents..."),
+//                                 Text('upload_your_documents'.tr),
 //                               ],
 //                             ),
 //                           ),

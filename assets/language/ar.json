@@ -673,7 +673,7 @@
   "you_cant_order_more_then": "لا يمكنك طلب أكثر من",
   "in_cash_on_delivery": "في الدفع عند الاستلام",
   "tax_included": "شاملة",
-  "in_stock": "متوفر",
+  "in_stock": "متوفر في المخزون",
   "i_have_read_and_agreed_with": "موافق على",
   "please_accept_privacy_policy_trams_conditions_refund_policy_first": "يرجى قبول سياسة الخصوصية والشروط والأحكام وسياسة الاسترداد أولًا",
   "add_voucher": "أضف قسيمة",
@@ -1621,8 +1621,6 @@
   "page_not_found": "الصفحة غير موجودة",
   "connection_failed": "فشل الاتصال",
   "please_enter_valid_iban_number": "يرجى إدخال رقم آيبان (IBAN) صحيح",
-  "organic": "عضوي",
-  "in_stock": "متوفر في المخزون",
   "national_address": "العنوان الوطني",
   "cr_number": "رقم السجل التجاري",
   "organisation_id": "رقم هوية المشأة (700)",
@@ -1689,7 +1687,10 @@
   "same_store_prices": "نفس أسعار المتجر",
   "pickup_from_store": "الاستلام من المتجر",
   "until": "حتى",
-  "delivery": "توصيل",
   "store_pickup": "الاستلام من المتجر",
-  "min_order": "الحد الأدنى للطلب"
+  "min_order": "الحد الأدنى للطلب",
+  "upload_documents": "تحميل المستندات",
+  "upload_your_documents": "قم بتحميل مستنداتك...",
+  "something_went_wrong_with_elm_payment": "حدث خطأ ما أثناء الدفع عبر علم",
+  "status_update": "تحديث الحالة"
 }

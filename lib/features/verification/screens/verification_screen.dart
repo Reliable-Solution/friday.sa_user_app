@@ -116,18 +116,20 @@ class VerificationScreenState extends State<VerificationScreen> {
   }
 
   Future<void> _onBackPressed() async {
-    Get.dialog(ConfirmationDialog(
-      icon: Images.warning,
-      title: widget.fromSignUp ? 'cancel_registration'.tr : 'are_you_sure'.tr,
-      description: 'are_you_sure_to_go_back'.tr,
-      onYesPressed: () {
-        if (widget.fromSignUp && widget.number != null) {
-          Get.find<AuthController>().removeCustomerByPhone(widget.number!);
-        }
-        Get.back();
-        Get.back();
-      },
-    ));
+    Get.dialog(
+      ConfirmationDialog(
+        icon: Images.warning,
+        title: widget.fromSignUp ? 'cancel_registration'.tr : 'are_you_sure'.tr,
+        description: 'are_you_sure_to_go_back'.tr,
+        onYesPressed: () {
+          if (widget.fromSignUp && widget.number != null) {
+            Get.find<AuthController>().removeCustomerByPhone(widget.number!);
+          }
+          Get.back();
+          Get.back();
+        },
+      ),
+    );
   }
 
   @override
@@ -141,396 +143,407 @@ class VerificationScreenState extends State<VerificationScreen> {
         _onBackPressed();
       },
       child: Scaffold(
-      appBar: isDesktop
-          ? null
-          : CustomAppBar(
-              title: (_email != null && _email!.isNotEmpty)
-                  ? 'email_verification'.tr
-                  : 'phone_verification'.tr,
-              onBackPressed: _onBackPressed,
-            ),
-      backgroundColor: isDesktop ? Colors.transparent : null,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-            child: Center(
-              child: Container(
-                width: context.width > 700 ? 500 : context.width,
-                padding: context.width > 700
-                    ? const EdgeInsets.all(Dimensions.paddingSizeDefault)
-                    : null,
-                decoration: context.width > 700
-                    ? BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(
-                          Dimensions.radiusSmall,
-                        ),
-                      )
-                    : null,
-                child: GetBuilder<VerificationController>(
-                  builder: (verificationController) {
-                    return Column(
-                      children: [
-                        isDesktop
-                            ? Align(
-                                alignment: Alignment.topRight,
-                                child: IconButton(
-                                  onPressed: _onBackPressed,
-                                  icon: const Icon(Icons.clear),
-                                ),
-                              )
-                            : const SizedBox(),
+        appBar: isDesktop
+            ? null
+            : CustomAppBar(
+                title: (_email != null && _email!.isNotEmpty)
+                    ? 'email_verification'.tr
+                    : 'phone_verification'.tr,
+                onBackPressed: _onBackPressed,
+              ),
+        backgroundColor: isDesktop ? Colors.transparent : null,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+              child: Center(
+                child: Container(
+                  width: context.width > 700 ? 500 : context.width,
+                  padding: context.width > 700
+                      ? const EdgeInsets.all(Dimensions.paddingSizeDefault)
+                      : null,
+                  decoration: context.width > 700
+                      ? BoxDecoration(
+                          color: Theme.of(context).cardColor,
+                          borderRadius: BorderRadius.circular(
+                            Dimensions.radiusSmall,
+                          ),
+                        )
+                      : null,
+                  child: GetBuilder<VerificationController>(
+                    builder: (verificationController) {
+                      return Column(
+                        children: [
+                          isDesktop
+                              ? Align(
+                                  alignment: Alignment.topRight,
+                                  child: IconButton(
+                                    onPressed: _onBackPressed,
+                                    icon: const Icon(Icons.clear),
+                                  ),
+                                )
+                              : const SizedBox(),
 
-                        isDesktop
-                            ? Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: Dimensions.paddingSizeLarge,
-                                ),
-                                child: Text(
-                                  'otp_verification'.tr,
-                                  style: robotoRegular,
-                                ),
-                              )
-                            : const SizedBox(),
+                          isDesktop
+                              ? Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: Dimensions.paddingSizeLarge,
+                                  ),
+                                  child: Text(
+                                    'otp_verification'.tr,
+                                    style: robotoRegular,
+                                  ),
+                                )
+                              : const SizedBox(),
 
-                        CustomAssetImageWidget(
-                          (_email != null && _email!.isNotEmpty)
-                              ? Images.emailVerifiedIcon
-                              : Images.otpVerification,
-                          height: 100,
-                        ),
-                        const SizedBox(
-                          height: Dimensions.paddingSizeExtremeLarge,
-                        ),
+                          CustomAssetImageWidget(
+                            (_email != null && _email!.isNotEmpty)
+                                ? Images.emailVerifiedIcon
+                                : Images.otpVerification,
+                            height: 100,
+                          ),
+                          const SizedBox(
+                            height: Dimensions.paddingSizeExtremeLarge,
+                          ),
 
-                        Get.find<SplashController>().configModel!.demo!
-                            ? Text('for_demo_purpose'.tr, style: robotoMedium)
-                            : SizedBox(
-                                width: 250,
-                                child: Wrap(
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  children: [
-                                    RichText(
-                                      text: TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text:
-                                                "we_ve_sent_a_verification_code_capital"
-                                                    .tr,
-                                            style: robotoRegular.copyWith(
-                                              color: Theme.of(
-                                                context,
-                                              ).hintColor,
+                          Get.find<SplashController>().configModel!.demo!
+                              ? Text('for_demo_purpose'.tr, style: robotoMedium)
+                              : SizedBox(
+                                  width: 250,
+                                  child: Wrap(
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      RichText(
+                                        text: TextSpan(
+                                          children: [
+                                            TextSpan(
+                                              text:
+                                                  "we_ve_sent_a_verification_code_capital"
+                                                      .tr,
+                                              style: robotoRegular.copyWith(
+                                                color: Theme.of(
+                                                  context,
+                                                ).hintColor,
+                                              ),
                                             ),
-                                          ),
-                                          TextSpan(
-                                            text:
-                                                ' \u200e${(_email != null && _email!.isNotEmpty) ? _email : _number} ',
-                                            style: robotoMedium.copyWith(
-                                              color: Theme.of(
-                                                context,
-                                              ).textTheme.bodyLarge!.color,
+                                            TextSpan(
+                                              text:
+                                                  ' \u200e${(_email != null && _email!.isNotEmpty) ? _email : _number} ',
+                                              style: robotoMedium.copyWith(
+                                                color: Theme.of(
+                                                  context,
+                                                ).textTheme.bodyLarge!.color,
+                                              ),
                                             ),
-                                          ),
-                                          TextSpan(
-                                            text: "whatsapp_message_capital".tr,
-                                            style: robotoRegular.copyWith(
-                                              color: Theme.of(
-                                                context,
-                                              ).hintColor,
+                                            TextSpan(
+                                              text:
+                                                  "whatsapp_message_capital".tr,
+                                              style: robotoRegular.copyWith(
+                                                color: Theme.of(
+                                                  context,
+                                                ).hintColor,
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
+                                        textAlign: TextAlign.center,
                                       ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                        const SizedBox(height: Dimensions.paddingSizeLarge),
-
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: context.width > 850
-                                ? 50
-                                : Dimensions.paddingSizeDefault,
-                            vertical: Dimensions.paddingSizeDefault,
-                          ),
-                          child: Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: PinCodeTextField(
-                              length: 6,
-                              appContext: context,
-                              keyboardType: TextInputType.number,
-                              animationType: AnimationType.slide,
-                              pinTheme: PinTheme(
-                                shape: PinCodeFieldShape.box,
-                                fieldHeight: 60,
-                                fieldWidth: 50,
-                                borderWidth: borderWidth,
-                                borderRadius: BorderRadius.circular(
-                                  Dimensions.radiusDefault,
-                                ),
-                                selectedColor: Theme.of(context).primaryColor,
-                                selectedFillColor: Colors.white,
-                                inactiveFillColor: Theme.of(context).cardColor,
-                                inactiveColor: Theme.of(
-                                  context,
-                                ).disabledColor.withValues(alpha: 0.6),
-                                activeColor: hasError
-                                    ? Colors.orange
-                                    : Theme.of(context).disabledColor,
-                                activeFillColor: Theme.of(context).cardColor,
-                                inactiveBorderWidth: borderWidth,
-                                selectedBorderWidth: borderWidth,
-                                disabledBorderWidth: borderWidth,
-                                errorBorderWidth: borderWidth,
-                                activeBorderWidth: borderWidth,
-                              ),
-                              animationDuration: const Duration(
-                                milliseconds: 300,
-                              ),
-                              backgroundColor: Colors.transparent,
-                              enableActiveFill: true,
-                              onChanged:
-                                  verificationController.updateVerificationCode,
-                              beforeTextPaste: (text) => true,
-                              errorAnimationController:
-                                  errorController.isClosed 
-                                      ? (errorController = StreamController<ErrorAnimationType>.broadcast())
-                                      : errorController, // Optional: Custom error animation
-                              errorTextSpace: 20, // Space for error text
-                              errorTextMargin: const EdgeInsets.only(top: 10),
-                            ),
-                          ),
-                        ),
-
-                        // const SizedBox(height: Dimensions.paddingSizeSmall),
-                        Text(
-                          hasError ? errorMessage : "",
-                          style: const TextStyle(
-                            color: Colors.red,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                          ),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeLarge),
-
-                        GetBuilder<ProfileController>(
-                          builder: (profileController) {
-                            return Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: isDesktop
-                                    ? 32
-                                    : Dimensions.paddingSizeSmall,
-                              ),
-                              child: CustomButton(
-                                radius: Dimensions.radiusDefault,
-                                buttonText: 'verify'.tr,
-                                isLoading:
-                                    verificationController.isLoading ||
-                                    profileController.isLoading,
-                                onPressed:
-                                    verificationController
-                                            .verificationCode
-                                            .length <
-                                        6
-                                    ? null
-                                    : () {
-                                        if (widget.firebaseSession != null &&
-                                            widget.userModel == null) {
-                                          verificationController
-                                              .verifyFirebaseOtp(
-                                                phoneNumber: _number!,
-                                                session:
-                                                    widget.firebaseSession!,
-                                                loginType: widget.loginType,
-                                                otp: verificationController
-                                                    .verificationCode,
-                                                token: widget.token,
-                                                isForgetPassPage:
-                                                    widget.fromForgetPassword,
-                                                isSignUpPage:
-                                                    widget.loginType ==
-                                                        CentralizeLoginType
-                                                            .otp
-                                                            .name
-                                                    ? false
-                                                    : true,
-                                              )
-                                              .then((value) {
-                                                if (value.isSuccess) {
-                                                  _handleVerifyResponse(
-                                                    value,
-                                                    _number,
-                                                    _email,
-                                                  );
-                                                } else {
-                                                  showCustomSnackBar(
-                                                    value.message,
-                                                  );
-                                                }
-                                              });
-                                        } else if (widget.userModel != null) {
-                                          widget.userModel!.otp =
-                                              verificationController
-                                                  .verificationCode;
-                                          Get.find<ProfileController>()
-                                              .updateUserInfo(
-                                                widget.userModel!,
-                                                Get.find<AuthController>()
-                                                    .getUserToken(),
-                                                fromButton: true,
-                                              );
-                                        } else if (widget.fromSignUp || widget.loginType == CentralizeLoginType.otp.name) {
-                                          verificationController
-                                              .verifyPhone(
-                                                data: VerificationDataModel(
-                                                  phone: _number,
-                                                  email: _email,
-                                                  verificationType:
-                                                      _number != null
-                                                      ? VerificationTypeEnum
-                                                            .phone
-                                                            .name
-                                                      : VerificationTypeEnum
-                                                            .email
-                                                            .name,
-                                                  otp: verificationController
-                                                      .verificationCode,
-                                                  loginType: widget.loginType,
-                                                  guestId:
-                                                      AuthHelper.getGuestId(),
-                                                ),
-                                              )
-                                              .then((value) {
-                                                if (value.isSuccess) {
-                                                  _handleVerifyResponse(
-                                                    value,
-                                                    _number,
-                                                    _email,
-                                                  );
-                                                } else {
-                                                  showCustomSnackBar(
-                                                    value.message,
-                                                  );
-                                                }
-                                              });
-                                        } else {
-                                          verificationController
-                                              .verifyToken(
-                                                phone: _number,
-                                                email: _email,
-                                              )
-                                              .then((value) {
-                                                if (value.isSuccess) {
-                                                  if (ResponsiveHelper.isDesktop(
-                                                    Get.context,
-                                                  )) {
-                                                    Get.back();
-                                                    Get.dialog(
-                                                      Center(
-                                                        child: NewPassScreen(
-                                                          resetToken:
-                                                              verificationController
-                                                                  .verificationCode,
-                                                          number: _number,
-                                                          email: _email,
-                                                          fromPasswordChange:
-                                                              false,
-                                                          fromDialog: true,
-                                                        ),
-                                                      ),
-                                                    );
-                                                  } else {
-                                                    Get.toNamed(
-                                                      RouteHelper.getResetPasswordRoute(
-                                                        phone: _number,
-                                                        email: _email,
-                                                        token:
-                                                            verificationController
-                                                                .verificationCode,
-                                                        page: 'reset-password',
-                                                      ),
-                                                    );
-                                                  }
-                                                } else {
-                                                  errorController.add(
-                                                    ErrorAnimationType.shake,
-                                                  );
-                                                  errorMessage =
-                                                      value.message ?? '';
-                                                  setState(() {
-                                                    hasError = true;
-                                                  });
-                                                  showCustomSnackBar(
-                                                    value.message,
-                                                  );
-                                                }
-                                              });
-                                        }
-                                      },
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: isDesktop
-                                ? 29
-                                : Dimensions.paddingSizeDefault,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'did_not_receive_the_code'.tr,
-                                style: robotoRegular.copyWith(
-                                  color: Theme.of(context).hintColor,
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: _seconds < 1
-                                    ? () async {
-                                        if (widget.firebaseSession != null) {
-                                          await Get.find<AuthController>()
-                                              .firebaseVerifyPhoneNumber(
-                                                _number!,
-                                                widget.token,
-                                                widget.loginType,
-                                                fromSignUp: widget.fromSignUp,
-                                                canRoute: false,
-                                              );
-                                          _startTimer();
-                                        } else {
-                                          _resendOtp();
-                                        }
-                                      }
-                                    : null,
-                                child: Text(
-                                  '${'resent_it'.tr}${_seconds > 0 ? ' (${_seconds}s)' : ''}',
-                                  style: TextStyle(
-                                    color: Theme.of(context).primaryColor,
+                                    ],
                                   ),
                                 ),
+                          const SizedBox(height: Dimensions.paddingSizeLarge),
+
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: context.width > 850
+                                  ? 50
+                                  : Dimensions.paddingSizeDefault,
+                              vertical: Dimensions.paddingSizeDefault,
+                            ),
+                            child: Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: PinCodeTextField(
+                                length: 6,
+                                appContext: context,
+                                keyboardType: TextInputType.number,
+                                animationType: AnimationType.slide,
+                                pinTheme: PinTheme(
+                                  shape: PinCodeFieldShape.box,
+                                  fieldHeight: 60,
+                                  fieldWidth: 50,
+                                  borderWidth: borderWidth,
+                                  borderRadius: BorderRadius.circular(
+                                    Dimensions.radiusDefault,
+                                  ),
+                                  selectedColor: Theme.of(context).primaryColor,
+                                  selectedFillColor: Colors.white,
+                                  inactiveFillColor: Theme.of(
+                                    context,
+                                  ).cardColor,
+                                  inactiveColor: Theme.of(
+                                    context,
+                                  ).disabledColor.withValues(alpha: 0.6),
+                                  activeColor: hasError
+                                      ? Colors.orange
+                                      : Theme.of(context).disabledColor,
+                                  activeFillColor: Theme.of(context).cardColor,
+                                  inactiveBorderWidth: borderWidth,
+                                  selectedBorderWidth: borderWidth,
+                                  disabledBorderWidth: borderWidth,
+                                  errorBorderWidth: borderWidth,
+                                  activeBorderWidth: borderWidth,
+                                ),
+                                animationDuration: const Duration(
+                                  milliseconds: 300,
+                                ),
+                                backgroundColor: Colors.transparent,
+                                enableActiveFill: true,
+                                onChanged: verificationController
+                                    .updateVerificationCode,
+                                beforeTextPaste: (text) => true,
+                                errorAnimationController:
+                                    errorController.isClosed
+                                    ? (errorController =
+                                          StreamController<
+                                            ErrorAnimationType
+                                          >.broadcast())
+                                    : errorController, // Optional: Custom error animation
+                                errorTextSpace: 20, // Space for error text
+                                errorTextMargin: const EdgeInsets.only(top: 10),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeLarge),
-                      ],
-                    );
-                  },
+
+                          // const SizedBox(height: Dimensions.paddingSizeSmall),
+                          Text(
+                            hasError ? errorMessage : "",
+                            style: const TextStyle(
+                              color: Colors.red,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                          const SizedBox(height: Dimensions.paddingSizeLarge),
+
+                          GetBuilder<ProfileController>(
+                            builder: (profileController) {
+                              return Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: isDesktop
+                                      ? 32
+                                      : Dimensions.paddingSizeSmall,
+                                ),
+                                child: CustomButton(
+                                  radius: Dimensions.radiusDefault,
+                                  buttonText: 'verify'.tr,
+                                  isLoading:
+                                      verificationController.isLoading ||
+                                      profileController.isLoading,
+                                  onPressed:
+                                      verificationController
+                                              .verificationCode
+                                              .length <
+                                          6
+                                      ? null
+                                      : () {
+                                          if (widget.firebaseSession != null &&
+                                              widget.userModel == null) {
+                                            verificationController
+                                                .verifyFirebaseOtp(
+                                                  phoneNumber: _number!,
+                                                  session:
+                                                      widget.firebaseSession!,
+                                                  loginType: widget.loginType,
+                                                  otp: verificationController
+                                                      .verificationCode,
+                                                  token: widget.token,
+                                                  isForgetPassPage:
+                                                      widget.fromForgetPassword,
+                                                  isSignUpPage:
+                                                      widget.loginType ==
+                                                          CentralizeLoginType
+                                                              .otp
+                                                              .name
+                                                      ? false
+                                                      : true,
+                                                )
+                                                .then((value) {
+                                                  if (value.isSuccess) {
+                                                    _handleVerifyResponse(
+                                                      value,
+                                                      _number,
+                                                      _email,
+                                                    );
+                                                  } else {
+                                                    showCustomSnackBar(
+                                                      value.message,
+                                                    );
+                                                  }
+                                                });
+                                          } else if (widget.userModel != null) {
+                                            widget.userModel!.otp =
+                                                verificationController
+                                                    .verificationCode;
+                                            Get.find<ProfileController>()
+                                                .updateUserInfo(
+                                                  widget.userModel!,
+                                                  Get.find<AuthController>()
+                                                      .getUserToken(),
+                                                  fromButton: true,
+                                                );
+                                          } else if (widget.fromSignUp ||
+                                              widget.loginType ==
+                                                  CentralizeLoginType
+                                                      .otp
+                                                      .name) {
+                                            verificationController
+                                                .verifyPhone(
+                                                  data: VerificationDataModel(
+                                                    phone: _number,
+                                                    email: _email,
+                                                    verificationType:
+                                                        _number != null
+                                                        ? VerificationTypeEnum
+                                                              .phone
+                                                              .name
+                                                        : VerificationTypeEnum
+                                                              .email
+                                                              .name,
+                                                    otp: verificationController
+                                                        .verificationCode,
+                                                    loginType: widget.loginType,
+                                                    guestId:
+                                                        AuthHelper.getGuestId(),
+                                                  ),
+                                                )
+                                                .then((value) {
+                                                  if (value.isSuccess) {
+                                                    _handleVerifyResponse(
+                                                      value,
+                                                      _number,
+                                                      _email,
+                                                    );
+                                                  } else {
+                                                    showCustomSnackBar(
+                                                      value.message,
+                                                    );
+                                                  }
+                                                });
+                                          } else {
+                                            verificationController
+                                                .verifyToken(
+                                                  phone: _number,
+                                                  email: _email,
+                                                )
+                                                .then((value) {
+                                                  if (value.isSuccess) {
+                                                    if (ResponsiveHelper.isDesktop(
+                                                      Get.context,
+                                                    )) {
+                                                      Get.back();
+                                                      Get.dialog(
+                                                        Center(
+                                                          child: NewPassScreen(
+                                                            resetToken:
+                                                                verificationController
+                                                                    .verificationCode,
+                                                            number: _number,
+                                                            email: _email,
+                                                            fromPasswordChange:
+                                                                false,
+                                                            fromDialog: true,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    } else {
+                                                      Get.toNamed(
+                                                        RouteHelper.getResetPasswordRoute(
+                                                          phone: _number,
+                                                          email: _email,
+                                                          token: verificationController
+                                                              .verificationCode,
+                                                          page:
+                                                              'reset-password',
+                                                        ),
+                                                      );
+                                                    }
+                                                  } else {
+                                                    errorController.add(
+                                                      ErrorAnimationType.shake,
+                                                    );
+                                                    errorMessage =
+                                                        value.message ?? '';
+                                                    setState(() {
+                                                      hasError = true;
+                                                    });
+                                                    showCustomSnackBar(
+                                                      value.message,
+                                                    );
+                                                  }
+                                                });
+                                          }
+                                        },
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: Dimensions.paddingSizeDefault),
+
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isDesktop
+                                  ? 29
+                                  : Dimensions.paddingSizeDefault,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'did_not_receive_the_code'.tr,
+                                  style: robotoRegular.copyWith(
+                                    color: Theme.of(context).hintColor,
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _seconds < 1
+                                      ? () async {
+                                          if (widget.firebaseSession != null) {
+                                            await Get.find<AuthController>()
+                                                .firebaseVerifyPhoneNumber(
+                                                  _number!,
+                                                  widget.token,
+                                                  widget.loginType,
+                                                  fromSignUp: widget.fromSignUp,
+                                                  canRoute: false,
+                                                );
+                                            _startTimer();
+                                          } else {
+                                            _resendOtp();
+                                          }
+                                        }
+                                      : null,
+                                  child: Text(
+                                    '${'resent_it'.tr}${_seconds > 0 ? ' (${_seconds}s)' : ''}',
+                                    style: TextStyle(
+                                      color: Theme.of(context).primaryColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: Dimensions.paddingSizeLarge),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         ),
       ),
     );

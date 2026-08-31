@@ -116,6 +116,7 @@ class Item {
     this.nutritionsName,
     this.allergiesName,
     this.genericName,
+    this.deliveryTime,
   });
 
   Item.fromJson(Map<String, dynamic> json) {
@@ -202,6 +203,7 @@ class Item {
     nutritionsName = json['nutritions_name']?.cast<String>();
     allergiesName = json['allergies_name']?.cast<String>();
     genericName = json['generic_name']?.cast<String>();
+    deliveryTime = json['delivery_time']?.toString() ?? json['store_delivery_time']?.toString();
     storeOpen = json['store_open'] != null ? int.parse(json['store_open'].toString()) : null;
     storeActive = json['store_active'] != null ? json['store_active'] == 1 : null;
   }
@@ -244,12 +246,14 @@ class Item {
   List<String>? nutritionsName;
   List<String>? allergiesName;
   List<String>? genericName;
+  String? deliveryTime;
   int? storeOpen;
   bool? storeActive;
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = <String, dynamic>{};
     data['id'] = id;
+    data['delivery_time'] = deliveryTime;
     data['name'] = name;
     data['description'] = description;
     data['image_full_url'] = imageFullUrl;

@@ -67,7 +67,13 @@ class _StoreScreenState extends State<StoreScreen> {
   void initState() {
     super.initState();
     Get.find<StoreController>().mainScrollController = scrollController;
-    initDataCall();
+
+    // Immediately clear previous store's data so old store is never flashed
+    Get.find<StoreController>().clearStoreDetailData(newStore: widget.store);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      initDataCall();
+    });
 
     scrollController.addListener(() {
       if (scrollController.position.userScrollDirection ==
@@ -88,8 +94,8 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   void dispose() {
     super.dispose();
-
     scrollController.dispose();
+    Get.find<StoreController>().clearStoreDetailData();
   }
 
   Future<void> initDataCall() async {
@@ -108,70 +114,59 @@ class _StoreScreenState extends State<StoreScreen> {
     }
 
     Get.find<StoreController>().hideAnimation();
-    Store? loadedStore = await Get.find<StoreController>().getStoreDetails(
-      Store(id: widget.store!.id),
-      widget.fromModule,
-      slug: widget.slug,
-    );
-    if (loadedStore != null) {
-      Get.find<StoreController>().getStoreDetails(
-        loadedStore,
-        false,
-        fromCart: true,
-      );
-    }
-    if (Get.find<StoreController>().store != null &&
-        (Get.find<StoreController>().store!.open == 0 ||
-            Get.find<StoreController>().store!.active == false)) {
-      Get.back();
-      showCustomSnackBar('this_store_is_closed_now'.tr);
-    }
-    Get.find<StoreController>().showButtonAnimation();
     Get.find<CategoryController>().mainScrollController = scrollController;
 
-    final store = Get.find<StoreController>().store;
-    if (store != null &&
-        store.categories != null &&
-        store.categories!.isNotEmpty) {
-      Get.find<StoreController>().setCategoryList();
-      Get.find<StoreController>().setCategoryIndex(0);
-      if (Get.find<StoreController>().categoryList.isEmpty) {
-        Get.find<StoreController>().getStoreItemList(
-          widget.store!.id ?? Get.find<StoreController>().store!.id,
-          1,
-          'all',
+    int? storeId = widget.store?.id;
+
+    // Parallel Fetching: Store Details, Categories, Banners & Recommended Items simultaneously
+    List<Future> futures = [];
+
+    futures.add(
+      Get.find<StoreController>().getStoreDetails(
+        widget.store ?? Store(id: widget.store?.id),
+        widget.fromModule,
+        slug: widget.slug,
+      ).then((loadedStore) {
+        if (loadedStore != null &&
+            (loadedStore.open == 0 || loadedStore.active == false)) {
+          Get.back();
+          showCustomSnackBar('this_store_is_closed_now'.tr);
+        }
+        Get.find<StoreController>().showButtonAnimation();
+      }),
+    );
+
+    if (storeId != null && storeId > 0) {
+      futures.add(
+        Get.find<CategoryController>()
+            .getStoreCategoryList(true, storeId: storeId.toString())
+            .then((_) {
+          Get.find<StoreController>().setCategoryList();
+          Get.find<StoreController>().setCategoryIndex(0);
+          if (Get.find<StoreController>().categoryList.isEmpty) {
+            Get.find<StoreController>().getStoreItemList(
+              storeId,
+              1,
+              'all',
+              false,
+            );
+          }
+        }),
+      );
+
+      futures.add(
+        Get.find<StoreController>().getStoreBannerList(storeId),
+      );
+
+      futures.add(
+        Get.find<StoreController>().getRestaurantRecommendedItemList(
+          storeId,
           false,
-        );
-      }
-    } else {
-      Get.find<CategoryController>()
-          .getStoreCategoryList(true, storeId: widget.store!.id!.toString())
-          .then((value) async {
-            Get.find<StoreController>().setCategoryList();
-            Get.find<StoreController>().setCategoryIndex(0);
-            if (Get.find<StoreController>().categoryList.isEmpty) {
-              Get.find<StoreController>().getStoreItemList(
-                widget.store!.id ?? Get.find<StoreController>().store!.id,
-                1,
-                'all',
-                false,
-              );
-            }
-          });
+        ),
+      );
     }
 
-    Get.find<StoreController>().getStoreBannerList(
-      widget.store!.id ?? Get.find<StoreController>().store!.id,
-    );
-    Get.find<StoreController>().getRestaurantRecommendedItemList(
-      widget.store!.id ?? Get.find<StoreController>().store!.id,
-      false,
-    );
-    // Get.find<ItemController>().getDiscountedItemList(
-    //   true,
-    //   true,
-    //   'all',
-    // );
+    await Future.wait(futures);
   }
 
   @override
@@ -1285,13 +1280,13 @@ class _StoreScreenState extends State<StoreScreen> {
                                 pinned: true,
                                 delegate: StoreHeaderDelegate(
                                   height: storeController.categoryList.isEmpty
-                                      ? 48
+                                      ? 55
                                       : (!storeController.isSubCatLoad &&
                                               storeController
                                                   .subCategoryList
                                                   .isEmpty
-                                          ? 105
-                                          : 140),
+                                          ? 120
+                                          : 152),
                                   child: Center(
                                     child: Container(
                                       width: Dimensions.webMaxWidth,

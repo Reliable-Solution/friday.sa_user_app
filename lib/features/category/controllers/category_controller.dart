@@ -134,7 +134,9 @@ class CategoryController extends GetxController implements GetxService {
     if (_storeCategoryList.isEmpty || reload || fromRecall) {
       if (reload) {
         _storeCategoryList = [];
-        update();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          update();
+        });
       }
       List<CategoryModel>? storeCategoryList;
       if (dataSource == DataSourceEnum.local) {

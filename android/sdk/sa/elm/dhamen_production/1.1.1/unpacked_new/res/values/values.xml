@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="checkout_color_accent">#2A6EBB</color>
+    <color name="checkout_header_color">#FFFFFF</color>
+    <color name="primary">#2A6EBB</color>
+    <string name="available_payment_methods">Available payment methods</string>
+    <string name="back">Back</string>
+    <string name="callback_scheme" translatable="false">sa.elm.dhamen.payment</string>
+    <string name="cancel_msg">Payment process canceled</string>
+    <string name="card_cvv_placeholder">123</string>
+    <string name="card_holder_name_placeholder">Card Holder Name</string>
+    <string name="card_information">Card Information</string>
+    <string name="card_number">Card Number *</string>
+    <string name="card_number_placeholder">1234 - 5678 - 1234 - 5678</string>
+    <string name="change">Change</string>
+    <string name="checkout_screen">Checkout Screen</string>
+    <string name="close">Close</string>
+    <string name="credit_card">Mada/Credit Card</string>
+    <string name="cvv">CVV *</string>
+    <string name="error_launching_payment">Error launching payment: %1$s</string>
+    <string name="error_lbl">Error</string>
+    <string name="error_subtitle">Something went wrong while attempting to complete the payment transaction</string>
+    <string name="expiration_date">Expiration Date *</string>
+    <string name="grand_total">Grand Total</string>
+    <string name="includes_vat">Includes VAT</string>
+    <string name="initializing_payment">Initializing payment…</string>
+    <string name="invalid_checkout_id">Invalid checkout ID</string>
+    <string name="mada">Mada</string>
+    <string name="master_card">Master Card</string>
+    <string name="missing_checkout_id">Missing checkout ID</string>
+    <string name="mm">mm</string>
+    <string name="name">Name *</string>
+    <string name="order_confirmed">Order Confirmed</string>
+    <string name="order_date">Order Date</string>
+    <string name="pay_now">Pay Now</string>
+    <string name="payment_method">Payment Method</string>
+    <string name="please_select_a_payment_method">Please select a payment method</string>
+    <string name="preparing_payment">Preparing payment…</string>
+    <string name="remaining_time">Remaining time</string>
+    <string name="select_payment_method">Select Payment Method</string>
+    <string name="session_time_ending_soon">Session time ending soon</string>
+    <string name="something_went_wrong">Something Went Wrong</string>
+    <string name="status_canceled">Canceled</string>
+    <string name="status_expired">Expired</string>
+    <string name="status_fully_paid">Fully Paid</string>
+    <string name="status_partially_paid">Partially Paid</string>
+    <string name="status_partially_refund">Partially Refund</string>
+    <string name="status_pending">Pending</string>
+    <string name="status_pre_authorized">Pre-Authorized</string>
+    <string name="status_refund">Refund</string>
+    <string name="status_rejected">Rejected</string>
+    <string name="status_reversed">Reversed</string>
+    <string name="status_unpaid">Unpaid</string>
+    <string name="successful_transaction">Successful Transaction!</string>
+    <string name="visa">Visa</string>
+    <string name="yy">yy</string>
+    <style name="CustomCheckoutTheme" parent="Theme.Checkout.Light">
+        <item name="headerBackground">@color/checkout_color_accent</item>
+
+        <item name="cancelButtonTintColor">@android:color/white</item>
+        <item name="listMarkTintColor">@color/checkout_color_accent</item>
+        <item name="cameraTintColor">@color/checkout_color_accent</item>
+        <item name="checkboxButtonTintColor">@color/checkout_color_accent</item>
+        <item name="typeface">@font/elm_medium</item>
+
+        <item name="checkoutButtonStyle">@style/CustomCheckoutTheme.Button</item>
+    </style>
+    <style name="CustomCheckoutTheme.Button" parent="Checkout.Button.Light">
+        <item name="android:background">@color/checkout_color_accent</item>
+    </style>
+    <style name="FullScreenBottomSheetDialogTheme" parent="Theme.Design.Light.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/FullScreenBottomSheetStyle</item>
+    </style>
+    <style name="FullScreenBottomSheetStyle" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@android:color/white</item>
+        <item name="behavior_peekHeight">0dp</item>
+        <item name="behavior_hideable">true</item>
+        <item name="behavior_skipCollapsed">true</item>
+    </style>
+    <style name="Theme.DhamenSDK" parent="android:Theme.Material.Light.NoActionBar"/>
+</resources>
