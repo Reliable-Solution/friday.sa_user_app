@@ -62,7 +62,7 @@ class OrderCalculationWidget extends StatelessWidget {
 
   // Helper to display price with +/- sign
   Widget _buildPriceRow(String label, num amount, {bool isCharge = true, bool isAnimated = true}) {
-    final sign = isCharge ? '(+)' : '(-)';
+    final sign = isCharge ? '+' : '-';
     final priceText = isAnimated
         ? PriceConverter.convertAnimationPrice(
             amount,

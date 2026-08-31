@@ -39,7 +39,6 @@ import 'package:get/get.dart';
 import 'package:friday_sa/features/checkout/widgets/bottom_section.dart';
 import 'package:friday_sa/features/checkout/widgets/top_section.dart';
 import 'package:flutter/material.dart';
-import 'package:friday_sa/helper/free_delivery_helper.dart';
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({
@@ -162,12 +161,14 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     if (targetStoreId != null) {
       Store? existingStore =
           (Get.find<StoreController>().store?.id == targetStoreId)
-              ? Get.find<StoreController>().store
-              : (Get.find<StoreController>().cartStore?.id == targetStoreId)
-                  ? Get.find<StoreController>().cartStore
-                  : null;
+          ? Get.find<StoreController>().store
+          : (Get.find<StoreController>().cartStore?.id == targetStoreId)
+          ? Get.find<StoreController>().cartStore
+          : null;
 
-      if (existingStore != null && existingStore.name != null && existingStore.schedules != null) {
+      if (existingStore != null &&
+          existingStore.name != null &&
+          existingStore.schedules != null) {
         Get.find<CheckoutController>().initCheckoutDataWithStore(existingStore);
       } else {
         Get.find<CheckoutController>().initCheckoutData(targetStoreId);
@@ -289,8 +290,10 @@ class CheckoutScreenState extends State<CheckoutScreen> {
 
                     if (checkoutController.store != null &&
                         checkoutController.store!.selfDeliverySystem == 1 &&
-                        checkoutController.store!.maximumCodOrderAmount != null) {
-                      maxCodOrderAmount = checkoutController.store!.maximumCodOrderAmount;
+                        checkoutController.store!.maximumCodOrderAmount !=
+                            null) {
+                      maxCodOrderAmount =
+                          checkoutController.store!.maximumCodOrderAmount;
                     } else if (moduleData != null) {
                       maxCodOrderAmount = moduleData.maximumCodOrderAmount;
                     }
@@ -391,10 +394,7 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                         checkoutController.store != null) {
                       _deliveryChargeForView =
                           (checkoutController.orderType == 'delivery'
-                              ? FreeDeliveryHelper.isFreeDelivery(
-                                  checkoutController.store,
-                                  distance: checkoutController.distance,
-                                )
+                              ? deliveryCharge == 0
                               : true)
                           ? 'free'.tr
                           : deliveryCharge != -1
@@ -917,6 +917,15 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                         }
                       }
 
+                      // Auto-select if only 1 payment method is available in the store/app
+                      if (checkoutController.paymentMethodIndex == -1) {
+                        List<_AvailablePaymentOption> availableOptions =
+                            _getAvailablePaymentOptions(total);
+                        if (availableOptions.length == 1) {
+                          _autoSelectPaymentOption(availableOptions.first);
+                        }
+                      }
+
                       if (isGuestLogIn &&
                           checkoutController.guestAddress == null &&
                           checkoutController.orderType != 'take_away') {
@@ -962,14 +971,35 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                           'you_must_upload_prescription_for_this_order'.tr,
                         );
                       } else if (checkoutController.paymentMethodIndex == -1) {
-                        showCustomSnackBar(
-                          'please_select_payment_method'.tr,
-                        );
-                        if (ResponsiveHelper.isDesktop(context)) {
-                          Get.dialog(
-                            Dialog(
+                        List<_AvailablePaymentOption> availableOptions =
+                            _getAvailablePaymentOptions(total);
+                        if (availableOptions.isEmpty) {
+                          showCustomSnackBar('no_payment_method_is_enabled'.tr);
+                        } else {
+                          showCustomSnackBar('please_select_payment_method'.tr);
+                          if (ResponsiveHelper.isDesktop(context)) {
+                            Get.dialog(
+                              Dialog(
+                                backgroundColor: Colors.transparent,
+                                child: PaymentMethodBottomSheet(
+                                  isCashOnDeliveryActive:
+                                      _isCashOnDeliveryActive!,
+                                  isDigitalPaymentActive:
+                                      _isDigitalPaymentActive!,
+                                  isWalletActive: _isWalletActive,
+                                  storeId: widget.storeId,
+                                  totalPrice: total,
+                                  isOfflinePaymentActive:
+                                      _isOfflinePaymentActive,
+                                ),
+                              ),
+                            );
+                          } else {
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
                               backgroundColor: Colors.transparent,
-                              child: PaymentMethodBottomSheet(
+                              builder: (con) => PaymentMethodBottomSheet(
                                 isCashOnDeliveryActive:
                                     _isCashOnDeliveryActive!,
                                 isDigitalPaymentActive:
@@ -979,22 +1009,8 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                                 totalPrice: total,
                                 isOfflinePaymentActive: _isOfflinePaymentActive,
                               ),
-                            ),
-                          );
-                        } else {
-                          showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (con) => PaymentMethodBottomSheet(
-                              isCashOnDeliveryActive: _isCashOnDeliveryActive!,
-                              isDigitalPaymentActive: _isDigitalPaymentActive!,
-                              isWalletActive: _isWalletActive,
-                              storeId: widget.storeId,
-                              totalPrice: total,
-                              isOfflinePaymentActive: _isOfflinePaymentActive,
-                            ),
-                          );
+                            );
+                          }
                         }
                       } else if (!_isCashOnDeliveryActive! &&
                           !_isDigitalPaymentActive! &&
@@ -2030,6 +2046,12 @@ class CheckoutScreenState extends State<CheckoutScreen> {
       minimumCharge = moduleData.minimumShippingCharge ?? 0;
       maximumCharge = moduleData.maximumShippingCharge;
     }
+
+    if (perKmCharge == 0 && minimumCharge == 0) {
+      final config = Get.find<SplashController>().configModel;
+      perKmCharge = config?.perKmShippingCharge ?? 0;
+      minimumCharge = config?.minimumShippingCharge ?? 0;
+    }
     if (store != null && distance != null) {
       deliveryCharge = distance * perKmCharge;
       debugPrint('--- Delivery Charge Calculation ---');
@@ -2235,4 +2257,101 @@ class CheckoutScreenState extends State<CheckoutScreen> {
       showCustomSnackBar(text, isError: false);
     }
   }
+
+  List<_AvailablePaymentOption> _getAvailablePaymentOptions(num totalPrice) {
+    List<_AvailablePaymentOption> options = [];
+    final configModel = Get.find<SplashController>().configModel;
+    final checkoutController = Get.find<CheckoutController>();
+    bool isLoggedIn = AuthHelper.isLoggedIn();
+
+    bool notHideCod = true;
+    bool notHideDigital = true;
+    bool notHideWallet = true;
+
+    if (!AuthHelper.isGuestLoggedIn() && checkoutController.isPartialPay) {
+      notHideWallet = false;
+      if (configModel?.partialPaymentMethod == 'cod') {
+        notHideCod = true;
+        notHideDigital = false;
+      } else if (configModel?.partialPaymentMethod == 'digital_payment') {
+        notHideCod = false;
+        notHideDigital = true;
+      } else if (configModel?.partialPaymentMethod == 'both') {
+        notHideCod = true;
+        notHideDigital = true;
+      }
+    }
+
+    // 1. Cash on Delivery (index 0)
+    if ((_isCashOnDeliveryActive ?? false) && notHideCod) {
+      options.add(_AvailablePaymentOption(index: 0));
+    }
+
+    // 2. Wallet (index 1)
+    if (_isWalletActive && notHideWallet && isLoggedIn) {
+      num walletBalance =
+          Get.find<ProfileController>().userInfoModel?.walletBalance ?? 0;
+      if (walletBalance >= totalPrice && !checkoutController.isPartialPay) {
+        options.add(_AvailablePaymentOption(index: 1));
+      }
+    }
+
+    // 3. Digital Payment (index 2)
+    if ((_isDigitalPaymentActive ?? false) && notHideDigital) {
+      final activeGateways = configModel?.activePaymentMethodList;
+      if (activeGateways != null && activeGateways.isNotEmpty) {
+        for (var gateway in activeGateways) {
+          if (gateway.getWay != null && gateway.getWay!.isNotEmpty) {
+            options.add(
+              _AvailablePaymentOption(
+                index: 2,
+                digitalPaymentName: gateway.getWay,
+              ),
+            );
+          }
+        }
+      } else {
+        options.add(_AvailablePaymentOption(index: 2));
+      }
+    }
+
+    // 4. Offline Payment (index 3)
+    if (_isOfflinePaymentActive &&
+        checkoutController.offlineMethodList != null &&
+        checkoutController.offlineMethodList!.isNotEmpty) {
+      for (int i = 0; i < checkoutController.offlineMethodList!.length; i++) {
+        options.add(_AvailablePaymentOption(index: 3, offlineMethodIndex: i));
+      }
+    }
+
+    return options;
+  }
+
+  void _autoSelectPaymentOption(_AvailablePaymentOption option) {
+    final checkoutController = Get.find<CheckoutController>();
+    checkoutController.setPaymentMethod(option.index, isUpdate: true);
+    if (option.index == 2 && option.digitalPaymentName != null) {
+      checkoutController.changeDigitalPaymentName(
+        option.digitalPaymentName!,
+        willUpdate: true,
+      );
+    } else if (option.index == 3 && option.offlineMethodIndex != null) {
+      checkoutController.selectOfflineBank(
+        option.offlineMethodIndex!,
+        canUpdate: true,
+      );
+    }
+  }
+}
+
+class _AvailablePaymentOption {
+  final int index;
+  final String? digitalPaymentName;
+  final int? offlineMethodIndex;
+
+  _AvailablePaymentOption({
+    required this.index,
+    this.digitalPaymentName,
+    this.offlineMethodIndex,
+  });
 }

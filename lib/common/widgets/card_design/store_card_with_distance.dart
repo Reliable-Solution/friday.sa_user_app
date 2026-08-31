@@ -42,6 +42,11 @@ class StoreCardWithDistance extends StatelessWidget {
     bool isOpen = Get.find<StoreController>().isOpenNow(store);
     bool isDelivery = store.delivery ?? true;
     bool isTakeAway = store.takeAway ?? false;
+    bool isScheduleOrder = store.scheduleOrder ?? false;
+
+    debugPrint(
+      '🛒 STORE_CARD [${store.id}] "${store.name}" -> scheduleOrder: ${store.scheduleOrder}, schedules: ${store.schedules?.length}',
+    );
 
     return Container(
       width: fromAllStore
@@ -335,7 +340,70 @@ class StoreCardWithDistance extends StatelessWidget {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    // Store Pickup Chip (Only show if pickup_time is valid/not empty/not null)
+                                    // 1. Schedule Order Chip (First Position)
+                                    if (isScheduleOrder)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4.5,
+                                          vertical: 2.0,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF3E8FF),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.schedule_rounded,
+                                                  size: 10,
+                                                  color: Color(0xFF7E22CE),
+                                                ),
+                                                const SizedBox(width: 1.5),
+                                                Text(
+                                                  'schedule_order'.tr,
+                                                  style: robotoBold.copyWith(
+                                                    fontWeight: FontWeight.w800,
+                                                    fontSize: 7.5,
+                                                    color: const Color(
+                                                      0xFF7E22CE,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            Text(
+                                              'available'.tr.isNotEmpty
+                                                  ? 'available'.tr
+                                                  : 'active'.tr,
+                                              style: robotoMedium.copyWith(
+                                                fontSize: 8.0,
+                                                color: Colors.black87,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+
+                                    if (isScheduleOrder &&
+                                        ((isTakeAway &&
+                                                store.pickupTime != null &&
+                                                store.pickupTime!
+                                                    .trim()
+                                                    .isNotEmpty &&
+                                                store.pickupTime!.trim() !=
+                                                    'null') ||
+                                            isDelivery))
+                                      const SizedBox(width: 3),
+
+                                    // 2. Store Pickup Chip (Only show if pickup_time is valid/not empty/not null)
                                     if (isTakeAway &&
                                         store.pickupTime != null &&
                                         store.pickupTime!.trim().isNotEmpty &&
@@ -395,7 +463,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                         isDelivery)
                                       const SizedBox(width: 3),
 
-                                    // Delivery Chip
+                                    // 3. Delivery Chip
                                     if (isDelivery)
                                       Container(
                                         padding: const EdgeInsets.symmetric(
@@ -513,7 +581,7 @@ class StoreCardWithDistance extends StatelessWidget {
                   // 2. Min Order: "Min. order SAR 30"
                   Flexible(
                     child: Text(
-                      '${'min_order'.tr} $currencySymbol ${store.minimumOrder?.toStringAsFixed(0) ?? '0'}',
+                      '${'min_order'.tr} ${store.minimumOrder?.toStringAsFixed(0) ?? '0'} $currencySymbol',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: robotoRegular.copyWith(
@@ -587,8 +655,13 @@ class StoreCardWithDistanceShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    bool isSupermarket = Get.find<SplashController>().module?.moduleType == AppConstants.grocery ||
-        (Get.find<SplashController>().module?.moduleName?.toLowerCase().contains('super') ?? false);
+    bool isSupermarket =
+        Get.find<SplashController>().module?.moduleType ==
+            AppConstants.grocery ||
+        (Get.find<SplashController>().module?.moduleName
+                ?.toLowerCase()
+                .contains('super') ??
+            false);
 
     return Container(
       width: fromAllStore
@@ -757,4 +830,3 @@ class StoreCardWithDistanceShimmer extends StatelessWidget {
     );
   }
 }
-

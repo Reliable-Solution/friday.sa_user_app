@@ -261,11 +261,22 @@ class _CartScreenState extends State<CartScreen> {
                                                                                 cartController.availableList[index],
                                                                           );
                                                                         },
-                                                                    separatorBuilder: (context, index) => Divider(
-                                                                      color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
-                                                                      thickness: 0.5,
-                                                                      height: 1,
-                                                                    ),
+                                                                    separatorBuilder:
+                                                                        (
+                                                                          context,
+                                                                          index,
+                                                                        ) => Divider(
+                                                                          color:
+                                                                              Theme.of(
+                                                                                context,
+                                                                              ).disabledColor.withValues(
+                                                                                alpha: 0.3,
+                                                                              ),
+                                                                          thickness:
+                                                                              0.5,
+                                                                          height:
+                                                                              1,
+                                                                        ),
                                                                   ),
                                                                   const Divider(
                                                                     thickness:
@@ -518,7 +529,8 @@ class _CartScreenState extends State<CartScreen> {
                                                     'discount'.tr,
                                                     style: robotoRegular,
                                                   ),
-                                                  storeController.cartStore != null
+                                                  storeController.cartStore !=
+                                                          null
                                                       ? PriceConverter.convertAnimationPrice(
                                                           cartController
                                                               .itemDiscountPrice,
@@ -1023,12 +1035,14 @@ num _calculateOriginalDeliveryCharge({
       distance != -1 &&
       store.selfDeliverySystem == 1 &&
       store.deliveryCharges == true) {
-    perKmCharge = store.perKmShippingCharge?.printWithName(
-      'store.perKmShippingCharge',
-    ) ?? 0;
-    minimumCharge = store.minimumShippingCharge?.printWithName(
-      'store.minimumShippingCharge',
-    ) ?? 0;
+    perKmCharge =
+        store.perKmShippingCharge?.printWithName('store.perKmShippingCharge') ??
+        0;
+    minimumCharge =
+        store.minimumShippingCharge?.printWithName(
+          'store.minimumShippingCharge',
+        ) ??
+        0;
     maximumCharge = store.maximumShippingCharge.printWithName(
       'store.maximumShippingCharge',
     );
@@ -1386,7 +1400,8 @@ class CheckoutButton extends StatelessWidget {
                       }
                       Get.find<CouponController>().removeCouponData(false);
 
-                      if (cartController.cartList.isNotEmpty && cartController.cartList[0].item?.storeId != null) {
+                      if (cartController.cartList.isNotEmpty &&
+                          cartController.cartList[0].item?.storeId != null) {
                         Get.find<StoreController>().getStoreDetails(
                           Store(id: cartController.cartList[0].item!.storeId),
                           false,

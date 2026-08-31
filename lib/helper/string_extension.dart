@@ -24,10 +24,22 @@ extension StringExtension on String {
   String get deliveryTimeTr {
     if (isEmpty) return this;
     String result = this;
-    if (result.toLowerCase().contains('mins')) {
+    if (result.toLowerCase().contains('minutes')) {
+      result = result.replaceAll(RegExp(r'minutes', caseSensitive: false), 'minutes'.tr);
+    } else if (result.toLowerCase().contains('minute')) {
+      result = result.replaceAll(RegExp(r'minute', caseSensitive: false), 'minute'.tr);
+    } else if (result.toLowerCase().contains('mins')) {
       result = result.replaceAll(RegExp(r'mins', caseSensitive: false), 'mins'.tr);
     } else if (result.toLowerCase().contains('min')) {
       result = result.replaceAll(RegExp(r'min', caseSensitive: false), 'min'.tr);
+    } else if (result.toLowerCase().contains('hours')) {
+      result = result.replaceAll(RegExp(r'hours', caseSensitive: false), 'hours'.tr);
+    } else if (result.toLowerCase().contains('hour')) {
+      result = result.replaceAll(RegExp(r'hour', caseSensitive: false), 'hour'.tr);
+    } else if (result.toLowerCase().contains('days')) {
+      result = result.replaceAll(RegExp(r'days', caseSensitive: false), 'days'.tr);
+    } else if (result.toLowerCase().contains('day')) {
+      result = result.replaceAll(RegExp(r'day', caseSensitive: false), 'day'.tr);
     }
     return result;
   }

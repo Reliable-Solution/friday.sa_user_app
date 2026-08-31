@@ -1,6 +1,6 @@
 {
   "ready_in": "Ready in",
-  "on_orders_over": "On orders over",
+  "on_orders_over": "over",
   "all_orders": "All orders",
   "browse_by_category": "Browse by Category",
   "out_of_coverage": "Out of Zone",
@@ -1693,6 +1693,7 @@
   "min_order": "Min. order",
   "upload_documents": "Upload documents",
   "upload_your_documents": "Upload your documents...",
+  "schedule_order": "Schedule Order",
   "something_went_wrong_with_elm_payment": "Something went wrong with ELM Payment",
   "status_update": "Status update"
 }

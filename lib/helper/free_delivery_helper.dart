@@ -7,8 +7,10 @@ import 'package:get/get.dart';
 
 class FreeDeliveryInfo {
   final bool isEligible;
-  final String text; // e.g. "Free Delivery", "Free Delivery (< 5 km)", "Free Delivery (> SAR 50)"
-  final String? subtitle; // e.g. "All orders", "Within 5 km", "On orders over SAR 50"
+  final String
+  text; // e.g. "Free Delivery", "Free Delivery (< 5 km)", "Free Delivery (> SAR 50)"
+  final String?
+  subtitle; // e.g. "All orders", "Within 5 km", "On orders over SAR 50"
 
   FreeDeliveryInfo({
     required this.isEligible,
@@ -59,9 +61,16 @@ class FreeDeliveryHelper {
       // 4. KM Wise (Clean Short Text: "Within 20 km")
       if (adminFd?.type == 'free_delivery_by_min_km' &&
           adminFd?.freeDeliveryKm != null) {
-        num rawDist = distance ?? (store.distance != null ? (store.distance! > 100 ? store.distance! / 1000 : store.distance!) : 0);
+        num rawDist =
+            distance ??
+            (store.distance != null
+                ? (store.distance! > 100
+                      ? store.distance! / 1000
+                      : store.distance!)
+                : 0);
         if (rawDist <= adminFd!.freeDeliveryKm!) {
-          String kmText = '${'within'.tr == 'within' ? 'Within' : 'within'.tr} ${adminFd.freeDeliveryKm} ${'km'.tr}';
+          String kmText =
+              '${'within'.tr == 'within' ? 'Within' : 'within'.tr} ${adminFd.freeDeliveryKm} ${'km'.tr}';
           return FreeDeliveryInfo(
             isEligible: true,
             text: kmText,
@@ -73,7 +82,9 @@ class FreeDeliveryHelper {
       // 5. Price / Order Amount Wise
       if (adminFd?.type == 'free_delivery_by_order_amount' &&
           adminFd?.freeDeliveryOver != null) {
-        String formattedPrice = PriceConverter.convertPrice(adminFd!.freeDeliveryOver);
+        String formattedPrice = PriceConverter.convertPrice(
+          adminFd!.freeDeliveryOver,
+        );
         String amountText = '${'on_orders_over'.tr} $formattedPrice';
         return FreeDeliveryInfo(
           isEligible: true,
@@ -103,11 +114,10 @@ class FreeDeliveryHelper {
   static num calculateDeliveryCharge(Store? store, {num? distance}) {
     if (store == null) return 0;
 
-    num distanceInKm = distance ??
+    num distanceInKm =
+        distance ??
         (store.distance != null
-            ? (store.distance! > 100
-                ? store.distance! / 1000
-                : store.distance!)
+            ? (store.distance! > 100 ? store.distance! / 1000 : store.distance!)
             : 0);
 
     // 1. If eligible for Free Delivery -> 0
@@ -172,8 +182,11 @@ class FreeDeliveryHelper {
         final userAddress = AddressHelper.getUserAddressFromSharedPref();
         if (userAddress?.zoneData != null) {
           for (var zData in userAddress!.zoneData!) {
-            if (zData.id == store.zoneId && zData.increaseDeliveryFeeStatus == 1 && zData.increaseDeliveryFee != null) {
-              surgeAmount = (finalDeliveryCharge * (zData.increaseDeliveryFee! / 100));
+            if (zData.id == store.zoneId &&
+                zData.increaseDeliveryFeeStatus == 1 &&
+                zData.increaseDeliveryFee != null) {
+              surgeAmount =
+                  (finalDeliveryCharge * (zData.increaseDeliveryFee! / 100));
               finalDeliveryCharge += surgeAmount;
               break;
             }
@@ -187,11 +200,10 @@ class FreeDeliveryHelper {
 
   static String getDeliveryFeeDisplay(Store? store, {num? distance}) {
     if (store == null) return '';
-    num dist = distance ??
+    num dist =
+        distance ??
         (store.distance != null
-            ? (store.distance! > 100
-                ? store.distance! / 1000
-                : store.distance!)
+            ? (store.distance! > 100 ? store.distance! / 1000 : store.distance!)
             : 0);
 
     if (isFreeDelivery(store, distance: dist)) {
@@ -205,5 +217,3 @@ class FreeDeliveryHelper {
     return PriceConverter.convertPrice(fee);
   }
 }
-
-

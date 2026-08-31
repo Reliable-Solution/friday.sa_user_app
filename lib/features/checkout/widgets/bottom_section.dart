@@ -278,7 +278,7 @@ class BottomSection extends StatelessWidget {
                         Text('discount'.tr, style: robotoRegular),
                         Row(
                           children: [
-                            Text('\u{200E}(-) ', style: robotoRegular),
+                            Text('\u{200E}- ', style: robotoRegular),
                             PriceConverter.convertAnimationPrice(
                               discount,
                               textStyle: robotoRegular,
@@ -308,7 +308,7 @@ class BottomSection extends StatelessWidget {
                                 : Row(
                                     children: [
                                       Text(
-                                        '\u{200E}(-) ',
+                                        '\u{200E}- ',
                                         style: robotoRegular,
                                       ),
                                       PriceConverter.convertAnimationPrice(
@@ -332,7 +332,7 @@ class BottomSection extends StatelessWidget {
                             Text('referral_discount'.tr, style: robotoRegular),
                             Row(
                               children: [
-                                Text('\u{200E}(-) ', style: robotoRegular),
+                                Text('\u{200E}- ', style: robotoRegular),
                                 PriceConverter.convertAnimationPrice(
                                   referralDiscount,
                                   textStyle: robotoRegular,
@@ -356,7 +356,7 @@ class BottomSection extends StatelessWidget {
                         Row(
                           children: [
                             Text(
-                              taxIncluded ? '' : '\u{200E}(+) ',
+                              taxIncluded ? '' : '\u{200E}+ ',
                               style: robotoRegular,
                             ),
                             PriceConverter.convertAnimationPrice(
@@ -380,7 +380,7 @@ class BottomSection extends StatelessWidget {
                         Text('delivery_man_tips'.tr, style: robotoRegular),
                         Row(
                           children: [
-                            Text('\u{200E}(+) ', style: robotoRegular),
+                            Text('\u{200E}+ ', style: robotoRegular),
                             PriceConverter.convertAnimationPrice(
                               checkoutController.tips,
                               textStyle: robotoRegular,
@@ -408,7 +408,7 @@ class BottomSection extends StatelessWidget {
                         Text('extra_packaging'.tr, style: robotoRegular),
                         Row(
                           children: [
-                            Text('\u{200E}(+) ', style: robotoRegular),
+                            Text('\u{200E}+ ', style: robotoRegular),
                             PriceConverter.convertAnimationPrice(
                               checkoutController.store!.extraPackagingAmount,
                               textStyle: robotoRegular,
@@ -457,7 +457,7 @@ class BottomSection extends StatelessWidget {
                                 : Row(
                                     children: [
                                       Text(
-                                        '\u{200E}(+) ',
+                                        '\u{200E}+ ',
                                         style: robotoRegular,
                                       ),
                                       PriceConverter.convertAnimationPrice(
@@ -493,7 +493,7 @@ class BottomSection extends StatelessWidget {
                         ),
                         Row(
                           children: [
-                            Text('\u{200E}(+) ', style: robotoRegular),
+                            Text('\u{200E}+ ', style: robotoRegular),
                             PriceConverter.convertAnimationPrice(
                               Get.find<SplashController>()
                                   .configModel!
@@ -517,7 +517,7 @@ class BottomSection extends StatelessWidget {
                         Text('paid_by_wallet'.tr, style: robotoRegular),
                         Row(
                           children: [
-                            Text('\u{200E}(-) ', style: robotoRegular),
+                            Text('\u{200E}- ', style: robotoRegular),
                             PriceConverter.convertAnimationPrice(
                               Get.find<ProfileController>()
                                   .userInfoModel!
