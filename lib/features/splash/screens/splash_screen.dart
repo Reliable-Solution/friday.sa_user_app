@@ -1,7 +1,8 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:video_player/video_player.dart';
+import 'package:flutter/services.dart' show ByteData, rootBundle;
 import 'package:friday_sa/features/auth/controllers/auth_controller.dart';
 import 'package:friday_sa/features/cart/controllers/cart_controller.dart';
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
@@ -9,6 +10,7 @@ import 'package:friday_sa/features/notification/domain/models/notification_body_
 import 'package:friday_sa/helper/address_helper.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/util/app_constants.dart';
+import 'package:friday_sa/util/images.dart';
 import 'package:friday_sa/common/widgets/no_internet_screen.dart';
 import 'package:friday_sa/features/address/domain/models/address_model.dart';
 import 'package:flutter/material.dart';
@@ -25,17 +27,25 @@ class SplashScreen extends StatefulWidget {
 class SplashScreenState extends State<SplashScreen> {
   final GlobalKey<ScaffoldState> _globalKey = GlobalKey();
   StreamSubscription<List<ConnectivityResult>>? _onConnectivityChanged;
-  VideoPlayerController? _videoController;
-  bool _isVideoInitialized = false;
-  bool _isVideoFinished = false;
+  bool _isAnimationFinished = false;
   bool _navigationTriggered = false;
+  Timer? _fallbackTimer;
 
   void _checkAndNavigate() {
     final splashController = Get.find<SplashController>();
-    if (_isVideoFinished && splashController.configModel != null && !_navigationTriggered) {
+    if (_isAnimationFinished &&
+        splashController.configModel != null &&
+        !_navigationTriggered) {
       _navigationTriggered = true;
       splashController.isSplashVideoFinished = true;
       splashController.route(body: widget.body);
+    }
+  }
+
+  void _onAnimationCompleted() {
+    if (mounted && !_isAnimationFinished) {
+      _isAnimationFinished = true;
+      _checkAndNavigate();
     }
   }
 
@@ -45,48 +55,28 @@ class SplashScreenState extends State<SplashScreen> {
 
     Get.find<SplashController>().isSplashVideoFinished = false;
 
-    _videoController = VideoPlayerController.asset('assets/video/splash.mp4')
-      ..initialize().then((_) {
-        debugPrint('Splash video initialized successfully');
-        _videoController!.setVolume(0.0);
-        _videoController!.setLooping(false);
-        if (mounted) {
-          setState(() {
-            _isVideoInitialized = true;
-          });
-        }
-        _videoController!.play();
-      }).catchError((error) {
-        debugPrint('Splash video initialization error: $error');
-        // Sirf tab fallback timer chalega agar video asset load hone me koi error aaye
-        Timer(const Duration(seconds: 4), () {
-          if (!_isVideoFinished) {
-            _isVideoFinished = true;
-            _checkAndNavigate();
-          }
-        });
-      });
-
-    _videoController!.addListener(() {
-      if (_videoController != null &&
-          _videoController!.value.isInitialized &&
-          !_isVideoFinished) {
-        final position = _videoController!.value.position;
-        final duration = _videoController!.value.duration;
-
-        // Video complete 100% hone par hi aage navigate karega
-        if (position >= duration ||
-            (!_videoController!.value.isPlaying &&
-                position > Duration.zero &&
-                position >= duration - const Duration(milliseconds: 300))) {
-          _isVideoFinished = true;
+    // Safety fallback timer (7 seconds) to ensure Splash screen never hangs indefinitely
+    _fallbackTimer = Timer(const Duration(seconds: 7), () {
+      if (mounted && !_navigationTriggered) {
+        debugPrint('⏱️ [SPLASH] Fallback Timer triggered navigation');
+        _isAnimationFinished = true;
+        final splashController = Get.find<SplashController>();
+        splashController.isSplashVideoFinished = true;
+        if (splashController.configModel != null) {
           _checkAndNavigate();
+        } else {
+          _navigationTriggered = true;
+          splashController.route(body: widget.body);
         }
       }
     });
 
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) async {
-      AppConstants.appVersion = (await PackageInfo.fromPlatform()).version;
+      try {
+        AppConstants.appVersion = (await PackageInfo.fromPlatform()).version;
+      } catch (e) {
+        debugPrint('Error getting package info: $e');
+      }
     });
 
     bool firstTime = true;
@@ -137,7 +127,7 @@ class SplashScreenState extends State<SplashScreen> {
 
   @override
   void dispose() {
-    _videoController?.dispose();
+    _fallbackTimer?.cancel();
     _onConnectivityChanged?.cancel();
     super.dispose();
   }
@@ -160,24 +150,131 @@ class SplashScreenState extends State<SplashScreen> {
       backgroundColor: const Color(0xFFE2E2E2),
       body: GetBuilder<SplashController>(
         builder: (splashController) {
-          return Center(
-            child: splashController.hasConnection
-                ? (_isVideoInitialized && _videoController != null
-                      ? SizedBox.expand(
-                          child: FittedBox(
-                            fit: BoxFit.cover,
-                            child: SizedBox(
-                              width: _videoController!.value.size.width,
-                              height: _videoController!.value.size.height,
-                              child: VideoPlayer(_videoController!),
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink())
-                : NoInternetScreen(child: SplashScreen(body: widget.body)),
+          if (!splashController.hasConnection) {
+            return NoInternetScreen(child: SplashScreen(body: widget.body));
+          }
+
+          return SizedBox.expand(
+            child: _OneShotGifWidget(
+              assetPath: Images.splashGif,
+              fit: BoxFit.cover,
+              onComplete: _onAnimationCompleted,
+            ),
           );
         },
       ),
     );
   }
 }
+
+class _OneShotGifWidget extends StatefulWidget {
+  final String assetPath;
+  final BoxFit fit;
+  final VoidCallback onComplete;
+
+  const _OneShotGifWidget({
+    required this.assetPath,
+    required this.fit,
+    required this.onComplete,
+  });
+
+  @override
+  State<_OneShotGifWidget> createState() => _OneShotGifWidgetState();
+}
+
+class _OneShotGifWidgetState extends State<_OneShotGifWidget> {
+  ui.Image? _currentFrame;
+  bool _disposed = false;
+  bool _loadFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _playGifOnce();
+  }
+
+  Future<void> _playGifOnce() async {
+    try {
+      final ByteData data = await rootBundle.load(widget.assetPath);
+      final ui.Codec codec = await ui.instantiateImageCodec(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      );
+
+      for (int i = 0; i < codec.frameCount; i++) {
+        if (_disposed) break;
+        final ui.FrameInfo frameInfo = await codec.getNextFrame();
+        if (_disposed) {
+          try {
+            frameInfo.image.dispose();
+          } catch (_) {}
+          break;
+        }
+
+        if (mounted) {
+          final oldFrame = _currentFrame;
+          setState(() {
+            _currentFrame = frameInfo.image;
+          });
+          if (oldFrame != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              try {
+                oldFrame.dispose();
+              } catch (_) {}
+            });
+          }
+        } else {
+          try {
+            frameInfo.image.dispose();
+          } catch (_) {}
+          break;
+        }
+
+        final duration = frameInfo.duration;
+        await Future.delayed(
+          duration > Duration.zero
+              ? duration
+              : const Duration(milliseconds: 40),
+        );
+      }
+
+      if (!_disposed && mounted) {
+        widget.onComplete();
+      }
+    } catch (e) {
+      debugPrint('Error playing single-shot GIF: $e');
+      if (mounted) {
+        setState(() {
+          _loadFailed = true;
+        });
+        widget.onComplete();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _currentFrame?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_currentFrame == null || _loadFailed) {
+      return Image.asset(
+        widget.assetPath,
+        fit: widget.fit,
+        width: double.infinity,
+        height: double.infinity,
+        gaplessPlayback: true,
+      );
+    }
+    return RawImage(
+      image: _currentFrame,
+      fit: widget.fit,
+      width: double.infinity,
+      height: double.infinity,
+    );
+  }
+}
+

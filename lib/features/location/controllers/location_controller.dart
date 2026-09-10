@@ -195,7 +195,6 @@ class LocationController extends GetxController implements GetxService {
       true,
       fromWhere: 'getCurrentLocation',
     );
-    "==>>> responseModel ${responseModel.isSuccess}".print;
     _buttonDisabled = !responseModel.isSuccess;
 
     addressModel = AddressModel(
@@ -226,7 +225,6 @@ class LocationController extends GetxController implements GetxService {
     bool handleError = false,
     String? fromWhere,
   }) async {
-    "=======>>>> here get zone api call $fromWhere".print;
     if (markerLoad) {
       _loading = true;
     } else {
@@ -633,7 +631,6 @@ class LocationController extends GetxController implements GetxService {
   }) async {
     bool fromSignup = page == RouteHelper.signUp;
     bool fromHome = page == 'home';
-    "=======>>>> here get zone api call here 0".print;
     if (!fromHome && AddressHelper.getUserAddressFromSharedPref() != null) {
       Get.dialog(const CustomLoaderWidget(), barrierDismissible: false);
       autoNavigate(
@@ -674,59 +671,91 @@ class LocationController extends GetxController implements GetxService {
           },
         );
       } else {
-        _checkPermission(page);
+        _checkPermission(page, offNamed: offNamed, offAll: offAll);
       }
     }
   }
 
-  Future<void> _checkPermission(String page) async {
-    bool hasInternet = await checkInternet();
-    if (!hasInternet) {
-      return;
-    }
-
-    LocationPermission permission = await Geolocator.checkPermission();
-
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      Get.toNamed(RouteHelper.getPickMapRoute(page, false));
-    } else {
-      if (page == 'home') {
-        Get.toNamed(RouteHelper.getPickMapRoute(page, false));
-      } else if (await _locationCheck()) {
-        // Get.dialog(const CustomLoaderWidget(), barrierDismissible: false);
-        getCurrentLocation(false).then((value) {
-          if (value.latitude != null) {
-            '=======>>>> here get zone api call here 1'.print;
-            _onPickAddressButtonPressed(Get.find<LocationController>(), page);
-          }
-        });
+  Future<void> _checkPermission(
+    String page, {
+    bool offNamed = false,
+    bool offAll = false,
+  }) async {
+    void navigateToLocationRoute() {
+      if (offAll) {
+        Get.offAllNamed(RouteHelper.getAccessLocationRoute(page));
+      } else if (offNamed) {
+        Get.offNamed(RouteHelper.getAccessLocationRoute(page));
       } else {
-        Get.toNamed(RouteHelper.getPickMapRoute(page, false));
+        Get.toNamed(RouteHelper.getAccessLocationRoute(page));
       }
+    }
+
+    try {
+      bool hasInternet = await checkInternet();
+      if (!hasInternet) {
+        navigateToLocationRoute();
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        navigateToLocationRoute();
+      } else {
+        if (page == 'home') {
+          Get.toNamed(RouteHelper.getPickMapRoute(page, false));
+        } else if (await _locationCheck()) {
+          try {
+            AddressModel value = await getCurrentLocation(false)
+                .timeout(const Duration(seconds: 4));
+            if (value.latitude != null &&
+                value.longitude != null &&
+                value.address != null &&
+                value.address!.isNotEmpty) {
+              _onPickAddressButtonPressed(Get.find<LocationController>(), page);
+            } else {
+              navigateToLocationRoute();
+            }
+          } catch (e) {
+            debugPrint('⚠️ [LOCATION] getCurrentLocation error/timeout: $e');
+            navigateToLocationRoute();
+          }
+        } else {
+          navigateToLocationRoute();
+        }
+      }
+    } catch (e) {
+      debugPrint('⚠️ [LOCATION] _checkPermission exception: $e');
+      navigateToLocationRoute();
     }
   }
 
   Future<bool> _locationCheck() async {
-    Location location = Location();
-    bool serviceEnabled = await location.serviceEnabled();
-    if (!serviceEnabled) {
-      serviceEnabled = await location.requestService();
+    try {
+      Location location = Location();
+      bool serviceEnabled = await location.serviceEnabled();
+      if (!serviceEnabled) {
+        serviceEnabled = await location.requestService();
+      }
+      return serviceEnabled;
+    } catch (e) {
+      debugPrint('Error checking location service: $e');
+      return false;
     }
-    return serviceEnabled;
   }
 
   void _onPickAddressButtonPressed(
     LocationController locationController,
     String page,
   ) {
-    '=======>>>> here get zone api call here 2'.print;
     if (locationController.pickPosition.latitude != 0 &&
+        locationController.pickAddress != null &&
         locationController.pickAddress!.isNotEmpty) {
-      '=======>>>> here get zone api call here 3'.print;
       AddressModel address = AddressModel(
         latitude: locationController.pickPosition.latitude.toString(),
         longitude: locationController.pickPosition.longitude.toString(),
@@ -741,7 +770,11 @@ class LocationController extends GetxController implements GetxService {
         ResponsiveHelper.isDesktop(Get.context),
       );
     } else {
-      showCustomSnackBar('pick_an_address'.tr);
+      if (page == 'splash') {
+        Get.offNamed(RouteHelper.getAccessLocationRoute(page));
+      } else {
+        showCustomSnackBar('pick_an_address'.tr);
+      }
     }
   }
 

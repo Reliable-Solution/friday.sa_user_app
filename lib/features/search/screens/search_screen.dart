@@ -1,9 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
-import 'package:friday_sa/common/controllers/theme_controller.dart';
 import 'package:friday_sa/common/widgets/custom_asset_image_widget.dart';
-import 'package:friday_sa/common/widgets/custom_ink_well.dart';
 import 'package:friday_sa/features/cart/controllers/cart_controller.dart';
 import 'package:friday_sa/features/item/controllers/item_controller.dart';
 import 'package:friday_sa/features/search/controllers/search_controller.dart'
@@ -115,27 +113,46 @@ class SearchScreenState extends State<SearchScreen>
                   // --- SEARCH BAR HEADER ---
                   Container(
                     color: Theme.of(context).cardColor,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeSmall,
-                      vertical: Dimensions.paddingSizeSmall,
+                    padding: const EdgeInsets.fromLTRB(
+                      Dimensions.paddingSizeSmall,
+                      Dimensions.paddingSizeSmall,
+                      Dimensions.paddingSizeSmall,
+                      Dimensions.paddingSizeExtraSmall,
                     ),
                     child: Row(
                       children: [
-                        IconButton(
-                          onPressed: () {
+                        InkWell(
+                          onTap: () {
                             if (!searchController.isSearchMode) {
                               searchController.setSearchMode(true);
                             } else {
                               Get.back();
                             }
                           },
-                          icon: Icon(
-                            Icons.arrow_back_ios_new,
-                            size: 18,
-                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                          borderRadius: BorderRadius.circular(50),
+                          child: Container(
+                            height: 34,
+                            width: 34,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Theme.of(context).primaryColor,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1.5),
+                                ),
+                              ],
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.arrow_back,
+                              color: Colors.white,
+                              size: 18,
+                            ),
                           ),
-                          splashRadius: 20,
                         ),
+                        const SizedBox(width: Dimensions.paddingSizeExtraSmall),
                         Expanded(
                           child: Container(
                             decoration: BoxDecoration(
@@ -349,7 +366,11 @@ class SearchScreenState extends State<SearchScreen>
     search.SearchController searchController,
     List<String> foodsAndRestaurants,
   ) {
+    final String query = _searchController.text.trim();
+    final bool hasQuery = query.isNotEmpty;
+
     return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
       child: FooterView(
         child: SizedBox(
           width: Dimensions.webMaxWidth,
@@ -360,13 +381,25 @@ class SearchScreenState extends State<SearchScreen>
                   shrinkWrap: true,
                   itemBuilder: (context, index) {
                     return ListTile(
-                      title: Text(foodsAndRestaurants[index]),
-                      leading: Icon(
-                        CupertinoIcons.search,
-                        color: Theme.of(context).disabledColor,
+                      title: Text(
+                        foodsAndRestaurants[index],
+                        style: robotoMedium.copyWith(fontSize: 14),
+                      ),
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          CupertinoIcons.search,
+                          size: 18,
+                          color: Theme.of(context).primaryColor,
+                        ),
                       ),
                       trailing: Icon(
-                        Icons.north_west,
+                        Icons.north_west_rounded,
+                        size: 18,
                         color: Theme.of(context).disabledColor,
                       ),
                       onTap: () async {
@@ -381,24 +414,85 @@ class SearchScreenState extends State<SearchScreen>
                     );
                   },
                 )
-              : Padding(
-                  padding: EdgeInsets.only(top: context.height * 0.2),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const CustomAssetImageWidget(
-                        Images.emptyBox,
-                        height: 100,
-                        width: 100,
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeLarge),
-                      Text(
-                        'no_suggestions_found'.tr,
-                        style: robotoMedium.copyWith(
-                          color: Theme.of(context).hintColor,
+              : Container(
+                  constraints: BoxConstraints(
+                    minHeight: MediaQuery.of(context).size.height * 0.65,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Dimensions.paddingSizeDefault,
+                    vertical: Dimensions.paddingSizeDefault,
+                  ),
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const SizedBox(height: 40),
+
+                        // 1. Beautiful Gradient Visual Icon with Glow
+                        Container(
+                          width: 100,
+                          height: 100,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                Theme.of(context).primaryColor.withValues(alpha: 0.18),
+                                Theme.of(context).primaryColor.withValues(alpha: 0.04),
+                              ],
+                            ),
+                          ),
+                          child: Center(
+                            child: Container(
+                              width: 72,
+                              height: 72,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Theme.of(context).cardColor,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Theme.of(context).primaryColor.withValues(alpha: 0.15),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                Icons.search_rounded,
+                                size: 40,
+                                color: Theme.of(context).primaryColor,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 10),
+
+                        // 2. Centered Heading
+                        Text(
+                          hasQuery ? '${'looking_for'.tr} "$query"?' : 'no_suggestions_found'.tr,
+                          style: robotoBold.copyWith(
+                            fontSize: Dimensions.fontSizeExtraLarge,
+                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 6),
+
+                        // 3. Centered Subtitle (Soft & unhighlighted)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Text(
+                            'try_checking_your_spelling'.tr,
+                            style: robotoRegular.copyWith(
+                              fontSize: Dimensions.fontSizeSmall,
+                              color: Theme.of(context).disabledColor,
+                              height: 1.4,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
         ),

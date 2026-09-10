@@ -1,11 +1,14 @@
+import 'package:friday_sa/common/widgets/footer_view.dart';
+import 'package:friday_sa/common/widgets/item_view.dart';
+import 'package:friday_sa/common/widgets/no_data_screen.dart';
+import 'package:friday_sa/common/widgets/web_item_view.dart';
 import 'package:friday_sa/features/search/controllers/search_controller.dart'
     as search;
+import 'package:friday_sa/features/search/screens/search_result_view_all_screen.dart';
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
-import 'package:friday_sa/features/search/widgets/filter_widget.dart';
-import 'package:friday_sa/features/search/widgets/item_view_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -22,170 +25,284 @@ class SearchResultWidget extends StatefulWidget {
   SearchResultWidgetState createState() => SearchResultWidgetState();
 }
 
-class SearchResultWidgetState extends State<SearchResultWidget>
-    with TickerProviderStateMixin {
-  TabController? _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.tabController != null) {
-      _tabController = widget.tabController;
-    } else {
-      _tabController = TabController(length: 2, initialIndex: 0, vsync: this);
-    }
-  }
-
+class SearchResultWidgetState extends State<SearchResultWidget> {
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GetBuilder<search.SearchController>(
-          builder: (searchController) {
-            bool isNull = true;
-            int length = 0;
-            if (searchController.isStore) {
-              isNull = searchController.searchStoreList == null;
-              if (!isNull) {
-                length = searchController.searchStoreList!.length;
-              }
-            } else {
-              isNull = searchController.searchItemList == null;
-              if (!isNull) {
-                length = searchController.searchItemList!.length;
-              }
-            }
-            return isNull
-                ? const SizedBox()
-                : Center(
-                    child: SizedBox(
-                      width: Dimensions.webMaxWidth,
-                      child: Padding(
-                        padding: const EdgeInsets.all(
-                          Dimensions.paddingSizeSmall,
-                        ),
-                        child: Row(
-                          children: [
-                            Text(
-                              length.toString(),
-                              style: robotoBold.copyWith(
-                                color: Theme.of(context).primaryColor,
-                                fontSize: Dimensions.fontSizeSmall,
-                              ),
-                            ),
-                            const SizedBox(
-                              width: Dimensions.paddingSizeExtraSmall,
-                            ),
-                            Expanded(
-                              child: Text(
-                                'results_found'.tr,
-                                style: robotoRegular.copyWith(
-                                  color: Theme.of(context).disabledColor,
-                                  fontSize: Dimensions.fontSizeSmall,
+    final bool showRestaurant = Get.find<SplashController>()
+            .configModel
+            ?.moduleConfig
+            ?.module
+            ?.showRestaurantText ??
+        false;
+
+    return GetBuilder<search.SearchController>(
+      builder: (searchController) {
+        final bool isItemsLoading = searchController.searchItemList == null;
+        final bool isStoresLoading = searchController.searchStoreList == null;
+
+        final bool hasItems =
+            !isItemsLoading && searchController.searchItemList!.isNotEmpty;
+        final bool hasStores =
+            !isStoresLoading && searchController.searchStoreList!.isNotEmpty;
+
+        // Both finished loading and both are empty
+        if (!isItemsLoading && !isStoresLoading && !hasItems && !hasStores) {
+          return Center(
+            child: NoDataScreen(
+              text: 'no_result_found'.tr,
+            ),
+          );
+        }
+
+        return SingleChildScrollView(
+          child: FooterView(
+            child: SizedBox(
+              width: Dimensions.webMaxWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // --- ITEMS SECTION ---
+                  if (isItemsLoading || hasItems) ...[
+                    _buildSectionHeader(
+                      context: context,
+                      title: 'items'.tr,
+                      icon: Icons.local_mall_rounded,
+                      onSeeAllTap: (hasItems &&
+                              searchController.searchItemList!.length > 6)
+                          ? () => Get.to(
+                                () => SearchResultViewAllScreen(
+                                  isStore: false,
+                                  searchText: widget.searchText,
                                 ),
-                              ),
+                              )
+                          : null,
+                    ),
+                    ResponsiveHelper.isDesktop(context)
+                        ? WebItemsView(
+                            isStore: false,
+                            items: isItemsLoading
+                                ? null
+                                : searchController.searchItemList!
+                                    .take(6)
+                                    .toList(),
+                            stores: null,
+                          )
+                        : ItemsView(
+                            isStore: false,
+                            items: isItemsLoading
+                                ? null
+                                : searchController.searchItemList!
+                                    .take(6)
+                                    .toList(),
+                            stores: null,
+                            isScrollable: false,
+                            isGrid: true,
+                            padding: const EdgeInsets.fromLTRB(
+                              Dimensions.paddingSizeDefault,
+                              6,
+                              Dimensions.paddingSizeDefault,
+                              Dimensions.paddingSizeSmall,
                             ),
-                            (ResponsiveHelper.isMobile(context) &&
-                                    widget.searchText.isNotEmpty)
-                                ? InkWell(
-                                    onTap: () {
-                                      List<num?> prices = [];
-                                      if (!Get.find<search.SearchController>()
-                                          .isStore) {
-                                        for (var product
-                                            in Get.find<
-                                                  search.SearchController
-                                                >()
-                                                .allItemList!) {
-                                          prices.add(product.price);
-                                        }
-                                        prices.sort();
-                                      }
-                                      num? maxValue = prices.isNotEmpty
-                                          ? prices[prices.length - 1]
-                                          : 1000;
-                                      Get.dialog(
-                                        FilterWidget(
-                                          maxValue: maxValue,
-                                          isStore:
-                                              Get.find<
-                                                    search.SearchController
-                                                  >()
-                                                  .isStore,
-                                        ),
-                                      );
-                                    },
-                                    child: const Icon(Icons.filter_list),
-                                  )
-                                : const SizedBox(),
-                          ],
-                        ),
+                          ),
+                    if (hasItems && searchController.searchItemList!.length > 6)
+                      _buildViewMoreButton(
+                        context: context,
+                        isStore: false,
                       ),
+                    const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                  ],
+
+                  // --- STORES SECTION ---
+                  if (isStoresLoading || hasStores) ...[
+                    _buildSectionHeader(
+                      context: context,
+                      title: showRestaurant ? 'restaurants'.tr : 'stores'.tr,
+                      icon: Icons.storefront_rounded,
+                      onSeeAllTap: (hasStores &&
+                              searchController.searchStoreList!.length > 6)
+                          ? () => Get.to(
+                                () => SearchResultViewAllScreen(
+                                  isStore: true,
+                                  searchText: widget.searchText,
+                                ),
+                              )
+                          : null,
                     ),
-                  );
-          },
+                    ResponsiveHelper.isDesktop(context)
+                        ? WebItemsView(
+                            isStore: true,
+                            items: null,
+                            stores: isStoresLoading
+                                ? null
+                                : searchController.searchStoreList!
+                                    .take(6)
+                                    .toList(),
+                          )
+                        : ItemsView(
+                            isStore: true,
+                            items: null,
+                            stores: isStoresLoading
+                                ? null
+                                : searchController.searchStoreList!
+                                    .take(6)
+                                    .toList(),
+                            isScrollable: false,
+                            padding: const EdgeInsets.fromLTRB(
+                              Dimensions.paddingSizeDefault,
+                              6,
+                              Dimensions.paddingSizeDefault,
+                              Dimensions.paddingSizeSmall,
+                            ),
+                          ),
+                    if (hasStores &&
+                        searchController.searchStoreList!.length > 6)
+                      _buildViewMoreButton(
+                        context: context,
+                        isStore: true,
+                      ),
+                    const SizedBox(height: Dimensions.paddingSizeDefault),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildViewMoreButton({
+    required BuildContext context,
+    required bool isStore,
+  }) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          vertical: Dimensions.paddingSizeSmall,
         ),
-        ResponsiveHelper.isDesktop(context)
-            ? const SizedBox()
-            : Center(
-                child: Container(
-                  width: Dimensions.webMaxWidth,
-                  color: Theme.of(context).cardColor,
-                  child: TabBar(
-                    controller: _tabController,
-                    indicatorColor: Theme.of(context).primaryColor,
-                    indicatorWeight: 3,
-                    labelColor: Theme.of(context).primaryColor,
-                    unselectedLabelColor: Theme.of(context).disabledColor,
-                    unselectedLabelStyle: robotoRegular.copyWith(
-                      color: Theme.of(context).disabledColor,
-                      fontSize: Dimensions.fontSizeSmall,
-                    ),
-                    labelStyle: robotoBold.copyWith(
-                      fontSize: Dimensions.fontSizeSmall,
-                      color: Theme.of(context).primaryColor,
-                    ),
-                    tabs: [
-                      Tab(text: 'item'.tr),
-                      Tab(
-                        text:
-                            Get.find<SplashController>()
-                                .configModel!
-                                .moduleConfig!
-                                .module!
-                                .showRestaurantText!
-                            ? 'restaurants'.tr
-                            : 'stores'.tr,
-                      ),
-                    ],
+        child: InkWell(
+          onTap: () => Get.to(
+            () => SearchResultViewAllScreen(
+              isStore: isStore,
+              searchText: widget.searchText,
+            ),
+          ),
+          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 9,
+            ),
+            decoration: BoxDecoration(
+              color: Theme.of(context).cardColor,
+              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              border: Border.all(
+                color: Theme.of(context).primaryColor,
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'view_more'.tr,
+                  style: robotoBold.copyWith(
+                    fontSize: Dimensions.fontSizeDefault,
+                    color: Theme.of(context).primaryColor,
                   ),
                 ),
-              ),
-        Expanded(
-          child: NotificationListener(
-            onNotification: (dynamic scrollNotification) {
-              if (scrollNotification is ScrollEndNotification) {
-                Get.find<search.SearchController>().setStore(
-                  _tabController!.index == 1,
-                );
-                Get.find<search.SearchController>().searchData(
-                  widget.searchText,
-                  false,
-                );
-              }
-              return false;
-            },
-            child: TabBarView(
-              controller: _tabController,
-              children: const [
-                ItemViewWidget(isItem: false),
-                ItemViewWidget(isItem: true),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 13,
+                  color: Theme.of(context).primaryColor,
+                ),
               ],
             ),
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader({
+    required BuildContext context,
+    required String title,
+    required IconData icon,
+    VoidCallback? onSeeAllTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Dimensions.paddingSizeDefault,
+        Dimensions.paddingSizeSmall,
+        Dimensions.paddingSizeDefault,
+        6,
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Icon(
+                  icon,
+                  size: 15,
+                  color: Theme.of(context).primaryColor,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: robotoBold.copyWith(
+                  fontSize: Dimensions.fontSizeLarge,
+                  color: Theme.of(context).textTheme.bodyLarge?.color,
+                ),
+              ),
+            ],
+          ),
+          if (onSeeAllTap != null)
+            InkWell(
+              onTap: onSeeAllTap,
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 4,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'see_all'.tr,
+                      style: robotoMedium.copyWith(
+                        fontSize: Dimensions.fontSizeSmall,
+                        color: Theme.of(context).primaryColor,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 11,
+                      color: Theme.of(context).primaryColor,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

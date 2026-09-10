@@ -46,11 +46,7 @@ class FavouriteController extends GetxController implements GetxService {
     ResponseModel responseModel = await favouriteServiceInterface
         .addFavouriteList(isStore ? storeID : product!.id, isStore);
     if (responseModel.isSuccess) {
-      showCustomSnackBar(
-        responseModel.message,
-        isError: false,
-        getXSnackBar: getXSnackBar,
-      );
+      // Intentionally silent: No snackbar message on like
     } else {
       if (isStore) {
         for (var storeId in _wishStoreIdList) {
@@ -107,11 +103,7 @@ class FavouriteController extends GetxController implements GetxService {
     ResponseModel responseModel = await favouriteServiceInterface
         .removeFavouriteList(id, isStore);
     if (responseModel.isSuccess) {
-      showCustomSnackBar(
-        responseModel.message,
-        isError: false,
-        getXSnackBar: getXSnackBar,
-      );
+      // Intentionally silent: No snackbar message on unlike
     } else {
       showCustomSnackBar(
         responseModel.message,

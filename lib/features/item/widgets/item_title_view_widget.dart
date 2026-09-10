@@ -574,7 +574,9 @@ class ItemTitleViewWidget extends StatelessWidget {
                                 vertical: Dimensions.paddingSizeExtraSmall,
                               ),
                               decoration: BoxDecoration(
-                                color: inStock ? Colors.red : Colors.green,
+                                color: inStock
+                                    ? Theme.of(context).colorScheme.error
+                                    : Theme.of(context).primaryColor,
                                 borderRadius: BorderRadius.circular(
                                   Dimensions.radiusSmall,
                                 ),

@@ -160,7 +160,10 @@ class BannerController extends GetxController implements GetxService {
       if (Get.context != null && _bannerImageList != null) {
         for (String? imageUrl in _bannerImageList!) {
           if (imageUrl != null && imageUrl.startsWith('http')) {
-            precacheImage(NetworkImage(imageUrl), Get.context!).catchError((_) {});
+            precacheImage(
+              NetworkImage(imageUrl),
+              Get.context!,
+            ).catchError((_) {});
           }
         }
       }

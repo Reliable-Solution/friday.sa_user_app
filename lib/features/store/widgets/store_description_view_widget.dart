@@ -13,6 +13,8 @@ import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
 import 'package:friday_sa/helper/free_delivery_helper.dart';
+import 'package:friday_sa/helper/address_helper.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/helper/string_extension.dart';
@@ -298,6 +300,26 @@ class StoreDescriptionViewWidget extends StatelessWidget {
     }
 
     // Mobile View - Modern Store Header Card Design
+    num rawDist = (store!.distance != null && store!.distance! > 0)
+        ? (store!.distance! > 100 ? store!.distance! / 1000 : store!.distance!)
+        : 0;
+    if (rawDist == 0 && store!.latitude != null && store!.longitude != null) {
+      try {
+        final userAddress = AddressHelper.getUserAddressFromSharedPref();
+        if (userAddress?.latitude != null && userAddress?.longitude != null) {
+          rawDist =
+              Geolocator.distanceBetween(
+                double.parse(store!.latitude!),
+                double.parse(store!.longitude!),
+                double.parse(userAddress!.latitude!),
+                double.parse(userAddress.longitude!),
+              ) /
+              1000;
+        }
+      } catch (_) {}
+    }
+    num distance = double.tryParse(rawDist.toStringAsFixed(1)) ?? rawDist;
+
     return Stack(
       clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
@@ -371,23 +393,12 @@ class StoreDescriptionViewWidget extends StatelessWidget {
               ),
               const SizedBox(height: 2),
 
-              // Badges Row: [ Same store prices (Blue) ] [ Free Delivery Tag (Green) ]
+              // Badges Row: [ Same store prices (Blue) ]
               Builder(
                 builder: (context) {
                   final bool isTakeAway = store?.takeAway ?? false;
-                  final num? distance =
-                      (store?.distance != null && store!.distance! > 0)
-                      ? (store!.distance! > 100
-                            ? store!.distance! / 1000
-                            : store!.distance!)
-                      : null;
-                  final fdInfo = FreeDeliveryHelper.getFreeDeliveryInfo(
-                    store,
-                    distance: distance,
-                  );
-                  final bool showFreeDelivery = fdInfo.isEligible;
 
-                  if (!isTakeAway && !showFreeDelivery) {
+                  if (!isTakeAway) {
                     return const SizedBox();
                   }
 
@@ -399,70 +410,33 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           // 1. Same store prices Tag (Blue)
-                          if (isTakeAway)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEEF4FF),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'same_store_prices'.tr ==
-                                            'same_store_prices'
-                                        ? 'Same store prices'
-                                        : 'same_store_prices'.tr,
-                                    style: robotoMedium.copyWith(
-                                      color: const Color(0xFF2563EB),
-                                      fontSize: 9.5,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const SameStorePriceTagIcon(
-                                    color: Color(0xFF2563EB),
-                                    size: 10,
-                                  ),
-                                ],
-                              ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
                             ),
-
-                          // 2. Free Delivery Tag (Green) - Dynamic based on store / admin config
-                          if (showFreeDelivery) ...[
-                            if (isTakeAway) const SizedBox(width: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF3FAF4),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.electric_moped_outlined,
-                                    size: 11,
-                                    color: Color(0xFF1B8A29),
-                                  ),
-                                  const SizedBox(width: 2.5),
-                                  Text(
-                                    fdInfo.text,
-                                    style: robotoMedium.copyWith(
-                                      fontSize: 9.5,
-                                      color: const Color(0xFF1B8A29),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEEF4FF),
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                          ],
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'same_store_prices'.tr,
+                                  style: robotoMedium.copyWith(
+                                    color: const Color(0xFF2563EB),
+                                    fontSize: 9.5,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const SameStorePriceTagIcon(
+                                  color: Color(0xFF2563EB),
+                                  size: 10,
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 2),
@@ -494,10 +468,10 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                               horizontal: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFAF5FF),
+                              color: const Color(0xFFFFF5E1),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFF3E8FF),
+                                color: const Color(0xFFFFF5E1),
                                 width: 1,
                               ),
                             ),
@@ -512,7 +486,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                         'schedule_order'.tr,
                                         style: robotoBold.copyWith(
                                           fontSize: 10,
-                                          color: const Color(0xFF7E22CE),
+                                          color: const Color(0xFFE88900),
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -522,7 +496,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                     const SizedBox(width: 2),
                                     const Icon(
                                       Icons.schedule_rounded,
-                                      color: Color(0xFF7E22CE),
+                                      color: Color(0xFFE88900),
                                       size: 12,
                                     ),
                                   ],
@@ -557,7 +531,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                               horizontal: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFFBF5),
+                              color: const Color(0xFFEAF3FF),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
                                 color: const Color(0xFFFEE6D0),
@@ -575,7 +549,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                         'store_pickup'.tr,
                                         style: robotoBold.copyWith(
                                           fontSize: 10,
-                                          color: const Color(0xFFF97316),
+                                          color: const Color(0xFF1976D2),
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -585,7 +559,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                     const SizedBox(width: 2),
                                     const Icon(
                                       Icons.shopping_bag_outlined,
-                                      color: Color(0xFFF97316),
+                                      color: Color(0xFF1976D2),
                                       size: 12,
                                     ),
                                   ],
@@ -620,61 +594,69 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                               horizontal: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF7FAF8),
+                              color: const Color(0xFFEAF7ED),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFE8F0EA),
+                                color: const Color(0xFFEAF7ED),
                                 width: 1,
                               ),
                             ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Row(
+                            child: Builder(
+                              builder: (context) {
+                                final bool isFreeDeliveryOffer =
+                                    FreeDeliveryHelper.isFreeDeliveryOffer(
+                                      store,
+                                      distance: distance,
+                                    );
+                                final String deliveryTitle = isFreeDeliveryOffer
+                                    ? 'free_delivery'.tr
+                                    : 'delivery'.tr;
+
+                                return Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Flexible(
-                                      child: Text(
-                                        'delivery'.tr,
-                                        style: robotoBold.copyWith(
-                                          fontSize: 10,
-                                          color: const Color(0xFF1B8A29),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            deliveryTitle,
+                                            style: robotoBold.copyWith(
+                                              fontSize: 10,
+                                              color: const Color(0xFF2E8B45),
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.center,
+                                          ),
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.center,
-                                      ),
+                                        const SizedBox(width: 2),
+                                        const Icon(
+                                          Icons.delivery_dining,
+                                          color: Color(0xFF2E8B45),
+                                          size: 13,
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: 2),
-                                    const Icon(
-                                      Icons.delivery_dining,
-                                      color: Color(0xFF1B8A29),
-                                      size: 13,
+                                    const SizedBox(height: 1),
+                                    Text(
+                                      FreeDeliveryHelper.getDeliveryFeeDisplay(
+                                        store,
+                                        distance: distance,
+                                      ),
+                                      style: robotoMedium.copyWith(
+                                        fontSize: 8.5,
+                                        color: const Color(0xFF374151),
+                                        height: 1.0,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ],
-                                ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  FreeDeliveryHelper.getDeliveryFeeDisplay(
-                                    store,
-                                    distance:
-                                        (store!.distance != null &&
-                                            store!.distance! > 0)
-                                        ? (store!.distance! > 100
-                                              ? store!.distance! / 1000
-                                              : store!.distance!)
-                                        : null,
-                                  ),
-                                  style: robotoMedium.copyWith(
-                                    fontSize: 8.5,
-                                    color: const Color(0xFF374151),
-                                    height: 1.0,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -714,14 +696,16 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                         DateConverter.convertTimeToTime(
                                           s.closingTime!,
                                         );
-                                    timeStatus = 'Until $formattedClose';
+                                    timeStatus =
+                                        '${'until'.tr} $formattedClose';
                                   } else if (!isAvailable &&
                                       s.openingTime != null) {
                                     String formattedOpen =
                                         DateConverter.convertTimeToTime(
                                           s.openingTime!,
                                         );
-                                    timeStatus = 'Opens at $formattedOpen';
+                                    timeStatus =
+                                        '${'opens_at'.tr} $formattedOpen';
                                   }
                                   break;
                                 }
@@ -729,8 +713,8 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                             }
                             if (timeStatus.isEmpty) {
                               timeStatus = isAvailable
-                                  ? 'Until 12:00 AM'
-                                  : 'Opens tomorrow';
+                                  ? '${'until'.tr} 12:00 AM'
+                                  : 'opens_tomorrow'.tr;
                             }
 
                             return Row(
@@ -753,12 +737,8 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                     children: [
                                       Text(
                                         isAvailable
-                                            ? ('open_now'.tr == 'open_now'
-                                                  ? 'Open now'
-                                                  : 'open_now'.tr)
-                                            : ('closed_now'.tr == 'closed_now'
-                                                  ? 'Closed'
-                                                  : 'closed_now'.tr),
+                                            ? 'open_now'.tr
+                                            : 'closed_now'.tr,
                                         style: robotoBold.copyWith(
                                           fontSize: 11,
                                           color: isAvailable
@@ -852,7 +832,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 1),
                                     Text(
-                                      '${((store!.distance != null && store!.distance! > 0) ? (store!.distance! / 1000) : 2.3).toStringAsFixed(1)} ${'km'.tr}',
+                                      '${distance.toStringAsFixed(1)} ${'km'.tr}',
                                       style: robotoRegular.copyWith(
                                         fontSize: 9.5,
                                         color: const Color(0xFF4B5563),

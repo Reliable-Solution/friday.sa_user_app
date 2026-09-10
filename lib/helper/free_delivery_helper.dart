@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/features/store/domain/models/store_model.dart';
 import 'package:friday_sa/common/models/config_model.dart';
@@ -20,7 +21,11 @@ class FreeDeliveryInfo {
 }
 
 class FreeDeliveryHelper {
-  static FreeDeliveryInfo getFreeDeliveryInfo(Store? store, {num? distance}) {
+  static FreeDeliveryInfo getFreeDeliveryInfo(
+    Store? store, {
+    num? distance,
+    num? orderAmount,
+  }) {
     if (store == null) {
       return FreeDeliveryInfo(isEligible: false, text: '');
     }
@@ -32,6 +37,12 @@ class FreeDeliveryHelper {
         text: 'free_delivery'.tr,
         subtitle: 'free_delivery'.tr,
       );
+    }
+
+    // 2. Store Self-Delivery with custom charges:
+    // Store charges its own custom rates and does not use Admin Platform Free Delivery
+    if (store.selfDeliverySystem == 1 && store.deliveryCharges == true) {
+      return FreeDeliveryInfo(isEligible: false, text: '');
     }
 
     ConfigModel? configModel = Get.find<SplashController>().configModel;
@@ -86,8 +97,11 @@ class FreeDeliveryHelper {
           adminFd!.freeDeliveryOver,
         );
         String amountText = '${'on_orders_over'.tr} $formattedPrice';
+        bool isEligible = orderAmount != null
+            ? (orderAmount >= adminFd.freeDeliveryOver!)
+            : false;
         return FreeDeliveryInfo(
-          isEligible: true,
+          isEligible: isEligible,
           text: amountText,
           subtitle: amountText,
         );
@@ -97,8 +111,50 @@ class FreeDeliveryHelper {
     return FreeDeliveryInfo(isEligible: false, text: '');
   }
 
-  static bool isFreeDelivery(Store? store, {num? distance}) {
-    return getFreeDeliveryInfo(store, distance: distance).isEligible;
+  static bool isFreeDelivery(Store? store, {num? distance, num? orderAmount}) {
+    return getFreeDeliveryInfo(
+      store,
+      distance: distance,
+      orderAmount: orderAmount,
+    ).isEligible;
+  }
+
+  static bool isPriceWiseFreeDelivery(Store? store) {
+    if (store == null) return false;
+    if (store.selfDeliverySystem == 1 && store.deliveryCharges == true)
+      return false;
+    ConfigModel? configModel = Get.find<SplashController>().configModel;
+    final adminFd = configModel?.adminFreeDelivery;
+    return adminFd?.status == true &&
+        adminFd?.type == 'free_delivery_by_order_amount' &&
+        adminFd?.freeDeliveryOver != null;
+  }
+
+  static bool isKmWiseFreeDelivery(Store? store, {num? distance}) {
+    if (store == null) return false;
+    if (store.selfDeliverySystem == 1 && store.deliveryCharges == true)
+      return false;
+    ConfigModel? configModel = Get.find<SplashController>().configModel;
+    final adminFd = configModel?.adminFreeDelivery;
+    final num? fdKm = adminFd?.freeDeliveryKm;
+    if (adminFd?.status == true &&
+        adminFd?.type == 'free_delivery_by_min_km' &&
+        fdKm != null) {
+      num rawDist =
+          distance ??
+          (store.distance != null
+              ? (store.distance! > 100
+                    ? store.distance! / 1000
+                    : store.distance!)
+              : 0);
+      return rawDist <= fdKm;
+    }
+    return false;
+  }
+
+  static bool isFreeDeliveryOffer(Store? store, {num? distance}) {
+    return isPriceWiseFreeDelivery(store) ||
+        isKmWiseFreeDelivery(store, distance: distance);
   }
 
   static String? getFreeDeliveryOverAmount() {
@@ -114,11 +170,13 @@ class FreeDeliveryHelper {
   static num calculateDeliveryCharge(Store? store, {num? distance}) {
     if (store == null) return 0;
 
-    num distanceInKm =
+    num rawDistance =
         distance ??
         (store.distance != null
             ? (store.distance! > 100 ? store.distance! / 1000 : store.distance!)
             : 0);
+    num distanceInKm =
+        double.tryParse(rawDistance.toStringAsFixed(1)) ?? rawDistance;
 
     // 1. If eligible for Free Delivery -> 0
     if (isFreeDelivery(store, distance: distanceInKm)) {
@@ -140,11 +198,13 @@ class FreeDeliveryHelper {
       try {
         final userAddress = AddressHelper.getUserAddressFromSharedPref();
         final currentModule = Get.find<SplashController>().module;
-        if (userAddress?.zoneData != null && currentModule != null) {
+        if (userAddress?.zoneData != null) {
+          // Priority 1: Match by store.zoneId & store.moduleId / currentModule
           for (var zData in userAddress!.zoneData!) {
-            if (zData.id == store.zoneId || zData.modules != null) {
+            if (zData.id == store.zoneId || store.zoneId == null) {
               for (var m in (zData.modules ?? [])) {
-                if (m.id == (store.moduleId ?? currentModule.id)) {
+                if (m.id == store.moduleId ||
+                    (store.moduleId == null && m.id == currentModule?.id)) {
                   perKmCharge = m.pivot?.perKmShippingCharge ?? 0;
                   minimumCharge = m.pivot?.minimumShippingCharge ?? 0;
                   maximumCharge = m.pivot?.maximumShippingCharge;
@@ -152,11 +212,65 @@ class FreeDeliveryHelper {
                 }
               }
             }
+            if (perKmCharge != 0 ||
+                minimumCharge != 0 ||
+                (maximumCharge != null && maximumCharge > 0)) {
+              break;
+            }
+          }
+
+          // Priority 2: Match by store.zoneId with first module in that zone
+          if (perKmCharge == 0 &&
+              minimumCharge == 0 &&
+              (maximumCharge == null || maximumCharge == 0)) {
+            for (var zData in userAddress.zoneData!) {
+              if (zData.id == store.zoneId) {
+                for (var m in (zData.modules ?? [])) {
+                  if (m.pivot?.maximumShippingCharge != null &&
+                      m.pivot!.maximumShippingCharge! > 0) {
+                    perKmCharge = m.pivot?.perKmShippingCharge ?? perKmCharge;
+                    minimumCharge =
+                        m.pivot?.minimumShippingCharge ?? minimumCharge;
+                    maximumCharge = m.pivot?.maximumShippingCharge;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+
+          // Priority 3: Match by moduleId or currentModule in any zone
+          if (perKmCharge == 0 &&
+              minimumCharge == 0 &&
+              (maximumCharge == null || maximumCharge == 0)) {
+            for (var zData in userAddress.zoneData!) {
+              for (var m in (zData.modules ?? [])) {
+                if (m.id == (store.moduleId ?? currentModule?.id)) {
+                  perKmCharge = m.pivot?.perKmShippingCharge ?? 0;
+                  minimumCharge = m.pivot?.minimumShippingCharge ?? 0;
+                  maximumCharge = m.pivot?.maximumShippingCharge;
+                  break;
+                }
+              }
+              if (perKmCharge != 0 ||
+                  minimumCharge != 0 ||
+                  (maximumCharge != null && maximumCharge > 0)) {
+                break;
+              }
+            }
           }
         }
       } catch (_) {}
 
-      // Priority 3: Fallback to Global Config
+      // Check if store directly defined maximum shipping charge
+      if (maximumCharge == null || maximumCharge == 0) {
+        if (store.maximumShippingCharge != null &&
+            store.maximumShippingCharge! > 0) {
+          maximumCharge = store.maximumShippingCharge;
+        }
+      }
+
+      // Priority 4: Fallback to Global Config
       if (perKmCharge == 0 && minimumCharge == 0) {
         final config = Get.find<SplashController>().configModel;
         perKmCharge = config?.perKmShippingCharge ?? 0;
@@ -200,13 +314,18 @@ class FreeDeliveryHelper {
 
   static String getDeliveryFeeDisplay(Store? store, {num? distance}) {
     if (store == null) return '';
-    num dist =
+    num rawDist =
         distance ??
         (store.distance != null
             ? (store.distance! > 100 ? store.distance! / 1000 : store.distance!)
             : 0);
+    num dist = double.tryParse(rawDist.toStringAsFixed(1)) ?? rawDist;
 
-    if (isFreeDelivery(store, distance: dist)) {
+    FreeDeliveryInfo info = getFreeDeliveryInfo(store, distance: dist);
+    if (info.isEligible || info.text.isNotEmpty) {
+      if (info.text.isNotEmpty && info.text != 'free_delivery'.tr) {
+        return info.text;
+      }
       return 'free'.tr;
     }
 

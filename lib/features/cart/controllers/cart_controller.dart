@@ -141,9 +141,10 @@ class CartController extends GetxController implements GetxService {
     num variationWithoutDiscountPrice = 0;
     bool haveVariation = false;
     for (var cartModel in cartList) {
+      if (cartModel.item == null) continue;
       isFoodVariation = ModuleHelper.getModuleConfig(
-        cartModel.item!.moduleType,
-      ).newVariation!;
+        cartModel.item?.moduleType,
+      ).newVariation ?? false;
       num? discount = cartModel.item!.storeDiscount == 0
           ? cartModel.item!.discount
           : cartModel.item!.storeDiscount;
@@ -480,7 +481,7 @@ class CartController extends GetxController implements GetxService {
         Get.find<ItemController>().setExistInCart(item, null, notify: true);
       }
     } else {
-      // Revert local removal if API call fails
+
       if (removedItem != null && index != -1) {
         _cartList.insert(index, removedItem);
         calculationCart();

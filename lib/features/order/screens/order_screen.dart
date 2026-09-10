@@ -10,6 +10,7 @@ import 'package:friday_sa/common/widgets/custom_app_bar.dart';
 import 'package:friday_sa/common/widgets/menu_drawer.dart';
 import 'package:friday_sa/features/order/widgets/guest_track_order_input_view_widget.dart';
 import 'package:friday_sa/features/order/widgets/order_view_widget.dart';
+import 'package:friday_sa/features/checkout/screens/order_successful_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -93,11 +94,37 @@ class OrderScreenState extends State<OrderScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: Dimensions.paddingSizeSmall),
-                            Text(
-                              'my_orders'.tr,
-                              style: robotoBold.copyWith(
-                                fontSize: Dimensions.fontSizeLarge,
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'my_orders'.tr,
+                                  style: robotoBold.copyWith(
+                                    fontSize: Dimensions.fontSizeLarge,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Check Order Success',
+                                  icon: Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context).primaryColor.withValues(alpha: 0.12),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.check_circle_outline,
+                                      color: Theme.of(context).primaryColor,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    Get.to(() => const OrderSuccessfulScreen(
+                                      orderID: 'test_debug',
+                                      guestId: '',
+                                    ));
+                                  },
+                                ),
+                              ],
                             ),
                             const SizedBox(
                               height: Dimensions.paddingSizeDefault,

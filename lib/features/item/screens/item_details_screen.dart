@@ -540,63 +540,67 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                       decoration: BoxDecoration(
                                                         color: Theme.of(
                                                           context,
-                                                        ).disabledColor,
+                                                        ).primaryColor,
                                                         borderRadius:
                                                             BorderRadius.circular(
-                                                              5,
-                                                            ),
+                                                          Dimensions.radiusSmall,
+                                                        ),
                                                       ),
                                                       child: Row(
                                                         children: [
-                                                          InkWell(
-                                                            onTap: () {
-                                                              if (itemController
-                                                                      .quantity! >
-                                                                  1) {
-                                                                itemController
-                                                                    .setQuantity(
-                                                                      false,
-                                                                      stock,
-                                                                      itemController
-                                                                          .item!
-                                                                          .quantityLimit,
-                                                                    );
-                                                              }
-                                                            },
-                                                            child: Padding(
-                                                              padding: const EdgeInsets.symmetric(
-                                                                horizontal:
-                                                                    Dimensions
-                                                                        .paddingSizeSmall,
-                                                                vertical: Dimensions
-                                                                    .paddingSizeExtraSmall,
-                                                              ),
-                                                              child: Icon(
-                                                                Icons.remove,
-                                                                size: 20,
-                                                                color:
-                                                                    (itemController.quantity ==
-                                                                            0 ||
-                                                                        itemController.quantity ==
-                                                                            1)
-                                                                    ? Theme.of(
-                                                                        context,
-                                                                      ).disabledColor
-                                                                    : Colors
-                                                                          .black,
+                                                          if (itemController.quantity != null &&
+                                                              itemController.quantity! > 0)
+                                                            InkWell(
+                                                              onTap: () {
+                                                                if (itemController
+                                                                        .quantity! >
+                                                                    1) {
+                                                                  itemController
+                                                                      .setQuantity(
+                                                                        false,
+                                                                        stock,
+                                                                        itemController
+                                                                            .item!
+                                                                            .quantityLimit,
+                                                                      );
+                                                                }
+                                                              },
+                                                              child: Padding(
+                                                                padding: const EdgeInsets.symmetric(
+                                                                  horizontal:
+                                                                      Dimensions
+                                                                          .paddingSizeSmall,
+                                                                  vertical: Dimensions
+                                                                      .paddingSizeExtraSmall,
+                                                                ),
+                                                                child: Icon(
+                                                                  Icons.remove,
+                                                                  size: 20,
+                                                                  color: (itemController.quantity ==
+                                                                              1)
+                                                                      ? Colors.white.withValues(alpha: 0.4)
+                                                                      : Colors.white,
+                                                                ),
                                                               ),
                                                             ),
-                                                          ),
-                                                          Text(
-                                                            itemController
-                                                                .quantity
-                                                                .toString(),
-                                                            style: robotoMedium
-                                                                .copyWith(
-                                                                  fontSize:
-                                                                      Dimensions
-                                                                          .fontSizeExtraLarge,
-                                                                ),
+                                                          Padding(
+                                                            padding: EdgeInsets.only(
+                                                              left: (itemController.quantity == 0)
+                                                                  ? Dimensions.paddingSizeSmall
+                                                                  : 0,
+                                                            ),
+                                                            child: Text(
+                                                              itemController
+                                                                  .quantity
+                                                                  .toString(),
+                                                              style: robotoMedium
+                                                                  .copyWith(
+                                                                    fontSize:
+                                                                        Dimensions
+                                                                            .fontSizeExtraLarge,
+                                                                    color: Colors.white,
+                                                                  ),
+                                                            ),
                                                           ),
                                                           InkWell(
                                                             onTap: () => itemController
@@ -618,6 +622,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                               child: Icon(
                                                                 Icons.add,
                                                                 size: 20,
+                                                                color: Colors.white,
                                                               ),
                                                             ),
                                                           ),

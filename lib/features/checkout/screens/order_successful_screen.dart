@@ -5,6 +5,7 @@ import 'package:friday_sa/common/controllers/theme_controller.dart';
 import 'package:friday_sa/features/location/domain/models/zone_response_model.dart';
 import 'package:friday_sa/features/auth/controllers/auth_controller.dart';
 import 'package:friday_sa/features/order/controllers/order_controller.dart';
+import 'package:friday_sa/features/order/domain/models/order_model.dart';
 import 'package:friday_sa/helper/address_helper.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
@@ -17,6 +18,7 @@ import 'package:friday_sa/common/widgets/footer_view.dart';
 import 'package:friday_sa/common/widgets/menu_drawer.dart';
 import 'package:friday_sa/common/widgets/web_menu_bar.dart';
 import 'package:friday_sa/features/checkout/widgets/payment_failed_dialog.dart';
+import 'package:friday_sa/features/checkout/widgets/order_success_animation_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -54,12 +56,26 @@ class _OrderSuccessfulScreenState extends State<OrderSuccessfulScreen> {
       }
     }
 
-    Get.find<OrderController>().trackOrder(
-      orderId.toString(),
-      null,
-      false,
-      contactNumber: widget.contactPersonNumber,
-    );
+    if (orderId == 'test_debug') {
+      Get.find<OrderController>().trackOrder(
+        null,
+        OrderModel(
+          id: 100240,
+          orderAmount: 150,
+          orderStatus: 'pending',
+          paymentMethod: 'cash_on_delivery',
+          orderType: 'delivery',
+        ),
+        false,
+      );
+    } else {
+      Get.find<OrderController>().trackOrder(
+        orderId.toString(),
+        null,
+        false,
+        contactNumber: widget.contactPersonNumber,
+      );
+    }
   }
 
   @override
@@ -82,52 +98,60 @@ class _OrderSuccessfulScreenState extends State<OrderSuccessfulScreen> {
             num? maximumCodOrderAmount;
             if (orderController.trackModel != null) {
               total =
-                  (orderController.trackModel!.orderAmount! / 100) *
-                  Get.find<SplashController>()
-                      .configModel!
-                      .loyaltyPointItemPurchasePoint!;
+                  ((orderController.trackModel?.orderAmount ?? 0) / 100) *
+                  (Get.find<SplashController>()
+                          .configModel
+                          ?.loyaltyPointItemPurchasePoint ??
+                      0);
               success =
-                  orderController.trackModel!.paymentStatus == 'paid' ||
-                  orderController.trackModel!.paymentMethod ==
+                  orderController.trackModel?.paymentStatus == 'paid' ||
+                  orderController.trackModel?.paymentMethod ==
                       'cash_on_delivery' ||
-                  orderController.trackModel!.paymentMethod ==
+                  orderController.trackModel?.paymentMethod ==
                       'partial_payment';
-              parcel = orderController.trackModel!.paymentMethod == 'parcel';
-              for (ZoneData zData
-                  in AddressHelper.getUserAddressFromSharedPref()!.zoneData!) {
-                for (Modules m in zData.modules!) {
-                  if (m.id == Get.find<SplashController>().module!.id) {
-                    maximumCodOrderAmount = m.pivot!.maximumCodOrderAmount;
-                    break;
+              parcel = orderController.trackModel?.paymentMethod == 'parcel';
+
+              var userAddress = AddressHelper.getUserAddressFromSharedPref();
+              if (userAddress?.zoneData != null) {
+                int? currentModuleId = Get.find<SplashController>().module?.id;
+                for (ZoneData zData in userAddress!.zoneData!) {
+                  if (zData.modules != null && currentModuleId != null) {
+                    for (Modules m in zData.modules!) {
+                      if (m.id == currentModuleId) {
+                        maximumCodOrderAmount = m.pivot?.maximumCodOrderAmount;
+                        break;
+                      }
+                    }
                   }
-                }
-                if (zData.id ==
-                    AddressHelper.getUserAddressFromSharedPref()!.zoneId) {
-                  _isCashOnDeliveryActive = zData.cashOnDelivery;
+                  if (zData.id == userAddress.zoneId) {
+                    _isCashOnDeliveryActive = zData.cashOnDelivery;
+                  }
                 }
               }
 
               if (!success &&
-                  !Get.isDialogOpen! &&
-                  orderController.trackModel!.orderStatus != 'canceled' &&
+                  !(Get.isDialogOpen ?? false) &&
+                  orderController.trackModel?.orderStatus != 'canceled' &&
                   Get.currentRoute.startsWith(RouteHelper.orderSuccess)) {
                 Future.delayed(const Duration(seconds: 1), () {
-                  Get.dialog(
-                    PaymentFailedDialog(
-                      orderID: orderId,
-                      isCashOnDelivery: _isCashOnDeliveryActive,
-                      orderAmount: total,
-                      maxCodOrderAmount: maximumCodOrderAmount,
-                      orderType: parcel ? 'parcel' : 'delivery',
-                      guestId: widget.guestId,
-                    ),
-                    barrierDismissible: false,
-                  );
+                  if (mounted && !(Get.isDialogOpen ?? false)) {
+                    Get.dialog(
+                      PaymentFailedDialog(
+                        orderID: orderId,
+                        isCashOnDelivery: _isCashOnDeliveryActive,
+                        orderAmount: total,
+                        maxCodOrderAmount: maximumCodOrderAmount,
+                        orderType: parcel ? 'parcel' : 'delivery',
+                        guestId: widget.guestId,
+                      ),
+                      barrierDismissible: false,
+                    );
+                  }
                 });
               }
             }
 
-            return orderController.trackModel != null
+            return (orderController.trackModel != null || !orderController.isLoading)
                 ? Center(
                     child: SingleChildScrollView(
                       child: FooterView(
@@ -136,11 +160,13 @@ class _OrderSuccessfulScreenState extends State<OrderSuccessfulScreen> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Image.asset(
-                                success ? Images.checked : Images.warning,
-                                width: 100,
-                                height: 100,
-                              ),
+                              success
+                                  ? const OrderSuccessAnimationWidget(size: 105)
+                                  : Image.asset(
+                                      Images.warning,
+                                      width: 100,
+                                      height: 100,
+                                    ),
                               const SizedBox(
                                 height: Dimensions.paddingSizeLarge,
                               ),

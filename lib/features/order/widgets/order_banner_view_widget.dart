@@ -3,10 +3,8 @@ import 'package:get/get.dart';
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/features/order/controllers/order_controller.dart';
 import 'package:friday_sa/features/order/domain/models/order_model.dart';
+import 'package:friday_sa/features/order/widgets/custom_order_animation_widget.dart';
 import 'package:friday_sa/helper/date_converter.dart';
-import 'package:friday_sa/util/dimensions.dart';
-import 'package:friday_sa/util/images.dart';
-import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
 
 class OrderBannerViewWidget extends StatelessWidget {
@@ -28,75 +26,15 @@ class OrderBannerViewWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        // ── 1. Food Module (with newVariation & schedule check) ──────────
         DateConverter.isBeforeTime(order.scheduleAt) &&
                 Get.find<SplashController>()
                     .getModuleConfig(order.moduleType)
                     .newVariation!
             ? ongoing
-                  ? Column(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.asset(
-                            order.orderStatus == 'pending'
-                                ? Images.pendingFoodOrderDetails
-                                : (order.orderStatus == 'confirmed' ||
-                                      order.orderStatus == 'processing' ||
-                                      order.orderStatus == 'handover')
-                                ? Images.preparingFoodOrderDetails
-                                : Images.ongoingAnimation,
-                            fit: BoxFit.contain,
-                            height: 200,
-                          ),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
-                        Text(
-                          'your_food_will_delivered_within'.tr,
-                          style: robotoRegular.copyWith(
-                            fontSize: Dimensions.fontSizeDefault,
-                            color: Theme.of(context).disabledColor,
-                          ),
-                        ),
-                        const SizedBox(
-                          height: Dimensions.paddingSizeExtraSmall,
-                        ),
-                        Center(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                DateConverter.differenceInMinute(
-                                          order.store!.deliveryTime,
-                                          order.createdAt,
-                                          order.processingTime,
-                                          order.scheduleAt,
-                                        ) <
-                                        5
-                                    ? '1 - 5'
-                                    : '${DateConverter.differenceInMinute(order.store!.deliveryTime, order.createdAt, order.processingTime, order.scheduleAt) - 5} '
-                                          '- ${DateConverter.differenceInMinute(order.store!.deliveryTime, order.createdAt, order.processingTime, order.scheduleAt)}',
-                                style: robotoBold.copyWith(
-                                  fontSize: Dimensions.fontSizeExtraLarge,
-                                ),
-                                textDirection: TextDirection.ltr,
-                              ),
-                              const SizedBox(
-                                width: Dimensions.paddingSizeExtraSmall,
-                              ),
-                              Text(
-                                'min'.tr,
-                                style: robotoMedium.copyWith(
-                                  fontSize: Dimensions.fontSizeLarge,
-                                  color: Theme.of(context).primaryColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(
-                          height: Dimensions.paddingSizeExtraLarge,
-                        ),
-                      ],
+                  ? CustomOrderAnimationWidget(
+                      orderStatus: order.orderStatus ?? '',
+                      moduleType: 'food',
                     )
                   : CustomImage(
                       image: '${order.store?.coverPhotoFullUrl}',
@@ -104,81 +42,80 @@ class OrderBannerViewWidget extends StatelessWidget {
                       width: double.infinity,
                     )
             : const SizedBox(),
+
+        // ── 2. Parcel Order Flow ─────────────────────────────────────────
         parcel
-            ? (ongoing && order.orderStatus == 'pending')
-                  ? Image.asset(
-                      Images.pendingOrderDetails,
-                      height: 160,
-                      width: double.infinity,
+            ? ongoing
+                  ? CustomOrderAnimationWidget(
+                      orderStatus: order.orderStatus ?? '',
+                      moduleType: 'parcel',
                     )
                   : Center(
                       child: CustomImage(
                         image: '${order.parcelCategory?.imageFullUrl}',
-                        height: 160,
+                        height: 140,
                       ),
                     )
             : const SizedBox(),
+
+        // ── 3. Prescription Order Flow ───────────────────────────────────
         prescriptionOrder
             ? ongoing
-                  ? Image.asset(
-                      order.orderStatus == 'pending'
-                          ? Images.pendingOrderDetails
-                          : (order.orderStatus == 'confirmed' ||
-                                order.orderStatus == 'processing' ||
-                                order.orderStatus == 'handover')
-                          ? Images.preparingGroceryOrderDetails
-                          : Images.ongoingAnimation,
-                      height: 160,
-                      width: double.infinity,
+                  ? CustomOrderAnimationWidget(
+                      orderStatus: order.orderStatus ?? '',
+                      moduleType: 'prescription',
                     )
                   : CustomImage(
                       image: '${order.store?.coverPhotoFullUrl}',
-                      height: 160,
+                      height: 150,
                       width: double.infinity,
                     )
             : const SizedBox(),
+
+        // ── 4. Grocery Module Flow ───────────────────────────────────────
         orderController.orderDetails!.isNotEmpty &&
                 orderController.orderDetails![0].itemDetails!.moduleType ==
                     'grocery'
-            ? (ongoing && order.orderStatus == 'pending')
-                  ? Image.asset(
-                      Images.pendingOrderDetails,
-                      height: 160,
-                      width: double.infinity,
+            ? ongoing
+                  ? CustomOrderAnimationWidget(
+                      orderStatus: order.orderStatus ?? '',
+                      moduleType: 'grocery',
                     )
                   : CustomImage(
                       image: '${order.store?.coverPhotoFullUrl}',
-                      height: 160,
+                      height: 150,
                       width: double.infinity,
                     )
             : const SizedBox(),
+
+        // ── 5. Pharmacy Module Flow ──────────────────────────────────────
         orderController.orderDetails!.isNotEmpty &&
                 orderController.orderDetails![0].itemDetails!.moduleType ==
                     'pharmacy'
-            ? (ongoing && order.orderStatus == 'pending')
-                  ? Image.asset(
-                      Images.pendingOrderDetails,
-                      height: 160,
-                      width: double.infinity,
+            ? ongoing
+                  ? CustomOrderAnimationWidget(
+                      orderStatus: order.orderStatus ?? '',
+                      moduleType: 'pharmacy',
                     )
                   : CustomImage(
                       image: '${order.store?.coverPhotoFullUrl}',
-                      height: 160,
+                      height: 150,
                       width: double.infinity,
                     )
             : const SizedBox(),
+
+        // ── 6. Ecommerce Module Flow ─────────────────────────────────────
         orderController.orderDetails!.isNotEmpty &&
                 orderController.orderDetails![0].itemDetails!.moduleType ==
                     'ecommerce'
-            ? (ongoing && order.orderStatus == 'pending')
-                  ? Image.asset(
-                      Images.pendingOrderDetails,
-                      height: 160,
-                      width: double.infinity,
+            ? ongoing
+                  ? CustomOrderAnimationWidget(
+                      orderStatus: order.orderStatus ?? '',
+                      moduleType: 'ecommerce',
                     )
                   : CustomImage(
                       image: '${order.store?.coverPhotoFullUrl}',
-                      height: 160,
+                      height: 150,
                       width: double.infinity,
                     )
             : const SizedBox(),

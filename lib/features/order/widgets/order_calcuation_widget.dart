@@ -60,10 +60,22 @@ class OrderCalculationWidget extends StatelessWidget {
   final Function timerCancel;
   final Function startApiCall;
 
-  // Helper to display price with +/- sign
+  // Helper to display price row
   Widget _buildPriceRow(String label, num amount, {bool isCharge = true, bool isAnimated = true}) {
-    final sign = isCharge ? '+' : '-';
-    final priceText = isAnimated
+    if (amount <= 0 && label != 'delivery_fee'.tr) {
+      return const SizedBox();
+    }
+    final bool isFreeDelivery = label == 'delivery_fee'.tr && amount == 0;
+    final priceText = isFreeDelivery
+        ? Text(
+            'free'.tr,
+            style: robotoMedium.copyWith(
+              fontSize: Dimensions.fontSizeSmall,
+              color: Colors.green,
+              fontWeight: FontWeight.w600,
+            ),
+          )
+        : isAnimated
         ? PriceConverter.convertAnimationPrice(
             amount,
             textStyle: robotoRegular.copyWith(
@@ -86,19 +98,7 @@ class OrderCalculationWidget extends StatelessWidget {
             fontSize: Dimensions.fontSizeSmall,
           ),
         ),
-        Row(
-          children: [
-            Text(
-              sign,
-              style: robotoRegular.copyWith(
-                fontSize: Dimensions.fontSizeSmall,
-                color: Colors.black,
-              ),
-            ),
-            const SizedBox(width: 4),
-            priceText,
-          ],
-        ),
+        priceText,
       ],
     );
   }
@@ -241,20 +241,27 @@ class OrderCalculationWidget extends StatelessWidget {
                       ? Column(
                           children: [
                             _buildPriceRow('delivery_fee'.tr, order.deliveryCharge!, isCharge: true),
-                            const SizedBox(height: 10),
-                            _buildPriceRow('delivery_man_tips'.tr, order.dmTips!, isCharge: true),
-                            (order.additionalCharge != null &&
-                                    order.additionalCharge! > 0)
-                                ? const SizedBox(height: 10)
+                            (order.dmTips != null && order.dmTips! > 0)
+                                ? Column(
+                                    children: [
+                                      const SizedBox(height: 10),
+                                      _buildPriceRow('delivery_man_tips'.tr, order.dmTips!, isCharge: true),
+                                    ],
+                                  )
                                 : const SizedBox(),
                             (order.additionalCharge != null &&
                                     order.additionalCharge! > 0)
-                                ? _buildPriceRow(
-                                    Get.find<SplashController>()
-                                        .configModel!
-                                        .additionalChargeName!,
-                                    order.additionalCharge!,
-                                    isCharge: true,
+                                ? Column(
+                                    children: [
+                                      const SizedBox(height: 10),
+                                      _buildPriceRow(
+                                        Get.find<SplashController>()
+                                            .configModel!
+                                            .additionalChargeName!,
+                                        order.additionalCharge!,
+                                        isCharge: true,
+                                      ),
+                                    ],
                                   )
                                 : const SizedBox(),
                           ],
@@ -280,53 +287,51 @@ class OrderCalculationWidget extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 10),
-                            Get.find<SplashController>()
-                                    .getModuleConfig(order.moduleType)
-                                    .addOn!
-                                ? _buildPriceRow('addons'.tr, addOns, isCharge: true)
-                                : const SizedBox(),
-                            Get.find<SplashController>()
-                                    .getModuleConfig(order.moduleType)
-                                    .addOn!
-                                ? Divider(
-                                    thickness: 1,
-                                    color: Theme.of(
-                                      context,
-                                    ).hintColor.withValues(alpha: 0.5),
-                                  )
-                                : const SizedBox(),
-                            Get.find<SplashController>()
-                                    .getModuleConfig(order.moduleType)
-                                    .addOn!
-                                ? Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                            (Get.find<SplashController>()
+                                        .getModuleConfig(order.moduleType)
+                                        .addOn! &&
+                                    addOns > 0)
+                                ? Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        '${'subtotal'.tr} ${taxIncluded ? 'tax_included'.tr : ''}',
-                                        style: robotoRegular.copyWith(
-                                          fontSize: Dimensions.fontSizeSmall,
-                                        ),
+                                      _buildPriceRow('addons'.tr, addOns, isCharge: true),
+                                      const SizedBox(height: 10),
+                                      Divider(
+                                        thickness: 1,
+                                        color: Theme.of(
+                                          context,
+                                        ).hintColor.withValues(alpha: 0.5),
                                       ),
-                                      Text(
-                                        PriceConverter.convertPrice(subTotal),
-                                        style: robotoRegular.copyWith(
-                                          fontSize: Dimensions.fontSizeSmall,
-                                        ),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            '${'subtotal'.tr} ${taxIncluded ? 'tax_included'.tr : ''}',
+                                            style: robotoRegular.copyWith(
+                                              fontSize: Dimensions.fontSizeSmall,
+                                            ),
+                                          ),
+                                          Text(
+                                            PriceConverter.convertPrice(subTotal),
+                                            style: robotoRegular.copyWith(
+                                              fontSize: Dimensions.fontSizeSmall,
+                                            ),
+                                          ),
+                                        ],
                                       ),
+                                      const SizedBox(height: 10),
                                     ],
                                   )
                                 : const SizedBox(),
-                            SizedBox(
-                              height:
-                                  Get.find<SplashController>()
-                                      .getModuleConfig(order.moduleType)
-                                      .addOn!
-                                  ? 10
-                                  : 0,
-                            ),
-                            _buildPriceRow('discount'.tr, discount, isCharge: false),
-                            const SizedBox(height: 10),
+                            (discount > 0)
+                                ? Column(
+                                    children: [
+                                      _buildPriceRow('discount'.tr, discount, isCharge: false),
+                                      const SizedBox(height: 10),
+                                    ],
+                                  )
+                                : const SizedBox(),
                             couponDiscount > 0
                                 ? Column(
                                     children: [
@@ -358,36 +363,30 @@ class OrderCalculationWidget extends StatelessWidget {
                                     ],
                                   )
                                 : const SizedBox(),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  '${'vat_tax'.tr} ${taxIncluded ? 'tax_included'.tr : ''} (${order.taxPercentage ?? 0}%)',
-                                  style: robotoRegular.copyWith(
-                                    fontSize: Dimensions.fontSizeSmall,
-                                  ),
-                                ),
-                                Row(
-                                  children: [
-                                    Text(
-                                      '(+)',
-                                      style: robotoRegular.copyWith(
-                                        fontSize: Dimensions.fontSizeSmall,
-                                        color: Colors.black,
+                            tax > 0
+                                ? Column(
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            '${'vat_tax'.tr} ${taxIncluded ? 'tax_included'.tr : ''} (${order.taxPercentage ?? 0}%)',
+                                            style: robotoRegular.copyWith(
+                                              fontSize: Dimensions.fontSizeSmall,
+                                            ),
+                                          ),
+                                          PriceConverter.convertAnimationPrice(
+                                            tax,
+                                            textStyle: robotoRegular.copyWith(
+                                              fontSize: Dimensions.fontSizeSmall,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    PriceConverter.convertAnimationPrice(
-                                      tax,
-                                      textStyle: robotoRegular.copyWith(
-                                        fontSize: Dimensions.fontSizeSmall,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
+                                      const SizedBox(height: 10),
+                                    ],
+                                  )
+                                : const SizedBox(),
                             (dmTips > 0)
                                 ? Column(
                                     children: [
@@ -476,70 +475,54 @@ class OrderCalculationWidget extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 10),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'paid_by_wallet'.tr,
-                                  style: robotoMedium.copyWith(
-                                    fontSize: Dimensions.fontSizeSmall,
+                            if (order.payments != null &&
+                                order.payments!.isNotEmpty &&
+                                (order.payments![0].amount ?? 0) > 0) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'paid_by_wallet'.tr,
+                                    style: robotoMedium.copyWith(
+                                      fontSize: Dimensions.fontSizeSmall,
+                                    ),
                                   ),
-                                ),
-                                Row(
-                                  children: [
-                                    Text(
-                                      '(-)',
-                                      style: robotoMedium.copyWith(
-                                        fontSize: Dimensions.fontSizeSmall,
-                                        color: Colors.black,
-                                      ),
+                                  Text(
+                                    PriceConverter.convertPrice(
+                                      order.payments![0].amount ?? 0,
                                     ),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      PriceConverter.convertPrice(
-                                        order.payments?[0].amount ?? 0,
-                                      ),
-                                      style: robotoMedium.copyWith(
-                                        fontSize: Dimensions.fontSizeSmall,
-                                      ),
+                                    style: robotoMedium.copyWith(
+                                      fontSize: Dimensions.fontSizeSmall,
                                     ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  '${order.payments?[1].paymentStatus == 'paid' ? 'paid_by'.tr : 'due_amount'.tr} (${order.payments?[1].paymentMethod?.tr})',
-                                  style: robotoMedium.copyWith(
-                                    fontSize: Dimensions.fontSizeSmall,
                                   ),
-                                ),
-                                Row(
-                                  children: [
-                                    Text(
-                                      '(+)',
-                                      style: robotoMedium.copyWith(
-                                        fontSize: Dimensions.fontSizeSmall,
-                                        color: Colors.black,
-                                      ),
+                                ],
+                              ),
+                            ],
+                            if (order.payments != null &&
+                                order.payments!.length > 1 &&
+                                (order.payments![1].amount ?? 0) > 0) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    '${order.payments![1].paymentStatus == 'paid' ? 'paid_by'.tr : 'due_amount'.tr} (${order.payments![1].paymentMethod?.tr})',
+                                    style: robotoMedium.copyWith(
+                                      fontSize: Dimensions.fontSizeSmall,
                                     ),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      PriceConverter.convertPrice(
-                                        order.payments?[1].amount ?? 0,
-                                      ),
-                                      style: robotoMedium.copyWith(
-                                        fontSize: Dimensions.fontSizeSmall,
-                                      ),
+                                  ),
+                                  Text(
+                                    PriceConverter.convertPrice(
+                                      order.payments![1].amount ?? 0,
                                     ),
-                                  ],
-                                ),
-                              ],
-                            ),
+                                    style: robotoMedium.copyWith(
+                                      fontSize: Dimensions.fontSizeSmall,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -641,9 +624,11 @@ class OrderCalculationWidget extends StatelessWidget {
                                       .configModel!
                                       .businessName,
                                   style: robotoMedium.copyWith(
-                                    color: Colors.blue,
+                                    color: Theme.of(context).primaryColor,
                                     fontSize: Dimensions.fontSizeDefault,
                                     decoration: TextDecoration.underline,
+                                    decorationColor:
+                                        Theme.of(context).primaryColor,
                                   ),
                                 ),
                               ],

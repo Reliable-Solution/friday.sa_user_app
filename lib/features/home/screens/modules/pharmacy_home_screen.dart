@@ -23,7 +23,7 @@ class PharmacyHomeScreen extends StatelessWidget {
             ),
           ),
         ),
-        const RepaintBoundary(child: BestStoreNearbyView()),
+        // const RepaintBoundary(child: BestStoreNearbyView()),
         const RepaintBoundary(child: MiddleSectionBannerView()),
       ],
     );

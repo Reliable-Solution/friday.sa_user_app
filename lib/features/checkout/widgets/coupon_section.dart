@@ -89,11 +89,11 @@ class CouponSection extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(
-                                  width: Dimensions.paddingSizeExtraSmall,
+                                  width: 4,
                                 ),
                                 Icon(
-                                  Icons.add,
-                                  size: 20,
+                                  Icons.arrow_forward_ios_rounded,
+                                  size: 13,
                                   color: Theme.of(context).primaryColor,
                                 ),
                               ],

@@ -107,16 +107,42 @@ class Store {
     minimumOrder = json['minimum_order'] == null
         ? 0
         : json['minimum_order']?.toDouble();
-    currency = json['currency'];
-    freeDelivery = json['free_delivery'];
+    if (json['free_delivery'] != null) {
+      freeDelivery = json['free_delivery'] == true ||
+          json['free_delivery'] == 1 ||
+          json['free_delivery'] == '1';
+    } else {
+      freeDelivery = null;
+    }
     coverPhotoFullUrl = json['cover_photo_full_url'] ?? '';
-    delivery = json['delivery'];
-    takeAway = json['take_away'];
-    scheduleOrder = json['schedule_order'];
+    if (json['delivery'] != null) {
+      delivery = json['delivery'] == true ||
+          json['delivery'] == 1 ||
+          json['delivery'] == '1';
+    } else {
+      delivery = null;
+    }
+    if (json['take_away'] != null) {
+      takeAway = json['take_away'] == true ||
+          json['take_away'] == 1 ||
+          json['take_away'] == '1';
+    } else {
+      takeAway = null;
+    }
+    if (json['schedule_order'] != null) {
+      scheduleOrder = json['schedule_order'] == true ||
+          json['schedule_order'] == 1 ||
+          json['schedule_order'] == '1';
+    } else {
+      scheduleOrder = null;
+    }
     avgRating = json['avg_rating']?.toDouble();
     tax = json['tax']?.toDouble();
     ratingCount = json['rating_count'];
-    selfDeliverySystem = json['self_delivery_system'];
+    if (json['self_delivery_system'] != null) {
+      selfDeliverySystem =
+          int.tryParse(json['self_delivery_system'].toString());
+    }
     posSystem = json['pos_system'];
     minimumShippingCharge = json['minimum_shipping_charge']?.toDouble();
     maximumShippingCharge = /*(json['maximum_shipping_charge'] != null && json['maximum_shipping_charge'] == 0) ? null : */
@@ -124,7 +150,17 @@ class Store {
     perKmShippingCharge = json['per_km_shipping_charge'] != null
         ? json['per_km_shipping_charge'].toDouble()
         : 0;
-    deliveryCharges = json['deliverycharges'] ?? json['delivery_charges'];
+    if (json['deliverycharges'] != null) {
+      deliveryCharges = json['deliverycharges'] == true ||
+          json['deliverycharges'] == 1 ||
+          json['deliverycharges'] == '1';
+    } else if (json['delivery_charges'] != null) {
+      deliveryCharges = json['delivery_charges'] == true ||
+          json['delivery_charges'] == 1 ||
+          json['delivery_charges'] == '1';
+    } else {
+      deliveryCharges = null;
+    }
     maximumCodOrderAmount = json['maximum_cod_order_amount']?.toDouble();
     open = json['open'];
     active = json['active'];

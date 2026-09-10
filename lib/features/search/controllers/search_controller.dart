@@ -28,8 +28,10 @@ class SearchController extends GetxController implements GetxService {
   String? get searchText => _searchText;
 
   String? _storeResultText = '';
+  String? get storeResultText => _storeResultText;
 
   String? _itemResultText = '';
+  String? get itemResultText => _itemResultText;
 
   num _lowerValue = 0;
   num get lowerValue => _lowerValue;
@@ -134,9 +136,11 @@ class SearchController extends GetxController implements GetxService {
     update();
   }
 
-  void setStore(bool isStore) {
+  void setStore(bool isStore, {bool canUpdate = true}) {
     _isStore = isStore;
-    update();
+    if (canUpdate) {
+      update();
+    }
   }
 
   void setSearchMode(bool isSearchMode, {bool canUpdate = true}) {
@@ -222,23 +226,17 @@ class SearchController extends GetxController implements GetxService {
   }
 
   Future<void> searchData(String? query, bool fromHome) async {
-    if ((_isStore && query!.isNotEmpty && query != _storeResultText) ||
-        (!_isStore &&
-            query!.isNotEmpty &&
-            (query != _itemResultText || fromHome))) {
+    if (query != null && query.isNotEmpty) {
       _searchHomeText = query;
       _searchText = query;
       _rating = -1;
       _storeRating = -1;
       _upperValue = 0;
       _lowerValue = 0;
-      if (_isStore) {
-        _searchStoreList = null;
-        _allStoreList = null;
-      } else {
-        _searchItemList = null;
-        _allItemList = null;
-      }
+      _searchStoreList = null;
+      _allStoreList = null;
+      _searchItemList = null;
+      _allItemList = null;
       if (!_historyList.contains(query)) {
         _historyList.insert(0, query);
       }
@@ -248,39 +246,46 @@ class SearchController extends GetxController implements GetxService {
         update();
       }
 
-      Response response = await searchServiceInterface.getSearchData(
-        query,
-        _isStore,
-      );
-      if (response.statusCode == 200) {
-        if (query.isEmpty) {
-          if (_isStore) {
-            _searchStoreList = [];
-          } else {
-            _searchItemList = [];
-          }
-        } else {
-          if (_isStore) {
-            _storeResultText = query;
-            _searchStoreList = [];
-            _allStoreList = [];
-            final storeModel = StoreModel.fromJson(response.body);
-            if (storeModel.stores != null) {
-              _searchStoreList!.addAll(storeModel.stores!);
-              _allStoreList!.addAll(storeModel.stores!);
-            }
-          } else {
-            _itemResultText = query;
-            _searchItemList = [];
-            _allItemList = [];
-            final itemModel = ItemModel.fromJson(response.body);
-            if (itemModel.items != null) {
-              _searchItemList!.addAll(itemModel.items!);
-              _allItemList!.addAll(itemModel.items!);
-            }
+      final results = await Future.wait([
+        searchServiceInterface.getSearchData(query, false),
+        searchServiceInterface.getSearchData(query, true),
+      ]);
+
+      Response itemResponse = results[0];
+      Response storeResponse = results[1];
+
+      if (itemResponse.statusCode == 200) {
+        _itemResultText = query;
+        _searchItemList = [];
+        _allItemList = [];
+        if (itemResponse.body != null) {
+          final itemModel = ItemModel.fromJson(itemResponse.body);
+          if (itemModel.items != null) {
+            _searchItemList!.addAll(itemModel.items!);
+            _allItemList!.addAll(itemModel.items!);
           }
         }
+      } else {
+        _searchItemList = [];
+        _allItemList = [];
       }
+
+      if (storeResponse.statusCode == 200) {
+        _storeResultText = query;
+        _searchStoreList = [];
+        _allStoreList = [];
+        if (storeResponse.body != null) {
+          final storeModel = StoreModel.fromJson(storeResponse.body);
+          if (storeModel.stores != null) {
+            _searchStoreList!.addAll(storeModel.stores!);
+            _allStoreList!.addAll(storeModel.stores!);
+          }
+        }
+      } else {
+        _searchStoreList = [];
+        _allStoreList = [];
+      }
+
       update();
     }
   }

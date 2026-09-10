@@ -19,7 +19,7 @@ class PopularStoreView extends StatelessWidget {
     this.isTopOfferStore = false,
   });
   final bool isPopular;
-  final bool isFeatured;
+  final bool isFeatured;  
   final bool isTopOfferStore;
 
   @override
@@ -27,7 +27,7 @@ class PopularStoreView extends StatelessWidget {
     return GetBuilder<StoreController>(
       builder: (storeController) {
         /*
-        // --- PURANA HORIZONTAL LIST WALA CODE (COMMENTED) ---
+        // --- (COMMENTED) ---
         List<Store>? storeList = isFeatured
             ? storeController.featuredStoreList
             : isPopular
@@ -126,13 +126,23 @@ class PopularStoreView extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
                               itemBuilder: (context, index) {
                                 return StoreCardWithDistance(
-                                  store: storeList[index]!,
+                                  store: storeList[index],
                                   fromAllStore: false,
                                   isFeatured: true,
                                 );
                               },
                             )
-                          : const SizedBox()
+                          : ListView.builder(
+                              itemCount: 4,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
+                              itemBuilder: (context, index) {
+                                return const StoreCardWithDistanceShimmer(
+                                  fromAllStore: false,
+                                );
+                              },
+                            )
                       : ItemsView(
                           isStore: true,
                           items: null,

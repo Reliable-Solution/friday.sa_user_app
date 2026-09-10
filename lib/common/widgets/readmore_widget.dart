@@ -2,6 +2,7 @@ import 'dart:ui' as ui show TextHeightBehavior;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 enum TrimMode {
   // ignore: constant_identifier_names
@@ -271,8 +272,19 @@ class ReadMoreTextState extends State<ReadMoreText> {
         effectiveTextStyle.copyWith(color: colorClickableText);
     final defaultDelimiterStyle = widget.delimiterStyle ?? effectiveTextStyle;
 
+    String linkText;
+    if (isCollapsed) {
+      linkText = widget.trimCollapsedText == 'read more'
+          ? 'read_more'.tr
+          : widget.trimCollapsedText.tr;
+    } else {
+      linkText = widget.trimExpandedText == 'show less'
+          ? 'show_less'.tr
+          : widget.trimExpandedText.tr;
+    }
+
     final link = TextSpan(
-      text: isCollapsed ? widget.trimCollapsedText : widget.trimExpandedText,
+      text: linkText,
       style: isCollapsed ? defaultMoreStyle : defaultLessStyle,
       recognizer: _recognizer,
     );

@@ -7,9 +7,10 @@ class FoodHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Column(
+      
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RepaintBoundary(child: BestStoreNearbyView()),
+        // RepaintBoundary(child: BestStoreNearbyView()),
       ],
     );
   }

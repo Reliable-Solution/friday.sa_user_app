@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -124,9 +125,11 @@ class CheckoutController extends GetxController implements GetxService {
   bool _isAddressLoading = false;
   bool get isAddressLoading => _isAddressLoading;
 
-  void setAddressLoading(bool loading) {
+  void setAddressLoading(bool loading, {bool notify = true}) {
     _isAddressLoading = loading;
-    update();
+    if (notify) {
+      update();
+    }
   }
 
   String? _orderType = 'delivery';
@@ -161,32 +164,64 @@ class CheckoutController extends GetxController implements GetxService {
     _selectedInstruction = -1;
   }
 
-  Future<void> initCheckoutDataWithStore(Store existingStore) async {
+  Future<void> initCheckoutDataWithStore(
+    Store existingStore, {
+    bool fromCart = false,
+    bool notify = true,
+  }) async {
     Get.find<CouponController>().removeCouponData(false);
-    clearPrevData();
+    if (!fromCart) {
+      clearPrevData();
+    }
     _store = existingStore;
     initializeTimeSlot(_store!);
-    setOrderType(_store?.delivery ?? true ? 'delivery' : 'take_away', notify: false);
-    update();
+    setOrderType(
+      _store?.delivery ?? true ? 'delivery' : 'take_away',
+      notify: false,
+    );
+    if (notify) {
+      update();
+    }
 
-    AddressModel? address = AddressHelper.getUserAddressFromSharedPref();
-    if (address != null && address.latitude != null) {
-      double? originLat = double.tryParse(address.latitude ?? '');
-      double? originLng = double.tryParse(address.longitude ?? '');
-      double? destLat = double.tryParse(_store?.latitude ?? '');
-      double? destLng = double.tryParse(_store?.longitude ?? '');
-      if (originLat != null && originLng != null && destLat != null && destLng != null) {
-        getDistanceInKM(
-          LatLng(originLat, originLng),
-          LatLng(destLat, destLng),
-        );
+    if (!fromCart || _distance == -1) {
+      AddressModel? address = AddressHelper.getUserAddressFromSharedPref();
+      if (address != null && address.latitude != null) {
+        if (address.zoneData == null || address.zoneData!.isEmpty) {
+          setAddressLoading(true);
+          var zoneResp = await Get.find<LocationController>().getZone(
+            address.latitude,
+            address.longitude,
+            false,
+          );
+          if (zoneResp.isSuccess) {
+            address.zoneData = zoneResp.zoneData;
+            await AddressHelper.saveUserAddressInSharedPref(address);
+          }
+        }
+        double? originLat = double.tryParse(address.latitude ?? '');
+        double? originLng = double.tryParse(address.longitude ?? '');
+        double? destLat = double.tryParse(_store?.latitude ?? '');
+        double? destLng = double.tryParse(_store?.longitude ?? '');
+        if (originLat != null &&
+            originLng != null &&
+            destLat != null &&
+            destLng != null) {
+          await getDistanceInKM(
+            LatLng(originLat, originLng),
+            LatLng(destLat, destLng),
+          );
+        }
       }
+      setAddressLoading(false);
+      update();
     }
   }
 
-  Future<void> initCheckoutData(int? storeId) async {
+  Future<void> initCheckoutData(int? storeId, {bool fromCart = false}) async {
     Get.find<CouponController>().removeCouponData(false);
-    clearPrevData();
+    if (!fromCart) {
+      clearPrevData();
+    }
     _store = await Get.find<StoreController>().getStoreDetails(
       Store(id: storeId),
       false,
@@ -194,33 +229,38 @@ class CheckoutController extends GetxController implements GetxService {
     );
     initializeTimeSlot(_store!);
 
-    AddressModel? address = AddressHelper.getUserAddressFromSharedPref();
-    if (address != null && address.latitude != null) {
-      if (address.zoneData == null || address.zoneData!.isEmpty) {
-        setAddressLoading(true);
-        var zoneResp = await Get.find<LocationController>().getZone(
-          address.latitude,
-          address.longitude,
-          false,
-        );
-        if (zoneResp.isSuccess) {
-          address.zoneData = zoneResp.zoneData;
-          await AddressHelper.saveUserAddressInSharedPref(address);
+    if (!fromCart || _distance == -1) {
+      AddressModel? address = AddressHelper.getUserAddressFromSharedPref();
+      if (address != null && address.latitude != null) {
+        if (address.zoneData == null || address.zoneData!.isEmpty) {
+          setAddressLoading(true);
+          var zoneResp = await Get.find<LocationController>().getZone(
+            address.latitude,
+            address.longitude,
+            false,
+          );
+          if (zoneResp.isSuccess) {
+            address.zoneData = zoneResp.zoneData;
+            await AddressHelper.saveUserAddressInSharedPref(address);
+          }
+        }
+        double? originLat = double.tryParse(address.latitude ?? '');
+        double? originLng = double.tryParse(address.longitude ?? '');
+        double? destLat = double.tryParse(_store?.latitude ?? '');
+        double? destLng = double.tryParse(_store?.longitude ?? '');
+        if (originLat != null &&
+            originLng != null &&
+            destLat != null &&
+            destLng != null) {
+          await getDistanceInKM(
+            LatLng(originLat, originLng),
+            LatLng(destLat, destLng),
+          );
         }
       }
-      double? originLat = double.tryParse(address.latitude ?? '');
-      double? originLng = double.tryParse(address.longitude ?? '');
-      double? destLat = double.tryParse(_store?.latitude ?? '');
-      double? destLng = double.tryParse(_store?.longitude ?? '');
-      if (originLat != null && originLng != null && destLat != null && destLng != null) {
-        await getDistanceInKM(
-          LatLng(originLat, originLng),
-          LatLng(destLat, destLng),
-        );
-      }
+      setAddressLoading(false);
+      update();
     }
-    setAddressLoading(false);
-    update();
   }
 
   void showTipsField() {
@@ -266,9 +306,12 @@ class CheckoutController extends GetxController implements GetxService {
     }
   }
 
-  void setAddressIndex(int? index) {
+  void setAddressIndex(int? index, {bool isUpdate = true}) {
     _addressIndex = index;
-    update();
+    _isSmartAddressChecked = true;
+    if (isUpdate) {
+      update();
+    }
   }
 
   Future<void> checkSmartAddressSelection(List<AddressModel> addresses) async {
@@ -276,27 +319,55 @@ class CheckoutController extends GetxController implements GetxService {
     _isSmartAddressChecked = true;
     try {
       LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
+      if (permission == LocationPermission.always ||
+          permission == LocationPermission.whileInUse) {
         Position position;
         try {
           position = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(accuracy: LocationAccuracy.medium),
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+            ),
           ).timeout(const Duration(seconds: 2));
         } catch (_) {
-          position = await Geolocator.getLastKnownPosition() ?? Position(
-            latitude: double.tryParse(addresses[0].latitude ?? '0') ?? 0.0,
-            longitude: double.tryParse(addresses[0].longitude ?? '0') ?? 0.0,
-            timestamp: DateTime.now(), accuracy: 0.0, altitude: 0.0, heading: 0.0, speed: 0.0, speedAccuracy: 0.0, headingAccuracy: 0.0, altitudeAccuracy: 0.0,
-          );
+          position =
+              await Geolocator.getLastKnownPosition() ??
+              Position(
+                latitude: double.tryParse(addresses[0].latitude ?? '0') ?? 0.0,
+                longitude:
+                    double.tryParse(addresses[0].longitude ?? '0') ?? 0.0,
+                timestamp: DateTime.now(),
+                accuracy: 0.0,
+                altitude: 0.0,
+                heading: 0.0,
+                speed: 0.0,
+                speedAccuracy: 0.0,
+                headingAccuracy: 0.0,
+                altitudeAccuracy: 0.0,
+              );
         }
         double closestDistance = double.infinity;
         int closestIndex = -1;
-        
+
         debugPrint('=== Smart Location Check Started ===');
-        debugPrint('User Live GPS: Lat: ${position.latitude}, Lng: ${position.longitude}');
-        
+        debugPrint(
+          'User Live GPS: Lat: ${position.latitude}, Lng: ${position.longitude}',
+        );
+        debugPrint('Current Store Zone ID: ${store?.zoneId}');
+
         // Loop starts from 1 because index 0 is the temporary current/active location
         for (int i = 1; i < addresses.length; i++) {
+          // If store is present, skip addresses from completely different zones
+          if (store != null && store!.zoneId != null) {
+            if (addresses[i].zoneIds != null &&
+                addresses[i].zoneIds!.isNotEmpty &&
+                !addresses[i].zoneIds!.contains(store!.zoneId)) {
+              debugPrint(
+                'Saved Address [$i] (${addresses[i].address}): Skipped because Zone ${addresses[i].zoneIds} does not match Store Zone ${store!.zoneId}',
+              );
+              continue;
+            }
+          }
+
           double? lat = double.tryParse(addresses[i].latitude ?? '');
           double? lng = double.tryParse(addresses[i].longitude ?? '');
           if (lat != null && lng != null) {
@@ -306,16 +377,20 @@ class CheckoutController extends GetxController implements GetxService {
               lat,
               lng,
             );
-            debugPrint('Saved Address [$i] (${addresses[i].addressType}): Distance is $distance meters');
+            debugPrint(
+              'Saved Address [$i] (${addresses[i].addressType}): Distance is $distance meters',
+            );
             if (distance < closestDistance) {
               closestDistance = distance;
               closestIndex = i;
             }
           }
         }
-        
+
         // Threshold check: 500 meters
-        int chosenIndex = (closestIndex != -1 && closestDistance <= 500) ? closestIndex : 0;
+        int chosenIndex = (closestIndex != -1 && closestDistance <= 500)
+            ? closestIndex
+            : 0;
         _addressIndex = chosenIndex;
         update();
 
@@ -325,9 +400,13 @@ class CheckoutController extends GetxController implements GetxService {
           double? originLng = double.tryParse(targetAddress.longitude ?? '');
           double? destLat = double.tryParse(store?.latitude ?? '');
           double? destLng = double.tryParse(store?.longitude ?? '');
-          if (originLat != null && originLng != null && destLat != null && destLng != null) {
+          if (originLat != null &&
+              originLng != null &&
+              destLat != null &&
+              destLng != null) {
             setAddressLoading(true);
-            if (targetAddress.zoneData == null || targetAddress.zoneData!.isEmpty) {
+            if (targetAddress.zoneData == null ||
+                targetAddress.zoneData!.isEmpty) {
               var zoneResp = await Get.find<LocationController>().getZone(
                 targetAddress.latitude,
                 targetAddress.longitude,
@@ -354,9 +433,13 @@ class CheckoutController extends GetxController implements GetxService {
           double? originLng = double.tryParse(targetAddress.longitude ?? '');
           double? destLat = double.tryParse(store?.latitude ?? '');
           double? destLng = double.tryParse(store?.longitude ?? '');
-          if (originLat != null && originLng != null && destLat != null && destLng != null) {
+          if (originLat != null &&
+              originLng != null &&
+              destLat != null &&
+              destLng != null) {
             setAddressLoading(true);
-            if (targetAddress.zoneData == null || targetAddress.zoneData!.isEmpty) {
+            if (targetAddress.zoneData == null ||
+                targetAddress.zoneData!.isEmpty) {
               var zoneResp = await Get.find<LocationController>().getZone(
                 targetAddress.latitude,
                 targetAddress.longitude,
@@ -429,6 +512,7 @@ class CheckoutController extends GetxController implements GetxService {
   }
 
   void clearPrevData() {
+    _isLoading = false;
     _addressIndex = 0;
     _isSmartAddressChecked = false;
     _acceptTerms = true;
@@ -436,7 +520,7 @@ class CheckoutController extends GetxController implements GetxService {
     _selectedDateSlot = 0;
     _selectedTimeSlot = 0;
     _distance = -1;
-    _isAddressLoading = true;
+    _isAddressLoading = false;
     _orderAttachment = null;
     _rawAttachment = null;
   }
@@ -521,16 +605,19 @@ class CheckoutController extends GetxController implements GetxService {
     // Keep distance as -1 (calculating) initially so we do not show intermediate value that blinks
     _distance = -1;
 
-    debugPrint('===>>> Origin: ${originLatLng.latitude}, ${originLatLng.longitude}');
-    debugPrint('===>>> Destination: ${destinationLatLng.latitude}, ${destinationLatLng.longitude}');
+    debugPrint(
+      '===>>> Origin: ${originLatLng.latitude}, ${originLatLng.longitude}',
+    );
+    debugPrint(
+      '===>>> Destination: ${destinationLatLng.latitude}, ${destinationLatLng.longitude}',
+    );
 
     Response response;
     try {
       // 1. Fetch exact Google Routing API with a 1.5 second timeout limit
-      response = await checkoutServiceInterface.getDistanceInMeter(
-        originLatLng,
-        destinationLatLng,
-      ).timeout(const Duration(milliseconds: 1500));
+      response = await checkoutServiceInterface
+          .getDistanceInMeter(originLatLng, destinationLatLng)
+          .timeout(const Duration(milliseconds: 1500));
     } catch (_) {
       // 2. Fallback to instant mathematical geolocator distance if network request times out or fails
       response = Response(statusCode: 408, statusText: "Timeout");
@@ -548,7 +635,9 @@ class CheckoutController extends GetxController implements GetxService {
         }
         debugPrint('===>>> Distance API Success: $_distance km');
       } else {
-        debugPrint('===>>> Distance API Failed or Status not OK: ${response.body['status']}');
+        debugPrint(
+          '===>>> Distance API Failed or Status not OK: ${response.body['status']}',
+        );
         if (!isDuration) {
           _distance =
               Geolocator.distanceBetween(
@@ -556,8 +645,8 @@ class CheckoutController extends GetxController implements GetxService {
                 originLatLng.longitude,
                 destinationLatLng.latitude,
                 destinationLatLng.longitude,
-                ) /
-                1000;
+              ) /
+              1000;
           debugPrint('===>>> Fallback Geolocator Distance: $_distance km');
         }
       }
@@ -570,8 +659,8 @@ class CheckoutController extends GetxController implements GetxService {
               originLatLng.longitude,
               destinationLatLng.latitude,
               destinationLatLng.longitude,
-              ) /
-              1000;
+            ) /
+            1000;
         debugPrint('===>>> Catch Fallback Geolocator Distance: $_distance km');
       }
     }
@@ -661,11 +750,21 @@ class CheckoutController extends GetxController implements GetxService {
     update();
     String orderID = '';
     String userID = '';
+
+    developer.log(
+      '📦 [PLACE_ORDER_REQUEST_BODY] => ${placeOrderBody.toJson()}',
+      name: 'PLACE_ORDER',
+    );
+
     Response response = await checkoutServiceInterface.placeOrder(
       placeOrderBody,
       multiParts,
     );
-    _isLoading = false;
+
+    developer.log(
+      '📦 [PLACE_ORDER_RESPONSE] => status: ${response.statusCode}, body: ${response.body}',
+      name: 'PLACE_ORDER',
+    );
     if (response.statusCode == 200) {
       String? message = response.body['message'];
       orderID = response.body['order_id'].toString();
@@ -687,6 +786,7 @@ class CheckoutController extends GetxController implements GetxService {
           userID,
         );
       } else {
+        _isLoading = false;
         Get.find<CartController>().getCartDataOnline();
       }
       _orderAttachment = null;
@@ -695,6 +795,7 @@ class CheckoutController extends GetxController implements GetxService {
         debugPrint('-------- Order placed successfully $orderID ----------');
       }
     } else {
+      _isLoading = false;
       if (!isOfflinePay) {
         callback(
           false,
@@ -811,15 +912,21 @@ class CheckoutController extends GetxController implements GetxService {
       if (isDmTipSave) {
         saveSharedPrefDmTipIndex(selectedTips.toString());
       }
-      stopLoader(canUpdate: false);
       HomeScreen.loadData(true);
       if (paymentMethodIndex == 2) {
-        bool isElm = digitalPaymentName?.toLowerCase().contains('elm') == true ||
-            digitalPaymentName?.toLowerCase().contains('dhamen') == true;
+        bool isElm =
+            digitalPaymentName?.toLowerCase().contains('elm') == true ||
+            digitalPaymentName?.toLowerCase().contains('dhamen') == true ||
+            digitalPaymentName?.toLowerCase().contains('apple') == true;
 
         if (isElm) {
-          handleNativeElmFlow(orderID, contactNumber, userID, fromCart);
+          String? paymentMethod = 'card';
+          if (digitalPaymentName?.toLowerCase().contains('card') == true) {
+            paymentMethod = 'card';
+          }
+          handleNativeElmFlow(orderID, contactNumber, userID, fromCart, paymentMethod: paymentMethod);
         } else if (GetPlatform.isWeb) {
+          stopLoader(canUpdate: false);
           // Get.back();
           await Get.find<AuthController>().saveGuestNumber(contactNumber ?? '');
           String? hostname = html.window.location.hostname;
@@ -831,6 +938,7 @@ class CheckoutController extends GetxController implements GetxService {
 
           html.window.open(selectedUrl, "_self");
         } else {
+          stopLoader(canUpdate: false);
           Get.offNamed(
             RouteHelper.getPaymentRoute(
               orderID,
@@ -966,8 +1074,9 @@ class CheckoutController extends GetxController implements GetxService {
     String orderID,
     String? contactNumber,
     String userID,
-    bool fromCart,
-  ) async {
+    bool fromCart, {
+    String? paymentMethod,
+  }) async {
     final dhamenController = Get.find<DhamenController>();
     int? customerId = Get.find<ProfileController>().userInfoModel?.id;
     String? guestId = (customerId == null || customerId == 0)
@@ -992,23 +1101,31 @@ class CheckoutController extends GetxController implements GetxService {
         final String? checkoutId = data['checkoutId']?.toString();
         final String? paymentId = data['payment_id']?.toString();
         final String? trxRef = data['trxRef']?.toString();
-        final String? customerIdentifier = data['customerIdentifier']?.toString();
+        final String? customerIdentifier = data['customerIdentifier']
+            ?.toString();
 
         if (checkoutId != null && checkoutId.isNotEmpty) {
           if (fromCart) {
             Get.find<CartController>().clearCartList();
           }
 
-          // Step 2: Launch Native SDK
+          // Step 2: Launch Native SDK (completes on SDK callback or onResume when user returns)
           _isWaitingForDhamen = true;
+          _isLoading = true;
+          update();
           try {
-            await dhamenController.launchDhamen(checkoutId: checkoutId);
+            await dhamenController.launchDhamen(
+              checkoutId: checkoutId,
+              paymentMethod: paymentMethod,
+            );
           } catch (e) {
             debugPrint('⚠️ [ELM] SDK Exception: $e');
           }
           _isWaitingForDhamen = false;
+          _isLoading = true;
+          update();
 
-          // Step 3: Verify Payment with Backend
+          // Step 3: Verify Payment with Backend immediately upon return
           Response verifyResponse = await dhamenController.verifyElmPayment(
             checkoutId,
             paymentId,
@@ -1021,34 +1138,53 @@ class CheckoutController extends GetxController implements GetxService {
               verifyResponse.body != null &&
               (verifyResponse.body['status'] == 'success' ||
                   verifyResponse.body['success'] == true)) {
-            // ELM Payment SUCCESS: Open Order Success Screen
-            Get.offNamed(
-              RouteHelper.getOrderSuccessRoute(
-                orderID,
-                contactNumber,
-                createAccount: _isCreateAccount,
-                guestId: userID.isNotEmpty ? userID : AuthHelper.getGuestId(),
-              ),
+            // ELM Payment SUCCESS: Open My Orders Screen on Running Tab with Success Message
+            Get.offAll(
+              () => const DashboardScreen(pageIndex: 3, orderTabIndex: 0),
             );
+            Future.delayed(const Duration(milliseconds: 500), () {
+              showCustomSnackBar(
+                'order_placed_successfully'.tr,
+                isError: false,
+                getXSnackBar: true,
+              );
+            });
           } else {
             // ELM Payment FAILED / CANCELLED:
-            // 1. Show bottom snackbar message
-            showCustomSnackBar('something_went_wrong'.tr, isError: true);
-
-            // 2. Open "My Orders" screen on "History" tab (Orders tab with footer)
-            Get.offAll(() => const DashboardScreen(pageIndex: 3, orderTabIndex: 1));
+            Get.offAll(
+              () => const DashboardScreen(pageIndex: 3, orderTabIndex: 0),
+            );
+            Future.delayed(const Duration(milliseconds: 500), () {
+              showCustomSnackBar(
+                'something_went_wrong'.tr,
+                isError: true,
+                getXSnackBar: true,
+              );
+            });
           }
         }
       } else {
         stopLoader();
-        showCustomSnackBar(
-          initiateResponse.body?['message'] ?? 'Payment Initiation Failed',
-        );
+        Get.offAll(() => const DashboardScreen(pageIndex: 3, orderTabIndex: 0));
+        Future.delayed(const Duration(milliseconds: 500), () {
+          showCustomSnackBar(
+            initiateResponse.body?['message'] ?? 'something_went_wrong'.tr,
+            isError: true,
+            getXSnackBar: true,
+          );
+        });
       }
     } catch (e) {
       stopLoader();
       debugPrint('🔴 [ELM] Critical Error: $e');
-      showCustomSnackBar('something_went_wrong_with_elm_payment'.tr);
+      Get.offAll(() => const DashboardScreen(pageIndex: 3, orderTabIndex: 0));
+      Future.delayed(const Duration(milliseconds: 500), () {
+        showCustomSnackBar(
+          'something_went_wrong'.tr,
+          isError: true,
+          getXSnackBar: true,
+        );
+      });
     }
   }
 }

@@ -63,6 +63,10 @@ class _WebPopularStoresViewState extends State<WebPopularStoresView> {
         builder: (storeController) {
           List<Store>? storeList = storeController.popularStoreList;
 
+          if (storeList != null && storeList.isEmpty) {
+            return const SizedBox();
+          }
+
           if (storeList != null && storeList.length > 3 && isFirstTime) {
             showForwardButton = true;
             isFirstTime = false;

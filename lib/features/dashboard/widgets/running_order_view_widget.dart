@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/features/order/controllers/order_controller.dart';
@@ -135,24 +136,32 @@ class RunningOrderViewWidget extends StatelessWidget {
                                     ? 50
                                     : 60,
                                 child: Padding(
-                                  padding: const EdgeInsets.all(8.0),
-                                  child: Image.asset(
-                                    status == 2
-                                        ? orderStatus ==
-                                                      AppConstants.confirmed ||
-                                                  orderStatus ==
-                                                      AppConstants.accepted
-                                              ? Images.confirmedGif
-                                              : Images.processingGif
-                                        : status == 3
-                                        ? orderStatus == AppConstants.handover
-                                              ? Images.handoverGif
-                                              : Images.onTheWayGif
-                                        : Images.pendingGif,
-                                    height: 60,
-                                    width: 60,
-                                    fit: BoxFit.fill,
-                                  ),
+                                  padding: const EdgeInsets.all(6.0),
+                                  child: status == 1 ||
+                                          orderStatus == AppConstants.pending
+                                      ? AnimatedPendingClock(
+                                          color: Theme.of(context).primaryColor,
+                                          size: 38,
+                                        )
+                                      : Image.asset(
+                                          status == 2
+                                              ? orderStatus ==
+                                                            AppConstants
+                                                                .confirmed ||
+                                                        orderStatus ==
+                                                            AppConstants.accepted
+                                                    ? Images.confirmedGif
+                                                    : Images.processingGif
+                                              : status == 3
+                                              ? orderStatus ==
+                                                      AppConstants.handover
+                                                    ? Images.handoverGif
+                                                    : Images.onTheWayGif
+                                              : Images.pendingGif,
+                                          height: 60,
+                                          width: 60,
+                                          fit: BoxFit.fill,
+                                        ),
                                 ),
                               ),
                             ),
@@ -347,3 +356,119 @@ class RunningOrderViewWidget extends StatelessWidget {
     );
   }
 }
+
+class AnimatedPendingClock extends StatefulWidget {
+  final Color color;
+  final double size;
+  const AnimatedPendingClock({
+    super.key,
+    required this.color,
+    this.size = 38,
+  });
+
+  @override
+  State<AnimatedPendingClock> createState() => _AnimatedPendingClockState();
+}
+
+class _AnimatedPendingClockState extends State<AnimatedPendingClock>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 4),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: widget.size,
+      width: widget.size,
+      decoration: BoxDecoration(
+        color: widget.color,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: widget.color.withValues(alpha: 0.35),
+            blurRadius: 4,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          return CustomPaint(
+            size: Size(widget.size, widget.size),
+            painter: _ClockPainter(progress: _controller.value),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ClockPainter extends CustomPainter {
+  final double progress;
+  _ClockPainter({required this.progress});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+
+    // Hour and minute hands paint
+    final handPaint = Paint()
+      ..color = Colors.white
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    // Subtle hour hand
+    final hourAngle = progress * 2 * math.pi / 12 + 0.5;
+    handPaint.strokeWidth = 2.2;
+    final hourHandLength = radius * 0.45;
+    canvas.drawLine(
+      center,
+      Offset(
+        center.dx + hourHandLength * math.sin(hourAngle),
+        center.dy - hourHandLength * math.cos(hourAngle),
+      ),
+      handPaint,
+    );
+
+    // Smooth rotating minute hand
+    final minuteAngle = progress * 2 * math.pi;
+    handPaint.strokeWidth = 1.8;
+    final minuteHandLength = radius * 0.65;
+    canvas.drawLine(
+      center,
+      Offset(
+        center.dx + minuteHandLength * math.sin(minuteAngle),
+        center.dy - minuteHandLength * math.cos(minuteAngle),
+      ),
+      handPaint,
+    );
+
+    // Center pin
+    final centerPinPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(center, 2.2, centerPinPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ClockPainter oldDelegate) {
+    return oldDelegate.progress != progress;
+  }
+}
+

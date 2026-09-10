@@ -42,10 +42,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   void initState() {
     super.initState();
-
     _loadData();
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -59,384 +57,473 @@ class _NotificationScreenState extends State<NotificationScreen> {
         }
       },
       child: Scaffold(
-        body: SafeArea(
-          child: Scaffold(
-            appBar: CustomAppBar(
-              title: 'notification'.tr,
-              onBackPressed: () {
-                if (widget.fromNotification) {
-                  Get.offAllNamed(RouteHelper.getInitialRoute());
-                } else {
-                  Get.back();
-                }
-              },
-            ),
-            endDrawer: const MenuDrawer(),
-            endDrawerEnableOpenDragGesture: false,
-            body: AuthHelper.isLoggedIn()
-                ? GetBuilder<NotificationController>(
-                    builder: (notificationController) {
-                      if (notificationController.notificationList != null) {
-                        notificationController.saveSeenNotificationCount(
-                          notificationController.notificationList!.length,
-                        );
-                      }
-                      List<DateTime> dateTimeList = [];
-                      return notificationController.notificationList != null
-                          ? notificationController.notificationList!.isNotEmpty
-                                ? RefreshIndicator(
-                                    onRefresh: () async {
-                                      await notificationController
-                                          .getNotificationList(true);
-                                    },
-                                    child: SingleChildScrollView(
-                                      physics:
-                                          const AlwaysScrollableScrollPhysics(),
-                                      child: FooterView(
-                                        child: Column(
-                                          children: [
-                                            WebScreenTitleWidget(
-                                              title: 'notification'.tr,
-                                            ),
-                                            Center(
-                                              child: SizedBox(
-                                                width: Dimensions.webMaxWidth,
-                                                child: ListView.builder(
-                                                  itemCount:
-                                                      notificationController
-                                                          .notificationList!
-                                                          .length,
-                                                  padding: const EdgeInsets.all(
-                                                    Dimensions
-                                                        .paddingSizeDefault,
-                                                  ),
-                                                  physics:
-                                                      const NeverScrollableScrollPhysics(),
-                                                  shrinkWrap: true,
-                                                  itemBuilder: (context, index) {
-                                                    DateTime originalDateTime =
-                                                        DateConverter.dateTimeStringToDate(
-                                                          notificationController
-                                                              .notificationList![index]
-                                                              .createdAt!,
-                                                        );
-                                                    DateTime
-                                                    convertedDate = DateTime(
-                                                      originalDateTime.year,
-                                                      originalDateTime.month,
-                                                      originalDateTime.day,
+        backgroundColor: Theme.of(context).cardColor == Colors.black
+            ? Colors.black
+            : const Color(0xFFF9FAFB),
+        appBar: CustomAppBar(
+          title: 'notification'.tr,
+          onBackPressed: () {
+            if (widget.fromNotification) {
+              Get.offAllNamed(RouteHelper.getInitialRoute());
+            } else {
+              Get.back();
+            }
+          },
+        ),
+        endDrawer: const MenuDrawer(),
+        endDrawerEnableOpenDragGesture: false,
+        body: AuthHelper.isLoggedIn()
+            ? GetBuilder<NotificationController>(
+                builder: (notificationController) {
+                  if (notificationController.notificationList != null) {
+                    notificationController.saveSeenNotificationCount(
+                      notificationController.notificationList!.length,
+                    );
+                  }
+                  List<DateTime> dateTimeList = [];
+                  return notificationController.notificationList != null
+                      ? notificationController.notificationList!.isNotEmpty
+                            ? RefreshIndicator(
+                                onRefresh: () async {
+                                  await notificationController
+                                      .getNotificationList(true);
+                                },
+                                child: SingleChildScrollView(
+                                  physics:
+                                      const AlwaysScrollableScrollPhysics(),
+                                  child: FooterView(
+                                    child: Column(
+                                      children: [
+                                        WebScreenTitleWidget(
+                                          title: 'notification'.tr,
+                                        ),
+                                        Center(
+                                          child: SizedBox(
+                                            width: Dimensions.webMaxWidth,
+                                            child: ListView.builder(
+                                              itemCount:
+                                                  notificationController
+                                                      .notificationList!
+                                                      .length,
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: Dimensions
+                                                    .paddingSizeDefault,
+                                                vertical: Dimensions
+                                                    .paddingSizeSmall,
+                                              ),
+                                              physics:
+                                                  const NeverScrollableScrollPhysics(),
+                                              shrinkWrap: true,
+                                              itemBuilder: (context, index) {
+                                                final notification =
+                                                    notificationController
+                                                        .notificationList![index];
+                                                DateTime originalDateTime =
+                                                    DateConverter.dateTimeStringToDate(
+                                                      notification.createdAt!,
                                                     );
-                                                    bool addTitle = false;
-                                                    if (!dateTimeList.contains(
-                                                      convertedDate,
-                                                    )) {
-                                                      addTitle = true;
-                                                      dateTimeList.add(
-                                                        convertedDate,
-                                                      );
-                                                    }
+                                                DateTime convertedDate =
+                                                    DateTime(
+                                                  originalDateTime.year,
+                                                  originalDateTime.month,
+                                                  originalDateTime.day,
+                                                );
+                                                bool addTitle = false;
+                                                if (!dateTimeList.contains(
+                                                  convertedDate,
+                                                )) {
+                                                  addTitle = true;
+                                                  dateTimeList.add(
+                                                    convertedDate,
+                                                  );
+                                                }
 
-                                                    bool
-                                                    isSeen = notificationController
+                                                bool isSeen =
+                                                    notificationController
                                                         .getSeenNotificationIdList()!
                                                         .contains(
-                                                          notificationController
-                                                              .notificationList![index]
-                                                              .id,
+                                                          notification.id,
                                                         );
 
-                                                    return Padding(
-                                                      padding:
-                                                          const EdgeInsets.only(
-                                                            bottom: Dimensions
-                                                                .paddingSizeDefault,
-                                                          ),
-                                                      child: Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        children: [
-                                                          addTitle
-                                                              ? Padding(
-                                                                  padding: const EdgeInsets.only(
-                                                                    bottom: Dimensions
-                                                                        .paddingSizeDefault,
-                                                                  ),
-                                                                  child: Text(
-                                                                    DateConverter.dateTimeStringToDateOnly(
-                                                                      notificationController
-                                                                          .notificationList![index]
-                                                                          .createdAt!,
-                                                                    ),
-                                                                    style: robotoMedium.copyWith(
-                                                                      color: Theme.of(
-                                                                        context,
-                                                                      ).hintColor,
-                                                                    ),
-                                                                  ),
-                                                                )
-                                                              : const SizedBox(),
-                                                          InkWell(
-                                                            onTap: () {
-                                                              notificationController
-                                                                  .addSeenNotificationId(
-                                                                    notificationController
-                                                                        .notificationList![index]
-                                                                        .id!,
-                                                                  );
+                                                final String type =
+                                                    notification.data?.type ??
+                                                        '';
+                                                final String title =
+                                                    notification.data?.title ??
+                                                        '';
+                                                final String description =
+                                                    notification.data
+                                                            ?.description ??
+                                                        '';
+                                                final String? imageFullUrl =
+                                                    notification.imageFullUrl;
 
-                                                              ResponsiveHelper.isDesktop(
-                                                                    context,
-                                                                  )
-                                                                  ? showDialog(
-                                                                      context:
-                                                                          context,
-                                                                      builder:
-                                                                          (
-                                                                            BuildContext
-                                                                            context,
-                                                                          ) {
-                                                                            return NotificationDialogWidget(
-                                                                              notificationModel: notificationController.notificationList![index],
-                                                                            );
-                                                                          },
+                                                return Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    // Clean subtle date title
+                                                    if (addTitle)
+                                                      Padding(
+                                                        padding:
+                                                            const EdgeInsets.only(
+                                                          top: 14,
+                                                          bottom: 8,
+                                                          left: 2,
+                                                        ),
+                                                        child: Text(
+                                                          DateConverter
+                                                              .dateTimeStringToDateOnly(
+                                                            notification
+                                                                .createdAt!,
+                                                          ),
+                                                          style: robotoMedium
+                                                              .copyWith(
+                                                            fontSize: Dimensions
+                                                                .fontSizeSmall,
+                                                            color: Theme.of(
+                                                              context,
+                                                            ).hintColor,
+                                                          ),
+                                                        ),
+                                                      ),
+
+                                                    // --- Clean Card with Clear Read/Unread Distinction ---
+                                                    Container(
+                                                      margin:
+                                                          const EdgeInsets.only(
+                                                        bottom: 8,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color: isSeen
+                                                            ? Theme.of(context)
+                                                                .cardColor
+                                                            : Theme.of(context)
+                                                                .primaryColor
+                                                                .withValues(
+                                                                  alpha: 0.05,
+                                                                ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(12),
+                                                        border: Border.all(
+                                                          color: isSeen
+                                                              ? Colors
+                                                                  .grey
+                                                                  .shade100
+                                                              : Theme.of(
+                                                                  context,
+                                                                ).primaryColor
+                                                                  .withValues(
+                                                                    alpha:
+                                                                        0.28,
+                                                                  ),
+                                                          width: isSeen
+                                                              ? 1.0
+                                                              : 1.2,
+                                                        ),
+                                                        boxShadow: [
+                                                          BoxShadow(
+                                                            color: isSeen
+                                                                ? Colors.black
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.02,
                                                                     )
-                                                                  : showModalBottomSheet(
-                                                                      isScrollControlled:
-                                                                          true,
-                                                                      useRootNavigator:
-                                                                          true,
-                                                                      context: Get
-                                                                          .context!,
-                                                                      backgroundColor:
-                                                                          Colors
-                                                                              .white,
-                                                                      shape: const RoundedRectangleBorder(
-                                                                        borderRadius: BorderRadius.only(
-                                                                          topLeft: Radius.circular(
-                                                                            Dimensions.radiusExtraLarge,
-                                                                          ),
-                                                                          topRight: Radius.circular(
-                                                                            Dimensions.radiusExtraLarge,
-                                                                          ),
-                                                                        ),
-                                                                      ),
-                                                                      builder: (context) {
-                                                                        return ConstrainedBox(
-                                                                          constraints: BoxConstraints(
-                                                                            maxHeight:
-                                                                                MediaQuery.of(
-                                                                                  context,
-                                                                                ).size.height *
-                                                                                0.8,
-                                                                          ),
-                                                                          child: NotificationBottomSheet(
-                                                                            notificationModel:
-                                                                                notificationController.notificationList![index],
-                                                                          ),
-                                                                        );
-                                                                      },
-                                                                    );
-                                                            },
-                                                            child: Container(
-                                                              decoration: BoxDecoration(
-                                                                color: isSeen
-                                                                    ? Theme.of(
-                                                                        context,
-                                                                      ).cardColor
-                                                                    : Theme.of(
-                                                                        context,
-                                                                      ).hintColor.withValues(
-                                                                        alpha:
-                                                                            0.05,
-                                                                      ),
-                                                                borderRadius:
-                                                                    BorderRadius.circular(
-                                                                      Dimensions
-                                                                          .radiusDefault,
-                                                                    ),
-                                                              ),
-                                                              padding:
-                                                                  const EdgeInsets.all(
-                                                                    Dimensions
-                                                                        .paddingSizeDefault,
+                                                                : Theme.of(
+                                                                  context,
+                                                                ).primaryColor
+                                                                  .withValues(
+                                                                    alpha:
+                                                                        0.06,
                                                                   ),
-                                                              child: Row(
-                                                                crossAxisAlignment:
-                                                                    CrossAxisAlignment
-                                                                        .start,
-                                                                children: [
-                                                                  Container(
-                                                                    decoration: BoxDecoration(
-                                                                      color: Theme.of(context)
-                                                                          .primaryColor
-                                                                          .withValues(
-                                                                            alpha:
-                                                                                0.05,
-                                                                          ),
-                                                                      borderRadius: BorderRadius.circular(
-                                                                        Dimensions
-                                                                            .radiusSmall,
-                                                                      ),
-                                                                    ),
-                                                                    padding: const EdgeInsets.all(
-                                                                      Dimensions
-                                                                              .paddingSizeExtraSmall +
-                                                                          1,
-                                                                    ),
-                                                                    child: CustomAssetImageWidget(
-                                                                      notificationController.notificationList![index].data!.type ==
-                                                                              'push_notification'
-                                                                          ? Images.pushNotificationIcon
-                                                                          : notificationController.notificationList![index].data!.type ==
-                                                                                'order_status'
-                                                                          ? Images.notificationPlaceholder
-                                                                          : Images.referEarnIcon,
-                                                                      height:
-                                                                          30,
-                                                                      width: 30,
-                                                                      fit: BoxFit
-                                                                          .cover,
-                                                                    ),
-                                                                  ),
-                                                                  const SizedBox(
-                                                                    width: Dimensions
-                                                                        .paddingSizeSmall,
-                                                                  ),
-                                                                  Expanded(
-                                                                    child: Column(
-                                                                      crossAxisAlignment:
-                                                                          CrossAxisAlignment
-                                                                              .start,
-                                                                      children: [
-                                                                        Row(
-                                                                          crossAxisAlignment:
-                                                                              CrossAxisAlignment.start,
-                                                                          children: [
-                                                                            Expanded(
-                                                                              child: Text(
-                                                                                notificationController.notificationList![index].data!.title ??
-                                                                                    '',
-                                                                                maxLines: 1,
-                                                                                overflow: TextOverflow.ellipsis,
-                                                                                style: robotoBold.copyWith(
-                                                                                  color: isSeen
-                                                                                      ? Theme.of(
-                                                                                          context,
-                                                                                        ).textTheme.bodyLarge?.color?.withValues(
-                                                                                          alpha: 0.5,
-                                                                                        )
-                                                                                      : Theme.of(
-                                                                                          context,
-                                                                                        ).textTheme.bodyLarge?.color,
-                                                                                  fontWeight: isSeen
-                                                                                      ? FontWeight.w500
-                                                                                      : FontWeight.w700,
-                                                                                ),
-                                                                              ),
-                                                                            ),
-                                                                            Padding(
-                                                                              padding: const EdgeInsets.only(
-                                                                                left: Dimensions.paddingSizeSmall,
-                                                                              ),
-                                                                              child: Text(
-                                                                                DateConverter.dateTimeStringToFormattedTime(
-                                                                                  notificationController.notificationList![index].createdAt!,
-                                                                                ),
-                                                                                style: robotoRegular.copyWith(
-                                                                                  color: Theme.of(
-                                                                                    context,
-                                                                                  ).textTheme.bodyLarge?.color,
-                                                                                  fontSize: Dimensions.fontSizeSmall,
-                                                                                ),
-                                                                              ),
-                                                                            ),
-                                                                          ],
-                                                                        ),
-                                                                        const SizedBox(
-                                                                          height:
-                                                                              Dimensions.paddingSizeExtraSmall,
-                                                                        ),
-                                                                        Row(
-                                                                          crossAxisAlignment:
-                                                                              CrossAxisAlignment.start,
-                                                                          children: [
-                                                                            Expanded(
-                                                                              child: Text(
-                                                                                notificationController.notificationList![index].data!.description ??
-                                                                                    '',
-                                                                                maxLines: 2,
-                                                                                overflow: TextOverflow.ellipsis,
-                                                                                style: robotoRegular.copyWith(
-                                                                                  color: isSeen
-                                                                                      ? Theme.of(
-                                                                                          context,
-                                                                                        ).disabledColor
-                                                                                      : Theme.of(
-                                                                                          context,
-                                                                                        ).textTheme.bodyLarge?.color?.withValues(
-                                                                                          alpha: 0.7,
-                                                                                        ),
-                                                                                ),
-                                                                              ),
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              width: Dimensions.paddingSizeSmall,
-                                                                            ),
-                                                                            notificationController.notificationList![index].data!.type ==
-                                                                                    'push_notification'
-                                                                                ? ClipRRect(
-                                                                                    borderRadius: BorderRadius.circular(
-                                                                                      Dimensions.radiusSmall,
-                                                                                    ),
-                                                                                    child:
-                                                                                        notificationController.notificationList![index].imageFullUrl !=
-                                                                                            null
-                                                                                        ? CustomImage(
-                                                                                            image: '${notificationController.notificationList![index].imageFullUrl}',
-                                                                                            height: 45,
-                                                                                            width: 75,
-                                                                                            fit: BoxFit.cover,
-                                                                                          )
-                                                                                        : const SizedBox(),
-                                                                                  )
-                                                                                : const SizedBox.shrink(),
-                                                                          ],
-                                                                        ),
-                                                                      ],
-                                                                    ),
-                                                                  ),
-                                                                ],
-                                                              ),
+                                                            blurRadius: 6,
+                                                            spreadRadius: 0,
+                                                            offset:
+                                                                const Offset(
+                                                              0,
+                                                              1,
                                                             ),
                                                           ),
                                                         ],
                                                       ),
-                                                    );
-                                                  },
-                                                ),
-                                              ),
+                                                      child: Material(
+                                                        color:
+                                                            Colors.transparent,
+                                                        child: InkWell(
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(12),
+                                                          onTap: () {
+                                                            notificationController
+                                                                .addSeenNotificationId(
+                                                                  notification
+                                                                      .id!,
+                                                                );
+
+                                                            if (ResponsiveHelper
+                                                                .isDesktop(
+                                                              context,
+                                                            )) {
+                                                              showDialog(
+                                                                context:
+                                                                    context,
+                                                                builder: (
+                                                                  BuildContext
+                                                                      context,
+                                                                ) {
+                                                                  return NotificationDialogWidget(
+                                                                    notificationModel:
+                                                                        notification,
+                                                                  );
+                                                                },
+                                                              );
+                                                            } else {
+                                                              showModalBottomSheet(
+                                                                isScrollControlled:
+                                                                    true,
+                                                                useRootNavigator:
+                                                                    true,
+                                                                context: Get
+                                                                    .context!,
+                                                                backgroundColor:
+                                                                    Colors
+                                                                        .white,
+                                                                shape:
+                                                                    const RoundedRectangleBorder(
+                                                                  borderRadius:
+                                                                      BorderRadius.only(
+                                                                    topLeft: Radius
+                                                                        .circular(
+                                                                      Dimensions
+                                                                          .radiusExtraLarge,
+                                                                    ),
+                                                                    topRight: Radius
+                                                                        .circular(
+                                                                      Dimensions
+                                                                          .radiusExtraLarge,
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                                builder: (
+                                                                  context,
+                                                                ) {
+                                                                  return ConstrainedBox(
+                                                                    constraints:
+                                                                        BoxConstraints(
+                                                                      maxHeight:
+                                                                          MediaQuery.of(
+                                                                            context,
+                                                                          ).size.height *
+                                                                          0.8,
+                                                                    ),
+                                                                    child:
+                                                                        NotificationBottomSheet(
+                                                                      notificationModel:
+                                                                          notification,
+                                                                    ),
+                                                                  );
+                                                                },
+                                                              );
+                                                            }
+                                                          },
+                                                          child: Padding(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .all(12),
+                                                            child: Row(
+                                                              crossAxisAlignment:
+                                                                  CrossAxisAlignment
+                                                                      .center,
+                                                              children: [
+                                                                // Left Icon
+                                                                Container(
+                                                                  width: 42,
+                                                                  height: 42,
+                                                                  decoration:
+                                                                      BoxDecoration(
+                                                                    color: Theme.of(
+                                                                      context,
+                                                                    ).primaryColor
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              isSeen
+                                                                                  ? 0.08
+                                                                                  : 0.16,
+                                                                        ),
+                                                                    borderRadius:
+                                                                        BorderRadius
+                                                                            .circular(
+                                                                      10,
+                                                                    ),
+                                                                  ),
+                                                                  child: Center(
+                                                                    child: type ==
+                                                                            'push_notification'
+                                                                        ? Icon(
+                                                                            Icons
+                                                                                .notifications_active_rounded,
+                                                                            size:
+                                                                                20,
+                                                                            color:
+                                                                                Theme.of(context).primaryColor,
+                                                                          )
+                                                                        : type ==
+                                                                                'order_status'
+                                                                            ? Icon(
+                                                                                Icons
+                                                                                    .local_mall_rounded,
+                                                                                size:
+                                                                                    20,
+                                                                                color:
+                                                                                    Theme.of(context).primaryColor,
+                                                                              )
+                                                                            : CustomAssetImageWidget(
+                                                                                Images.referEarnIcon,
+                                                                                height:
+                                                                                    20,
+                                                                                width:
+                                                                                    20,
+                                                                                fit: BoxFit
+                                                                                    .cover,
+                                                                              ),
+                                                                  ),
+                                                                ),
+                                                                const SizedBox(
+                                                                  width: 12,
+                                                                ),
+
+                                                                // Content Text
+                                                                Expanded(
+                                                                  child: Column(
+                                                                    crossAxisAlignment:
+                                                                        CrossAxisAlignment
+                                                                            .start,
+                                                                    children: [
+                                                                      Row(
+                                                                        crossAxisAlignment:
+                                                                            CrossAxisAlignment.center,
+                                                                        children: [
+                                                                          // Unread Green Dot Indicator
+                                                                          if (!isSeen) ...[
+                                                                            Container(
+                                                                              width: 8,
+                                                                              height: 8,
+                                                                              margin: const EdgeInsets.only(right: 6),
+                                                                              decoration: BoxDecoration(
+                                                                                color: Theme.of(context).primaryColor,
+                                                                                shape: BoxShape.circle,
+                                                                              ),
+                                                                            ),
+                                                                          ],
+                                                                          Expanded(
+                                                                            child: Text(
+                                                                              title,
+                                                                              maxLines: 1,
+                                                                              overflow: TextOverflow.ellipsis,
+                                                                              style: robotoBold.copyWith(
+                                                                                fontSize: Dimensions.fontSizeDefault,
+                                                                                color: isSeen
+                                                                                    ? Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7)
+                                                                                    : Theme.of(context).textTheme.bodyLarge?.color,
+                                                                                fontWeight: isSeen ? FontWeight.w500 : FontWeight.w700,
+                                                                              ),
+                                                                            ),
+                                                                          ),
+                                                                          const SizedBox(
+                                                                            width: 6,
+                                                                          ),
+                                                                          Text(
+                                                                            DateConverter.dateTimeStringToFormattedTime(
+                                                                              notification.createdAt!,
+                                                                            ),
+                                                                            style: robotoRegular.copyWith(
+                                                                              fontSize: Dimensions.fontSizeExtraSmall,
+                                                                              color: isSeen
+                                                                                  ? Theme.of(context).hintColor
+                                                                                  : Theme.of(context).primaryColor,
+                                                                              fontWeight: isSeen ? FontWeight.normal : FontWeight.w600,
+                                                                            ),
+                                                                          ),
+                                                                        ],
+                                                                      ),
+                                                                      const SizedBox(
+                                                                        height: 4,
+                                                                      ),
+                                                                      Text(
+                                                                        description,
+                                                                        maxLines: 2,
+                                                                        overflow: TextOverflow.ellipsis,
+                                                                        style: robotoRegular.copyWith(
+                                                                          fontSize: Dimensions.fontSizeSmall,
+                                                                          height: 1.3,
+                                                                          color: isSeen
+                                                                              ? Theme.of(context).disabledColor
+                                                                              : Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.8),
+                                                                        ),
+                                                                      ),
+                                                                    ],
+                                                                  ),
+                                                                ),
+
+                                                                // Image thumbnail if available
+                                                                if (type ==
+                                                                        'push_notification' &&
+                                                                    imageFullUrl !=
+                                                                        null &&
+                                                                    imageFullUrl
+                                                                        .isNotEmpty) ...[
+                                                                  const SizedBox(
+                                                                    width: 10,
+                                                                  ),
+                                                                  ClipRRect(
+                                                                    borderRadius:
+                                                                        BorderRadius.circular(
+                                                                      Dimensions
+                                                                          .radiusSmall,
+                                                                    ),
+                                                                    child:
+                                                                        CustomImage(
+                                                                      image:
+                                                                          imageFullUrl,
+                                                                      height:
+                                                                          42,
+                                                                      width: 55,
+                                                                      fit: BoxFit
+                                                                          .cover,
+                                                                    ),
+                                                                  ),
+                                                                ],
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                );
+                                              },
                                             ),
-                                          ],
+                                          ),
                                         ),
-                                      ),
+                                      ],
                                     ),
-                                  )
-                                : NoDataScreen(
-                                    text: 'no_notification_found'.tr,
-                                    showFooter: true,
-                                  )
-                          : const Center(child: CircularProgressIndicator());
-                    },
-                  )
-                : NotLoggedInScreen(
-                    callBack: (value) {
-                      _loadData();
-                      setState(() {});
-                    },
-                  ),
-          ),
-        ),
+                                  ),
+                                ),
+                              )
+                            : NoDataScreen(
+                                text: 'no_notification_found'.tr,
+                                showFooter: true,
+                              )
+                      : const Center(child: CircularProgressIndicator());
+                },
+              )
+            : NotLoggedInScreen(
+                callBack: (value) {
+                  _loadData();
+                  setState(() {});
+                },
+              ),
       ),
     );
   }

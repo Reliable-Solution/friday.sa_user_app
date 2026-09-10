@@ -13,8 +13,8 @@ class StoreBannerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return (storeController.storeBanners != null &&
-            storeController.storeBanners!.isNotEmpty)
+    final banners = storeController.storeBanners;
+    return (banners != null && banners.isNotEmpty)
         ? Container(
             height: context.width * 0.22,
             width: double.infinity,
@@ -27,13 +27,16 @@ class StoreBannerWidget extends StatelessWidget {
                 viewportFraction: 1,
                 autoPlayInterval: const Duration(seconds: 4),
               ),
-              itemCount: storeController.storeBanners!.length,
+              itemCount: banners.length,
               itemBuilder: (context, index, _) {
+                if (index >= banners.length) return const SizedBox();
+                final banner = banners[index];
                 return InkWell(
                   onTap: () async {
-                    String url =
-                        storeController.storeBanners![index].defaultLink!;
-                    if (await canLaunchUrlString(url)) {
+                    String? url = banner.defaultLink;
+                    if (url != null &&
+                        url.isNotEmpty &&
+                        await canLaunchUrlString(url)) {
                       await launchUrlString(
                         url,
                         mode: LaunchMode.externalApplication,
@@ -47,8 +50,7 @@ class StoreBannerWidget extends StatelessWidget {
                       Dimensions.radiusDefault,
                     ),
                     child: CustomImage(
-                      image:
-                          '${storeController.storeBanners![index].imageFullUrl}',
+                      image: '${banner.imageFullUrl ?? ''}',
                     ),
                   ),
                 );

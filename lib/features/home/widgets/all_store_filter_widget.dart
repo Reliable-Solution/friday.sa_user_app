@@ -56,7 +56,7 @@ class AllStoreFilterWidget extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                '${storeController.storeModel?.totalSize ?? 0} ${Get.find<SplashController>().configModel!.moduleConfig!.module!.showRestaurantText! ? 'restaurants_near_you'.tr : 'stores_near_you'.tr}',
+                                '${storeController.getFilteredStoreList()?.length ?? (storeController.storeModel?.totalSize ?? 0)} ${Get.find<SplashController>().configModel!.moduleConfig!.module!.showRestaurantText! ? 'restaurants_near_you'.tr : 'stores_near_you'.tr}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: robotoRegular.copyWith(
@@ -99,26 +99,83 @@ class AllStoreFilterWidget extends StatelessWidget {
             const SizedBox(width: 6),
             StoreFilterButtonWidget(
               buttonText: 'all'.tr,
-              onTap: () => storeController.setStoreType('all'),
-              isSelected: storeController.storeType == 'all',
+              onTap: () {
+                storeController.setStoreStatus('all');
+                storeController.setStoreType('all');
+                storeController.setFilterType('all');
+              },
+              isSelected: storeController.storeStatus == 'all' && storeController.storeType == 'all' && storeController.filterType == 'all',
             ),
             const SizedBox(width: 6),
             StoreFilterButtonWidget(
-              buttonText: 'newly_joined'.tr,
-              onTap: () => storeController.setStoreType('newly_joined'),
-              isSelected: storeController.storeType == 'newly_joined',
+              buttonText: 'nearest'.tr,
+              onTap: () {
+                storeController.setStoreStatus('nearest');
+                if (storeController.storeType != 'all') {
+                  storeController.setStoreType('all');
+                }
+              },
+              isSelected: storeController.storeStatus == 'nearest' && storeController.storeType == 'all',
             ),
             const SizedBox(width: 6),
             StoreFilterButtonWidget(
-              buttonText: 'popular'.tr,
-              onTap: () => storeController.setStoreType('popular'),
-              isSelected: storeController.storeType == 'popular',
+              buttonText: 'open'.tr,
+              onTap: () {
+                storeController.setStoreStatus('open');
+                if (storeController.storeType != 'all') {
+                  storeController.setStoreType('all');
+                }
+              },
+              isSelected: storeController.storeStatus == 'open' && storeController.storeType == 'all',
             ),
+            const SizedBox(width: 6),
+            StoreFilterButtonWidget(
+              buttonText: 'closed'.tr,
+              onTap: () {
+                storeController.setStoreStatus('closed');
+                if (storeController.storeType != 'all') {
+                  storeController.setStoreType('all');
+                }
+              },
+              isSelected: storeController.storeStatus == 'closed' && storeController.storeType == 'all',
+            ),
+            const SizedBox(width: 6),
+            StoreFilterButtonWidget(
+              buttonText: 'free_delivery'.tr,
+              onTap: () {
+                storeController.setStoreStatus('free_delivery');
+                if (storeController.storeType != 'all') {
+                  storeController.setStoreType('all');
+                }
+              },
+              isSelected: storeController.storeStatus == 'free_delivery' && storeController.storeType == 'all',
+            ),
+            // const SizedBox(width: 6),
+            // StoreFilterButtonWidget(
+            //   buttonText: 'newly_joined'.tr,
+            //   onTap: () {
+            //     storeController.setStoreStatus('all');
+            //     storeController.setStoreType('newly_joined');
+            //   },
+            //   isSelected: storeController.storeStatus == 'all' && storeController.storeType == 'newly_joined',
+            // ),
+            // const SizedBox(width: 6),
+            // StoreFilterButtonWidget(
+            //   buttonText: 'popular'.tr,
+            //   onTap: () {
+            //     storeController.setStoreStatus('all');
+            //     storeController.setStoreType('popular');
+            //   },
+            //   isSelected: storeController.storeStatus == 'all' && storeController.storeType == 'popular',
+            // ),
             const SizedBox(width: 6),
             StoreFilterButtonWidget(
               buttonText: 'top_rated'.tr,
-              onTap: () => storeController.setStoreType('top_rated'),
-              isSelected: storeController.storeType == 'top_rated',
+              onTap: () {
+                storeController.setStoreStatus('all');
+                storeController.setStoreType('top_rated');
+              },
+              isSelected: storeController.storeStatus == 'all' && storeController.storeType == 'top_rated',
             ),
             const SizedBox(width: 6),
             ResponsiveHelper.isDesktop(context)

@@ -211,21 +211,27 @@ class DeliverySection extends StatelessWidget {
                                           (index) => PopupMenuItem(
                                             child: InkWell(
                                               onTap: () async {
+                                                checkoutController.setAddressIndex(index);
+                                                checkoutController.streetNumberController.text =
+                                                    address[index].streetNumber ?? '';
+                                                checkoutController.houseController.text =
+                                                    address[index].house ?? '';
+                                                checkoutController.floorController.text =
+                                                    address[index].floor ?? '';
+
                                                 double? originLat = double.tryParse(address[index].latitude ?? '');
                                                 double? originLng = double.tryParse(address[index].longitude ?? '');
                                                 double? destLat = double.tryParse(checkoutController.store?.latitude ?? '');
                                                 double? destLng = double.tryParse(checkoutController.store?.longitude ?? '');
                                                 if (originLat != null && originLng != null && destLat != null && destLng != null) {
                                                   checkoutController.setAddressLoading(true);
-                                                  if (address[index].zoneData == null || address[index].zoneData!.isEmpty) {
-                                                    var zoneResp = await Get.find<LocationController>().getZone(
-                                                      address[index].latitude,
-                                                      address[index].longitude,
-                                                      false,
-                                                    );
-                                                    if (zoneResp.isSuccess) {
-                                                      address[index].zoneData = zoneResp.zoneData;
-                                                    }
+                                                  var zoneResp = await Get.find<LocationController>().getZone(
+                                                    address[index].latitude,
+                                                    address[index].longitude,
+                                                    false,
+                                                  );
+                                                  if (zoneResp.isSuccess) {
+                                                    address[index].zoneData = zoneResp.zoneData;
                                                   }
                                                   await checkoutController.getDistanceInKM(
                                                     LatLng(originLat, originLng),
@@ -233,30 +239,6 @@ class DeliverySection extends StatelessWidget {
                                                   );
                                                   checkoutController.setAddressLoading(false);
                                                 }
-                                                checkoutController.setAddressIndex(
-                                                  index,
-                                                );
-                                                checkoutController
-                                                        .streetNumberController
-                                                        .text =
-                                                    address[checkoutController
-                                                            .addressIndex!]
-                                                        .streetNumber ??
-                                                    '';
-                                                checkoutController
-                                                        .houseController
-                                                        .text =
-                                                    address[checkoutController
-                                                            .addressIndex!]
-                                                        .house ??
-                                                    '';
-                                                checkoutController
-                                                        .floorController
-                                                        .text =
-                                                    address[checkoutController
-                                                            .addressIndex!]
-                                                        .floor ??
-                                                    '';
                                                 Navigator.pop(context);
                                               },
                                               child: Row(
@@ -367,21 +349,27 @@ class DeliverySection extends StatelessWidget {
                                 ),
                                 child: CustomDropdown<int>(
                                   onChange: (int? value, int index) async {
+                                    checkoutController.setAddressIndex(index);
+                                    checkoutController.streetNumberController.text =
+                                        address[index].streetNumber ?? '';
+                                    checkoutController.houseController.text =
+                                        address[index].house ?? '';
+                                    checkoutController.floorController.text =
+                                        address[index].floor ?? '';
+
                                     double? originLat = double.tryParse(address[index].latitude ?? '');
                                     double? originLng = double.tryParse(address[index].longitude ?? '');
                                     double? destLat = double.tryParse(checkoutController.store?.latitude ?? '');
                                     double? destLng = double.tryParse(checkoutController.store?.longitude ?? '');
                                     if (originLat != null && originLng != null && destLat != null && destLng != null) {
                                       checkoutController.setAddressLoading(true);
-                                      if (address[index].zoneData == null || address[index].zoneData!.isEmpty) {
-                                        var zoneResp = await Get.find<LocationController>().getZone(
-                                          address[index].latitude,
-                                          address[index].longitude,
-                                          false,
-                                        );
-                                        if (zoneResp.isSuccess) {
-                                          address[index].zoneData = zoneResp.zoneData;
-                                        }
+                                      var zoneResp = await Get.find<LocationController>().getZone(
+                                        address[index].latitude,
+                                        address[index].longitude,
+                                        false,
+                                      );
+                                      if (zoneResp.isSuccess) {
+                                        address[index].zoneData = zoneResp.zoneData;
                                       }
                                       await checkoutController.getDistanceInKM(
                                         LatLng(originLat, originLng),
@@ -389,20 +377,6 @@ class DeliverySection extends StatelessWidget {
                                       );
                                       checkoutController.setAddressLoading(false);
                                     }
-                                    checkoutController.setAddressIndex(index);
-
-                                    checkoutController.streetNumberController.text =
-                                        address[checkoutController.addressIndex!]
-                                            .streetNumber ??
-                                        '';
-                                    checkoutController.houseController.text =
-                                        address[checkoutController.addressIndex!]
-                                            .house ??
-                                        '';
-                                    checkoutController.floorController.text =
-                                        address[checkoutController.addressIndex!]
-                                            .floor ??
-                                            '';
                                   },
                                   dropdownButtonStyle: DropdownButtonStyle(
                                     height: 45,

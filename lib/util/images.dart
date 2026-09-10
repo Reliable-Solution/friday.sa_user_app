@@ -1,4 +1,5 @@
-class Images {
+ class Images {
+  static const String splashGif = 'assets/image/splash.gif';
   static const String logo = 'assets/image/logo.png';
   static const String splashLogo = 'assets/image/logo.png';
   static const String logoCircle = 'assets/image/logo_circle.png';

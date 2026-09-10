@@ -18,6 +18,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.leadingIcon,
     this.onVegFilterTap,
     this.type,
+    this.actionWidget,
   });
   final String title;
   final bool backButton;
@@ -26,6 +27,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Function(String value)? onVegFilterTap;
   final String? type;
   final String? leadingIcon;
+  final Widget? actionWidget;
 
   @override
   Widget build(BuildContext context) {
@@ -42,25 +44,45 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             centerTitle: true,
             leading: backButton
-                ? IconButton(
-                    padding: EdgeInsets.zero,
-                    icon: leadingIcon != null
-                        ? Image.asset(leadingIcon!, height: 22, width: 22)
-                        : const Padding(
-                            padding: EdgeInsets.only(left: 4),
-                            child: Icon(Icons.arrow_back_ios, size: 18),
-                          ),
-                    color: Theme.of(context).textTheme.bodyLarge!.color,
-                    onPressed: () => onBackPressed != null
-                        ? onBackPressed!()
-                        : Navigator.pop(context),
+                ? Center(
+                    child: InkWell(
+                      onTap: () => onBackPressed != null
+                          ? onBackPressed!()
+                          : Navigator.pop(context),
+                      borderRadius: BorderRadius.circular(50),
+                      child: Container(
+                        height: 34,
+                        width: 34,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Theme.of(context).primaryColor,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1.5),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: leadingIcon != null
+                            ? Image.asset(leadingIcon!, height: 18, width: 18, color: Colors.white)
+                            : const Icon(
+                                Icons.arrow_back,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                      ),
+                    ),
                   )
                 : const SizedBox(),
             backgroundColor: Theme.of(context).cardColor,
             surfaceTintColor: Theme.of(context).cardColor,
             shadowColor: Theme.of(context).disabledColor.withValues(alpha: 0.5),
             elevation: 2,
-            actions: showCart || onVegFilterTap != null
+            actions: actionWidget != null
+                ? [actionWidget!]
+                : showCart || onVegFilterTap != null
                 ? [
                     showCart
                         ? IconButton(

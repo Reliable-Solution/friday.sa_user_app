@@ -39,7 +39,6 @@ class CouponController extends GetxController implements GetxService {
   Future<void> getCouponList() async {
     List<CouponModel>? couponList = await couponServiceInterface
         .getCouponList();
-    print("====>> coupon list api is called here === ${couponList?.length}");
     if (couponList != null) {
       _couponList = [];
       _couponList!.addAll(couponList);

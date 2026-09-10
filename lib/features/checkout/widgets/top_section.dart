@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:get/get.dart';
-import 'package:friday_sa/helper/free_delivery_helper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:just_the_tooltip/just_the_tooltip.dart';
 import 'package:friday_sa/features/checkout/widgets/guest_create_account.dart';
@@ -336,10 +335,7 @@ class TopSection extends StatelessWidget {
                         value: 'delivery',
                         title: 'home_delivery'.tr,
                         charge: charge,
-                        isFree: FreeDeliveryHelper.isFreeDelivery(
-                          checkoutController.store,
-                          distance: checkoutController.distance,
-                        ),
+                        isFree: charge == 0 || deliveryChargeForView == 'free'.tr,
                         fromWeb: true,
                         total: total,
                         deliveryChargeForView: deliveryChargeForView,
@@ -359,10 +355,7 @@ class TopSection extends StatelessWidget {
                                     value: 'delivery',
                                     title: 'home_delivery'.tr,
                                     charge: charge,
-                                    isFree: FreeDeliveryHelper.isFreeDelivery(
-                                      checkoutController.store,
-                                      distance: checkoutController.distance,
-                                    ),
+                                    isFree: charge == 0 || deliveryChargeForView == 'free'.tr,
                                     fromWeb: true,
                                     total: total,
                                     deliveryChargeForView:
@@ -413,7 +406,7 @@ class TopSection extends StatelessWidget {
         ])) : const SizedBox(),
         SizedBox(height: !takeAway && !isGuestLoggedIn ? Dimensions.paddingSizeLarge : 0),*/
 
-          ///delivery section
+          /*///delivery section
           DeliverySection(
             checkoutController: checkoutController,
             address: address,
@@ -431,7 +424,7 @@ class TopSection extends StatelessWidget {
                       ? Dimensions.paddingSizeLarge
                       : Dimensions.paddingSizeSmall
                 : 0,
-          ),
+          ),*/
 
           ///delivery instruction
           !takeAway

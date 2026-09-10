@@ -17,6 +17,9 @@ import 'package:friday_sa/features/store/screens/store_screen.dart';
 import 'package:friday_sa/helper/string_extension.dart';
 import 'package:friday_sa/helper/free_delivery_helper.dart';
 
+import 'package:friday_sa/helper/address_helper.dart';
+import 'package:geolocator/geolocator.dart';
+
 class StoreCardWithDistance extends StatelessWidget {
   const StoreCardWithDistance({
     super.key,
@@ -35,7 +38,25 @@ class StoreCardWithDistance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    num distance = (store.distance ?? 0) / 1000;
+    num rawDist = (store.distance != null && store.distance! > 0)
+        ? (store.distance! > 100 ? store.distance! / 1000 : store.distance!)
+        : 0;
+    if (rawDist == 0 && store.latitude != null && store.longitude != null) {
+      try {
+        final userAddress = AddressHelper.getUserAddressFromSharedPref();
+        if (userAddress?.latitude != null && userAddress?.longitude != null) {
+          rawDist =
+              Geolocator.distanceBetween(
+                double.parse(store.latitude!),
+                double.parse(store.longitude!),
+                double.parse(userAddress!.latitude!),
+                double.parse(userAddress.longitude!),
+              ) /
+              1000;
+        }
+      } catch (_) {}
+    }
+    num distance = double.tryParse(rawDist.toStringAsFixed(1)) ?? rawDist;
     String currencySymbol =
         Get.find<SplashController>().configModel!.currencySymbol ?? 'SAR';
 
@@ -44,34 +65,32 @@ class StoreCardWithDistance extends StatelessWidget {
     bool isTakeAway = store.takeAway ?? false;
     bool isScheduleOrder = store.scheduleOrder ?? false;
 
-    debugPrint(
-      '🛒 STORE_CARD [${store.id}] "${store.name}" -> scheduleOrder: ${store.scheduleOrder}, schedules: ${store.schedules?.length}',
-    );
-
-    return Container(
-      width: fromAllStore
-          ? double.infinity
-          : (isFeatured
-                ? double.infinity
-                : MediaQuery.of(context).size.width * 0.94),
-      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade100, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            spreadRadius: 0,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: CustomInkWell(
-        onTap: () {
-          if (store.open == 0 || store.active == false) {
-            showCustomSnackBar('this_store_is_closed_now'.tr);
+    return Opacity(
+      opacity: isOpen ? 1.0 : 0.6,
+      child: Container(
+        width: fromAllStore
+            ? double.infinity
+            : (isFeatured
+                  ? double.infinity
+                  : MediaQuery.of(context).size.width * 0.94),
+        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.grey.shade100, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 10,
+              spreadRadius: 0,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: CustomInkWell(
+          onTap: () {
+            if (store.open == 0 || store.active == false) {
+              showCustomSnackBar('this_store_is_closed_now'.tr);
           } else {
             if (Get.find<SplashController>().moduleList != null) {
               for (ModuleModel module
@@ -90,7 +109,7 @@ class StoreCardWithDistance extends StatelessWidget {
         },
         radius: 14,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 1.5),
+          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -99,17 +118,17 @@ class StoreCardWithDistance extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // --- FAR LEFT: Store Logo Image (54x54) ---
+                  // --- FAR LEFT: Store Logo Image (62x62) ---
                   Container(
-                    width: 54,
-                    height: 54,
+                    width: 62,
+                    height: 62,
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: Colors.grey.shade200, width: 1),
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(11),
                       child: CustomImage(
                         image: '${store.logoFullUrl}',
                         fit: BoxFit.contain,
@@ -117,7 +136,7 @@ class StoreCardWithDistance extends StatelessWidget {
                     ),
                   ),
 
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
 
                   // --- MIDDLE/RIGHT SECTION: Store Name, Badges, Chips + Rating & Heart ---
                   Expanded(
@@ -138,7 +157,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.start,
                                 style: robotoBold.copyWith(
-                                  fontSize: 11,
+                                  fontSize: 12.5,
                                   color: Theme.of(
                                     context,
                                   ).textTheme.bodyLarge?.color,
@@ -161,7 +180,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                     child: const Icon(
                                       Icons.star,
                                       color: Colors.white,
-                                      size: 8,
+                                      size: 9,
                                     ),
                                   ),
                                   const SizedBox(width: 6),
@@ -198,9 +217,9 @@ class StoreCardWithDistance extends StatelessWidget {
                                         isWished
                                             ? Icons.favorite
                                             : Icons.favorite_border,
-                                        size: 19,
+                                        size: 20,
                                         color: isWished
-                                            ? Colors.red
+                                            ? Theme.of(context).primaryColor
                                             : Colors.grey.shade700,
                                       ),
                                     );
@@ -213,87 +232,41 @@ class StoreCardWithDistance extends StatelessWidget {
 
                         const SizedBox(height: 2),
 
-                        // Badges Row: [ Same as Store Price (Blue) ] [ Free Delivery (Green) ]
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          children: [
-                            // 1. Same as Store Price Tag (Darker Blue) - Dynamic based on takeAway
-                            if (isTakeAway)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 1.5,
+                        // Badges Row: [ Same as Store Price (Blue) ]
+                        if (isTakeAway) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE8F5E9),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Transform.rotate(
+                                  angle: -0.5,
+                                  child: const Icon(
+                                    Icons.local_offer_outlined,
+                                    size: 9.5,
+                                    color: Color(0xFF1B8A29),
+                                  ),
                                 ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE8F1FD),
-                                  borderRadius: BorderRadius.circular(5),
+                                const SizedBox(width: 2.5),
+                                Text(
+                                  'same_store_prices'.tr,
+                                  style: robotoBlack.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 8.5,
+                                    color: const Color(0xFF1B8A29),
+                                  ),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Transform.rotate(
-                                      angle: -0.5,
-                                      child: const Icon(
-                                        Icons.local_offer_outlined,
-                                        size: 8.5,
-                                        color: Color(0xFF104EB2),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 2.5),
-                                    Text(
-                                      'same_store_prices'.tr,
-                                      style: robotoBlack.copyWith(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 8.0,
-                                        color: const Color(0xFF104EB2),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                            // 2. Free Delivery Tag (Green) - Dynamic based on store / admin config
-                            if (FreeDeliveryHelper.getFreeDeliveryInfo(
-                              store,
-                              distance: distance,
-                            ).isEligible) ...[
-                              if (isTakeAway) const SizedBox(width: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 1.5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF3FAF4),
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.electric_moped_outlined,
-                                      size: 8.5,
-                                      color: Color(0xFF1B8A29),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      FreeDeliveryHelper.getFreeDeliveryInfo(
-                                        store,
-                                        distance: distance,
-                                      ).text,
-                                      style: robotoBlack.copyWith(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 8.0,
-                                        color: const Color(0xFF1B8A29),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
+                              ],
+                            ),
+                          ),
+                        ],
 
                         const SizedBox(height: 3),
 
@@ -310,21 +283,21 @@ class StoreCardWithDistance extends StatelessWidget {
                                   (store.avgRating ?? 0).toStringAsFixed(1),
                                   style: robotoBold.copyWith(
                                     fontWeight: FontWeight.w800,
-                                    fontSize: 10.5,
+                                    fontSize: 11.0,
                                     color: Colors.black,
                                   ),
                                 ),
                                 const SizedBox(width: 2.5),
                                 const Icon(
                                   Icons.star,
-                                  size: 11,
+                                  size: 12,
                                   color: Colors.amber,
                                 ),
                                 const SizedBox(width: 2.5),
                                 Text(
                                   '(${store.ratingCount ?? 0})',
                                   style: robotoRegular.copyWith(
-                                    fontSize: 9.5,
+                                    fontSize: 10.0,
                                     color: Colors.grey.shade600,
                                   ),
                                 ),
@@ -335,8 +308,9 @@ class StoreCardWithDistance extends StatelessWidget {
 
                             // Right: Store Pickup & Delivery Chips
                             Flexible(
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerEnd,
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -344,11 +318,11 @@ class StoreCardWithDistance extends StatelessWidget {
                                     if (isScheduleOrder)
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 4.5,
-                                          vertical: 2.0,
+                                          horizontal: 5.0,
+                                          vertical: 2.5,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFF3E8FF),
+                                          color: const Color(0xFFFFF5E1),
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
@@ -363,17 +337,17 @@ class StoreCardWithDistance extends StatelessWidget {
                                               children: [
                                                 const Icon(
                                                   Icons.schedule_rounded,
-                                                  size: 10,
-                                                  color: Color(0xFF7E22CE),
+                                                  size: 11,
+                                                  color: Color(0xFFE88900),
                                                 ),
                                                 const SizedBox(width: 1.5),
                                                 Text(
                                                   'schedule_order'.tr,
                                                   style: robotoBold.copyWith(
-                                                    fontWeight: FontWeight.w800,
-                                                    fontSize: 7.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    fontSize: 8.0,
                                                     color: const Color(
-                                                      0xFF7E22CE,
+                                                      0xFFE88900,
                                                     ),
                                                   ),
                                                 ),
@@ -384,8 +358,8 @@ class StoreCardWithDistance extends StatelessWidget {
                                                   ? 'available'.tr
                                                   : 'active'.tr,
                                               style: robotoMedium.copyWith(
-                                                fontSize: 8.0,
-                                                color: Colors.black87,
+                                                fontSize: 8.5,
+                                                color: Colors.black54,
                                               ),
                                             ),
                                           ],
@@ -410,11 +384,11 @@ class StoreCardWithDistance extends StatelessWidget {
                                         store.pickupTime!.trim() != 'null')
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 4.5,
-                                          vertical: 2.0,
+                                          horizontal: 5.0,
+                                          vertical: 2.5,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFFDF6EE),
+                                          color: const Color(0xFFEAF3FF),
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
@@ -429,17 +403,17 @@ class StoreCardWithDistance extends StatelessWidget {
                                               children: [
                                                 const Icon(
                                                   Icons.shopping_bag_outlined,
-                                                  size: 9.5,
-                                                  color: Color(0xFFE28B36),
+                                                  size: 10.5,
+                                                  color: Color(0xFF1976D2),
                                                 ),
                                                 const SizedBox(width: 1.5),
                                                 Text(
                                                   'store_pickup'.tr,
                                                   style: robotoBold.copyWith(
-                                                    fontWeight: FontWeight.w800,
-                                                    fontSize: 7.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    fontSize: 8.0,
                                                     color: const Color(
-                                                      0xFFE28B36,
+                                                      0xFF1976D2,
                                                     ),
                                                   ),
                                                 ),
@@ -448,8 +422,8 @@ class StoreCardWithDistance extends StatelessWidget {
                                             Text(
                                               store.pickupTime!.deliveryTimeTr,
                                               style: robotoMedium.copyWith(
-                                                fontSize: 8.0,
-                                                color: Colors.black87,
+                                                fontSize: 8.5,
+                                                color: Colors.black54,
                                               ),
                                             ),
                                           ],
@@ -465,55 +439,71 @@ class StoreCardWithDistance extends StatelessWidget {
 
                                     // 3. Delivery Chip
                                     if (isDelivery)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 4.5,
-                                          vertical: 2.0,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFF3FAF4),
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Row(
+                                      Builder(
+                                        builder: (context) {
+                                          final bool isFreeDeliveryOffer =
+                                              FreeDeliveryHelper.isFreeDeliveryOffer(
+                                                store,
+                                                distance: distance,
+                                              );
+                                          final String deliveryTitle =
+                                              isFreeDeliveryOffer
+                                              ? 'free_delivery'.tr
+                                              : 'delivery'.tr;
+
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 5.0,
+                                              vertical: 2.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFEAF7ED),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                const Icon(
-                                                  Icons.delivery_dining,
-                                                  size: 10,
-                                                  color: Color(0xFF1B8A29),
-                                                ),
-                                                const SizedBox(width: 1.5),
-                                                Text(
-                                                  'delivery'.tr,
-                                                  style: robotoBold.copyWith(
-                                                    fontWeight: FontWeight.w800,
-                                                    fontSize: 7.5,
-                                                    color: const Color(
-                                                      0xFF1B8A29,
+                                                Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    const Icon(
+                                                      Icons.delivery_dining,
+                                                      size: 11,
+                                                      color: Color(0xFF2E8B45),
                                                     ),
+                                                    const SizedBox(width: 1.5),
+                                                    Text(
+                                                      deliveryTitle,
+                                                      style: robotoBold
+                                                          .copyWith(
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                            fontSize: 8.0,
+                                                            color: const Color(
+                                                              0xFF2E8B45,
+                                                            ),
+                                                          ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                Text(
+                                                  FreeDeliveryHelper.getDeliveryFeeDisplay(
+                                                    store,
+                                                    distance: distance,
+                                                  ),
+                                                  style: robotoMedium.copyWith(
+                                                    fontSize: 8.5,
+                                                    color: Colors.black54,
                                                   ),
                                                 ),
                                               ],
                                             ),
-                                            Text(
-                                              FreeDeliveryHelper.getDeliveryFeeDisplay(
-                                                store,
-                                                distance: distance,
-                                              ),
-                                              style: robotoMedium.copyWith(
-                                                fontSize: 8.0,
-                                                color: Colors.black87,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                          );
+                                        },
                                       ),
                                   ],
                                 ),
@@ -527,9 +517,9 @@ class StoreCardWithDistance extends StatelessWidget {
                 ],
               ),
 
-              const SizedBox(height: 2),
-              const Divider(height: 1, color: Colors.black26),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
+              const Divider(height: 1, color: Colors.black12),
+              const SizedBox(height: 3),
 
               // --- 3. BOTTOM FOOTER: Open Now | Min Order | Delivery Time | Distance (km) ---
               Row(
@@ -539,8 +529,8 @@ class StoreCardWithDistance extends StatelessWidget {
                   // 1. Open Now / Closed Pill: "Open Now •"
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 5.5,
-                      vertical: 1.5,
+                      horizontal: 6.0,
+                      vertical: 2.0,
                     ),
                     decoration: BoxDecoration(
                       color: isOpen
@@ -552,8 +542,8 @@ class StoreCardWithDistance extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 4,
-                          height: 4,
+                          width: 4.5,
+                          height: 4.5,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: isOpen
@@ -561,11 +551,11 @@ class StoreCardWithDistance extends StatelessWidget {
                                 : Colors.red,
                           ),
                         ),
-                        const SizedBox(width: 2.5),
+                        const SizedBox(width: 3.0),
                         Text(
                           isOpen ? 'open_now'.tr : 'closed'.tr,
                           style: robotoBold.copyWith(
-                            fontSize: 8.5,
+                            fontSize: 9.0,
                             color: isOpen
                                 ? const Color(0xFF1B8A29)
                                 : Colors.red,
@@ -576,7 +566,7 @@ class StoreCardWithDistance extends StatelessWidget {
                   ),
 
                   // Divider after Open/Closed
-                  Container(width: 1, height: 10, color: Colors.grey.shade300),
+                  Container(width: 1, height: 11, color: Colors.grey.shade300),
 
                   // 2. Min Order: "Min. order SAR 30"
                   Flexible(
@@ -585,14 +575,14 @@ class StoreCardWithDistance extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: robotoRegular.copyWith(
-                        fontSize: 9.5,
-                        color: Colors.grey.shade700,
+                        fontSize: 10.0,
+                        color: Colors.grey.shade500,
                       ),
                     ),
                   ),
 
                   // Divider after Min Order
-                  Container(width: 1, height: 10, color: Colors.grey.shade300),
+                  Container(width: 1, height: 11, color: Colors.grey.shade300),
 
                   // 3. Delivery Time: "15-40 min 🕒"
                   Row(
@@ -600,8 +590,8 @@ class StoreCardWithDistance extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.access_time_rounded,
-                        size: 11.5,
-                        color: Colors.grey.shade500,
+                        size: 12.0,
+                        color: Colors.grey.shade400,
                       ),
                       const SizedBox(width: 2),
                       Text(
@@ -610,15 +600,15 @@ class StoreCardWithDistance extends StatelessWidget {
                             ? store.deliveryTime!.deliveryTimeTr
                             : 'delivery'.tr,
                         style: robotoRegular.copyWith(
-                          fontSize: 9.5,
-                          color: Colors.grey.shade700,
+                          fontSize: 10.0,
+                          color: Colors.grey.shade500,
                         ),
                       ),
                     ],
                   ),
 
                   // Divider after Delivery Time
-                  Container(width: 1, height: 10, color: Colors.grey.shade300),
+                  Container(width: 1, height: 11, color: Colors.grey.shade300),
 
                   // 4. Distance: "4.3 km 📍"
                   Row(
@@ -626,15 +616,15 @@ class StoreCardWithDistance extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.location_on_outlined,
-                        size: 11.5,
-                        color: Colors.grey.shade500,
+                        size: 12.0,
+                        color: Colors.grey.shade400,
                       ),
                       const SizedBox(width: 2),
                       Text(
                         '${distance.toStringAsFixed(1)} ${'km'.tr}',
                         style: robotoRegular.copyWith(
-                          fontSize: 9.5,
-                          color: Colors.grey.shade700,
+                          fontSize: 10.0,
+                          color: Colors.grey.shade500,
                         ),
                       ),
                     ],
@@ -644,7 +634,7 @@ class StoreCardWithDistance extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      ),),
     );
   }
 }
@@ -693,13 +683,13 @@ class StoreCardWithDistanceShimmer extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Store Logo 54x54
+                  // Store Logo 62x62
                   Container(
-                    width: 54,
-                    height: 54,
+                    width: 62,
+                    height: 62,
                     decoration: BoxDecoration(
                       color: Theme.of(context).shadowColor,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   const SizedBox(width: 8),

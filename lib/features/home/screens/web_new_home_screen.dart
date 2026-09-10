@@ -324,7 +324,7 @@ class _WebNewHomeScreenState extends State<WebNewHomeScreen> {
                         itemView: ItemsView(
                           isStore: true,
                           items: null,
-                          stores: storeController.storeModel?.stores,
+                          stores: storeController.getFilteredStoreList(),
                           padding: EdgeInsets.symmetric(
                             horizontal: ResponsiveHelper.isDesktop(context)
                                 ? Dimensions.paddingSizeExtraSmall

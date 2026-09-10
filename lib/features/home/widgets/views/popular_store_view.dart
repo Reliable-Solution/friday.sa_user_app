@@ -14,15 +14,19 @@ class PopularStoreView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: Dimensions.paddingSizeExtraSmall,
-      ),
-      child: GetBuilder<StoreController>(
-        builder: (storeController) {
-          List<Store>? storeList = storeController.popularStoreList;
+    return GetBuilder<StoreController>(
+      builder: (storeController) {
+        List<Store>? storeList = storeController.popularStoreList;
 
-          return Column(
+        if (storeList != null && storeList.isEmpty) {
+          return const SizedBox();
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(
+            vertical: Dimensions.paddingSizeExtraSmall,
+          ),
+          child: Column(
             children: [
               Padding(
                 padding: const EdgeInsets.only(
@@ -59,9 +63,9 @@ class PopularStoreView extends StatelessWidget {
                     : const PopularStoreShimmer(),
               ),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

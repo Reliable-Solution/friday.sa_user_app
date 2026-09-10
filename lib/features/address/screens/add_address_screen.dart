@@ -95,9 +95,13 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       _floorController.text = widget.address!.floor ?? '';
     } else if (Get.find<ProfileController>().userInfoModel != null &&
         _contactPersonNameController.text.isEmpty) {
-      _contactPersonNameController.text =
-          '${Get.find<ProfileController>().userInfoModel!.fName} ${Get.find<ProfileController>().userInfoModel!.lName}';
-      splitPhoneNumber(Get.find<ProfileController>().userInfoModel!.phone!);
+      final user = Get.find<ProfileController>().userInfoModel!;
+      String fName = (user.fName == null || user.fName == 'null') ? '' : user.fName!;
+      String lName = (user.lName == null || user.lName == 'null') ? '' : user.lName!;
+      _contactPersonNameController.text = '$fName $lName'.trim();
+      if (user.phone != null && user.phone != 'null') {
+        splitPhoneNumber(user.phone!);
+      }
     }
   }
 

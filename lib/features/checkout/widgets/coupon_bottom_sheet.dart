@@ -131,26 +131,64 @@ class CouponBottomSheet extends StatelessWidget {
                             )
                           : Column(
                               children: [
-                                Image.asset(Images.noCoupon, height: 70),
-                                const SizedBox(
-                                  height: Dimensions.paddingSizeSmall,
-                                ),
-                                Text(
-                                  'no_promo_available'.tr,
-                                  style: robotoMedium,
-                                ),
-                                const SizedBox(
-                                  height: Dimensions.paddingSizeExtraSmall,
-                                ),
-                                Text(
-                                  '${'please_add_manually_or_collect_promo_from'.tr}'
-                                  ' ${Get.find<SplashController>().configModel!.businessName!}',
-                                  style: robotoMedium.copyWith(
-                                    fontSize: Dimensions.fontSizeSmall,
-                                    color: Theme.of(context).disabledColor,
+                                const SizedBox(height: 12),
+                                Container(
+                                  width: 80,
+                                  height: 80,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(
+                                      colors: [
+                                        Theme.of(context).primaryColor.withValues(alpha: 0.16),
+                                        Theme.of(context).primaryColor.withValues(alpha: 0.03),
+                                      ],
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: Container(
+                                      width: 56,
+                                      height: 56,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Theme.of(context).cardColor,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Theme.of(context).primaryColor.withValues(alpha: 0.18),
+                                            blurRadius: 14,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Icon(
+                                        Icons.confirmation_number_outlined,
+                                        size: 28,
+                                        color: Theme.of(context).primaryColor,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(height: 50),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'no_promo_available'.tr,
+                                  style: robotoBold.copyWith(
+                                    fontSize: Dimensions.fontSizeDefault,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                                  child: Text(
+                                    '${'please_add_manually_or_collect_promo_from'.tr}'
+                                    ' ${Get.find<SplashController>().configModel!.businessName!}',
+                                    style: robotoRegular.copyWith(
+                                      fontSize: Dimensions.fontSizeSmall,
+                                      color: Theme.of(context).disabledColor,
+                                      height: 1.35,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
                               ],
                             )
                     : const Center(child: CircularProgressIndicator());

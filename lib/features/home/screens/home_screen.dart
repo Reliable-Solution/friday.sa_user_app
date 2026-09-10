@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/rendering.dart';
-import 'package:friday_sa/common/widgets/custom_image.dart';
 import 'package:friday_sa/features/banner/controllers/banner_controller.dart';
 import 'package:friday_sa/features/brands/controllers/brands_controller.dart';
 import 'package:friday_sa/features/home/controllers/advertisement_controller.dart';
@@ -43,6 +42,7 @@ import 'package:friday_sa/features/home/screens/web_new_home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/features/home/widgets/module_view.dart';
+import 'package:friday_sa/features/home/widgets/auto_scrolling_module_icon_widget.dart';
 import 'package:friday_sa/features/parcel/screens/parcel_category_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -59,7 +59,7 @@ class HomeScreen extends StatefulWidget {
       Get.find<StoreController>().getVisitAgainStoreList(
         fromModule: fromModule,
       );
-    }
+     }
     if (Get.find<SplashController>().module != null &&
         !Get.find<SplashController>()
             .configModel!
@@ -323,9 +323,6 @@ class _HomeScreenState extends State<HomeScreen> {
         bool isTaxi =
             splashController.module != null &&
             splashController.module!.moduleType.toString() == AppConstants.taxi;
-        debugPrint(
-          'object bool $isGrocery $isTaxi $isParcel $isPharmacy $isFood $isShop $showMobileModule',
-        );
         return GetBuilder<HomeController>(
           builder: (homeController) {
             return Scaffold(
@@ -482,35 +479,33 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     .resetStoreData();
                                               },
                                               borderRadius:
-                                                  BorderRadius.circular(
-                                                    Dimensions.radiusDefault,
-                                                  ),
+                                                  BorderRadius.circular(50),
                                               child: Container(
-                                                padding: const EdgeInsets.all(
-                                                  4.5,
-                                                ),
-                                                decoration: const BoxDecoration(
+                                                height: 32,
+                                                width: 32,
+                                                decoration: BoxDecoration(
+                                                  color: Theme.of(context).primaryColor,
+                                                  shape: BoxShape.circle,
                                                   boxShadow: [
                                                     BoxShadow(
-                                                      spreadRadius: -2,
-                                                      blurRadius: 02,
+                                                      color: Theme.of(context)
+                                                          .primaryColor
+                                                          .withValues(alpha: 0.3),
+                                                      blurRadius: 4,
+                                                      offset: const Offset(0, 1.5),
                                                     ),
                                                   ],
-                                                  color: Colors.white,
-                                                  shape: BoxShape.circle,
                                                 ),
-                                                child: Icon(
+                                                alignment: Alignment.center,
+                                                child: const Icon(
                                                   Icons.arrow_back,
                                                   size: 18,
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).textTheme.bodyLarge!.color,
+                                                  color: Colors.white,
                                                 ),
                                               ),
                                             ),
                                             const SizedBox(
-                                              width: Dimensions
-                                                  .paddingSizeExtraSmall,
+                                              width: 8,
                                             ),
                                           ],
                                           Expanded(
@@ -675,42 +670,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                                       ?.length !=
                                                   1) ...[
                                             const SizedBox(width: 8),
-                                            InkWell(
+                                            AutoScrollingModuleIconWidget(
+                                              moduleList: splashController.moduleList!,
                                               onTap: () {
-                                                splashController
-                                                    .removeModule();
-                                                Get.find<StoreController>()
-                                                    .resetStoreData();
+                                                splashController.removeModule();
+                                                Get.find<StoreController>().resetStoreData();
                                               },
-                                              child: Container(
-                                                height: 30,
-                                                width: 30,
-                                                padding: const EdgeInsets.all(3.5),
-                                                decoration: BoxDecoration(
-                                                  color: Theme.of(context)
-                                                      .cardColor,
-                                                  shape: BoxShape.circle,
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      color: Colors.black
-                                                          .withValues(alpha: 0.08),
-                                                      blurRadius: 4,
-                                                      offset: const Offset(0, 1),
-                                                    ),
-                                                  ],
-                                                ),
-                                                child: ClipOval(
-                                                  child: CustomImage(
-                                                    image: splashController
-                                                            .module
-                                                            ?.iconFullUrl ??
-                                                        '',
-                                                    fit: BoxFit.contain,
-                                                    height: 23,
-                                                    width: 23,
-                                                  ),
-                                                ),
-                                              ),
                                             ),
                                           ],
                                         ],
@@ -874,6 +839,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   scrollController:
                                                       _scrollController,
                                                   totalSize: storeController
+                                                      .getFilteredStoreList()
+                                                      ?.length ??
+                                                      storeController
                                                       .storeModel
                                                       ?.totalSize,
                                                   offset: storeController
@@ -891,9 +859,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     items: null,
                                                     isFoodOrGrocery:
                                                         isFood || isGrocery,
-                                                    stores: storeController
-                                                        .storeModel
-                                                        ?.stores,
+                                                    stores: storeController.getFilteredStoreList(),
                                                     padding: EdgeInsets.symmetric(
                                                       horizontal:
                                                           ResponsiveHelper.isDesktop(

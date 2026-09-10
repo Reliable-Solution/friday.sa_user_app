@@ -196,18 +196,43 @@ class CustomDropdownState<T> extends State<CustomDropdown<T?>>
     );
   }
 
+  @override
+  void dispose() {
+    if (_isOpen) {
+      try {
+        _overlayEntry.remove();
+      } catch (_) {}
+      _isOpen = false;
+    }
+    _animationController.dispose();
+    super.dispose();
+  }
+
   Future<void> _toggleDropdown({bool close = false}) async {
+    if (!mounted) return;
     if (_isOpen || close) {
-      await _animationController.reverse();
-      this._overlayEntry.remove();
-      setState(() {
-        _isOpen = false;
-      });
+      try {
+        await _animationController.reverse();
+      } catch (_) {}
+      if (_isOpen) {
+        try {
+          _overlayEntry.remove();
+        } catch (_) {}
+      }
+      if (mounted) {
+        setState(() {
+          _isOpen = false;
+        });
+      }
     } else {
-      this._overlayEntry = this._createOverlayEntry();
-      Overlay.of(context).insert(this._overlayEntry);
-      setState(() => _isOpen = true);
-      _animationController.forward();
+      _overlayEntry = _createOverlayEntry();
+      Overlay.of(context).insert(_overlayEntry);
+      if (mounted) {
+        setState(() => _isOpen = true);
+      }
+      try {
+        _animationController.forward();
+      } catch (_) {}
     }
   }
 }

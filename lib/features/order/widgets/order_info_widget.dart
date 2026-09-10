@@ -76,40 +76,32 @@ class OrderInfoWidget extends StatelessWidget {
                 ? SizedBox(
                     height:
                         DateConverter.isBeforeTime(order.scheduleAt) &&
-                            Get.find<SplashController>()
-                                .getModuleConfig(order.moduleType)
-                                .newVariation!
-                        ? (order.orderStatus != 'delivered' &&
-                                  order.orderStatus != 'failed' &&
-                                  order.orderStatus != 'canceled' &&
-                                  order.orderStatus != 'refund_requested' &&
-                                  order.orderStatus != 'refunded' &&
-                                  order.orderStatus !=
-                                      'refund_request_canceled')
-                              ? 280
-                              : 140
-                        : parcel ||
-                              prescriptionOrder ||
-                              (orderController.orderDetails!.isNotEmpty &&
-                                  orderController
-                                          .orderDetails![0]
-                                          .itemDetails!
-                                          .moduleType ==
-                                      'grocery') ||
-                              (orderController.orderDetails!.isNotEmpty &&
-                                  orderController
-                                          .orderDetails![0]
-                                          .itemDetails!
-                                          .moduleType ==
-                                      'ecommerce') ||
-                              (orderController.orderDetails!.isNotEmpty &&
-                                  orderController
-                                          .orderDetails![0]
-                                          .itemDetails!
-                                          .moduleType ==
-                                      'pharmacy')
-                        ? 140
-                        : 0,
+                                Get.find<SplashController>()
+                                    .getModuleConfig(order.moduleType)
+                                    .newVariation!
+                            ? 130
+                            : parcel ||
+                                    prescriptionOrder ||
+                                    (orderController.orderDetails!.isNotEmpty &&
+                                        orderController
+                                                .orderDetails![0]
+                                                .itemDetails!
+                                                .moduleType ==
+                                            'grocery') ||
+                                    (orderController.orderDetails!.isNotEmpty &&
+                                        orderController
+                                                .orderDetails![0]
+                                                .itemDetails!
+                                                .moduleType ==
+                                            'ecommerce') ||
+                                    (orderController.orderDetails!.isNotEmpty &&
+                                        orderController
+                                                .orderDetails![0]
+                                                .itemDetails!
+                                                .moduleType ==
+                                            'pharmacy')
+                                ? 130
+                                : 0,
                   )
                 : const SizedBox(),
 

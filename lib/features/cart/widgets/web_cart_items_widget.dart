@@ -8,6 +8,7 @@ import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/web_constrained_box.dart';
 import 'package:friday_sa/features/cart/widgets/cart_item_widget.dart';
+import 'package:friday_sa/features/store/controllers/store_controller.dart';
 import 'package:friday_sa/features/store/screens/store_screen.dart';
 
 class WebCardItemsWidget extends StatelessWidget {
@@ -70,17 +71,28 @@ class WebCardItemsWidget extends StatelessWidget {
                         ),
                         child: TextButton.icon(
                           onPressed: () {
+                            final storeId = cartController.cartList[0].item!.storeId;
+                            final cachedStore = Get.find<StoreController>().cartStore;
+                            print("🛒 [WEB CART] 👉 'ADD MORE ITEMS' TAPPED! StoreID: $storeId, CachedStore: ${cachedStore?.name} (ID: ${cachedStore?.id})");
+
+                            // If coming directly from store screen, simply pop back to it
+                            if (Get.previousRoute.contains('/store') &&
+                                Get.find<StoreController>().store?.id == storeId) {
+                              Get.back();
+                              return;
+                            }
+
                             cartController.forcefullySetModule(
                               cartController.cartList[0].item!.moduleId!,
                             );
                             Get.toNamed(
                               RouteHelper.getStoreRoute(
-                                id: cartController.cartList[0].item!.storeId,
+                                id: storeId,
                                 page: 'item',
                               ),
                               arguments: StoreScreen(
-                                store: Store(
-                                  id: cartController.cartList[0].item!.storeId,
+                                store: cachedStore ?? Store(
+                                  id: storeId,
                                 ),
                                 fromModule: false,
                               ),

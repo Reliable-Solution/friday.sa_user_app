@@ -22,7 +22,8 @@ import 'package:friday_sa/common/widgets/item_bottom_sheet.dart';
 import 'package:friday_sa/features/item/screens/item_details_screen.dart';
 import 'package:friday_sa/features/item/domain/services/item_service_interface.dart';
 import 'package:friday_sa/features/store/controllers/store_controller.dart';
-import 'package:friday_sa/features/store/domain/models/store_model.dart' as store_model;
+import 'package:friday_sa/features/store/domain/models/store_model.dart'
+    as store_model;
 
 class ItemController extends GetxController implements GetxService {
   ItemController({required this.itemServiceInterface});
@@ -568,7 +569,7 @@ class ItemController extends GetxController implements GetxService {
         item.addOns,
       );
     } else {
-      if(_quantity == 1) {
+      if (_quantity == 1) {
         _quantity = 1;
       } else {
         _quantity = 0;
@@ -596,8 +597,9 @@ class ItemController extends GetxController implements GetxService {
   }) async {
     _stockError = null;
     int oldQty = _quantity!;
-    
-    bool moduleStock = Get.find<SplashController>().configModel!.moduleConfig!.module!.stock!;
+
+    bool moduleStock =
+        Get.find<SplashController>().configModel!.moduleConfig!.module!.stock!;
 
     _quantity = await itemServiceInterface.setQuantity(
       isIncrement,
@@ -607,17 +609,22 @@ class ItemController extends GetxController implements GetxService {
       quantityLimit,
       getxSnackBar: getxSnackBar,
     );
-    
-    if(isIncrement && _quantity == oldQty) {
+
+    if (isIncrement && _quantity == oldQty) {
       if (moduleStock && _quantity! >= stock!) {
         _stockError = 'out_of_stock'.tr;
         showCustomSnackBar(
           'more_stock_is_not_available'.tr,
           getXSnackBar: getxSnackBar,
         );
-      } else if (quantityLimit != null && _quantity! >= quantityLimit && quantityLimit != 0) {
+      } else if (quantityLimit != null &&
+          _quantity! >= quantityLimit &&
+          quantityLimit != 0) {
         _stockError = '${'maximum_quantity_limit'.tr} $quantityLimit';
-        showCustomSnackBar('${'maximum_quantity_limit'.tr} $quantityLimit', getXSnackBar: getxSnackBar);
+        showCustomSnackBar(
+          '${'maximum_quantity_limit'.tr} $quantityLimit',
+          getXSnackBar: getxSnackBar,
+        );
       }
     }
     update();
@@ -772,16 +779,20 @@ class ItemController extends GetxController implements GetxService {
       showStoreClosedSnackbar();
     } else if (item.storeOpen == null) {
       Get.find<StoreController>()
-          .getStoreDetails(store_model.Store(id: item.storeId), false, fromCart: true)
+          .getStoreDetails(
+            store_model.Store(id: item.storeId),
+            false,
+            fromCart: true,
+          )
           .then((value) {
-        if (Get.find<StoreController>().store != null &&
-            (Get.find<StoreController>().store!.open == 0 ||
-                Get.find<StoreController>().store!.active == false)) {
-          showStoreClosedSnackbar();
-        } else {
-          _executeAddToCart(item, context, inStore, isCampaign);
-        }
-      });
+            if (Get.find<StoreController>().store != null &&
+                (Get.find<StoreController>().store!.open == 0 ||
+                    Get.find<StoreController>().store!.active == false)) {
+              showStoreClosedSnackbar();
+            } else {
+              _executeAddToCart(item, context, inStore, isCampaign);
+            }
+          });
     } else {
       _executeAddToCart(item, context, inStore, isCampaign);
     }
@@ -889,23 +900,23 @@ class ItemController extends GetxController implements GetxService {
         item.moduleType == AppConstants.food) {
       ResponsiveHelper.isMobile(context)
           ? Get.bottomSheet(
-            ItemBottomSheet(
-              item: item,
-              inStorePage: inStore,
-              isCampaign: isCampaign,
-            ),
-            backgroundColor: Colors.transparent,
-            isScrollControlled: true,
-          )
-          : Get.dialog(
-            Dialog(
-              child: ItemBottomSheet(
+              ItemBottomSheet(
                 item: item,
                 inStorePage: inStore,
                 isCampaign: isCampaign,
               ),
-            ),
-          );
+              backgroundColor: Colors.transparent,
+              isScrollControlled: true,
+            )
+          : Get.dialog(
+              Dialog(
+                child: ItemBottomSheet(
+                  item: item,
+                  inStorePage: inStore,
+                  isCampaign: isCampaign,
+                ),
+              ),
+            );
     } else {
       Get.toNamed(
         RouteHelper.getItemDetailsRoute(item.id, inStore),

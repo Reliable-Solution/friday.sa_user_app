@@ -271,24 +271,23 @@ class BottomSection extends StatelessWidget {
               SizedBox(
                 height: storeId == null ? Dimensions.paddingSizeSmall : 0,
               ),
-              storeId == null
-                  ? Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              (storeId == null && discount > 0)
+                  ? Column(
                       children: [
-                        Text('discount'.tr, style: robotoRegular),
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('\u{200E}- ', style: robotoRegular),
+                            Text('discount'.tr, style: robotoRegular),
                             PriceConverter.convertAnimationPrice(
                               discount,
                               textStyle: robotoRegular,
                             ),
                           ],
                         ),
+                        const SizedBox(height: Dimensions.paddingSizeSmall),
                       ],
                     )
                   : const SizedBox(),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
               (couponController.discount! > 0 || couponController.freeDelivery)
                   ? Column(
                       children: [
@@ -305,17 +304,9 @@ class BottomSection extends StatelessWidget {
                                       color: Theme.of(context).primaryColor,
                                     ),
                                   )
-                                : Row(
-                                    children: [
-                                      Text(
-                                        '\u{200E}- ',
-                                        style: robotoRegular,
-                                      ),
-                                      PriceConverter.convertAnimationPrice(
-                                        couponController.discount,
-                                        textStyle: robotoRegular,
-                                      ),
-                                    ],
+                                : PriceConverter.convertAnimationPrice(
+                                    couponController.discount,
+                                    textStyle: robotoRegular,
                                   ),
                           ],
                         ),
@@ -330,14 +321,9 @@ class BottomSection extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text('referral_discount'.tr, style: robotoRegular),
-                            Row(
-                              children: [
-                                Text('\u{200E}- ', style: robotoRegular),
-                                PriceConverter.convertAnimationPrice(
-                                  referralDiscount,
-                                  textStyle: robotoRegular,
-                                ),
-                              ],
+                            PriceConverter.convertAnimationPrice(
+                              referralDiscount,
+                              textStyle: robotoRegular,
                             ),
                           ],
                         ),
@@ -345,7 +331,7 @@ class BottomSection extends StatelessWidget {
                       ],
                     )
                   : const SizedBox(),
-              storeId == null
+              (storeId == null && tax > 0)
                   ? Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -353,23 +339,15 @@ class BottomSection extends StatelessWidget {
                           '${'vat_tax'.tr} ${taxIncluded ? 'tax_included'.tr : ''} ($taxPercent%)',
                           style: robotoRegular,
                         ),
-                        Row(
-                          children: [
-                            Text(
-                              taxIncluded ? '' : '\u{200E}+ ',
-                              style: robotoRegular,
-                            ),
-                            PriceConverter.convertAnimationPrice(
-                              tax,
-                              textStyle: robotoRegular,
-                            ),
-                          ],
+                        PriceConverter.convertAnimationPrice(
+                          tax,
+                          textStyle: robotoRegular,
                         ),
                       ],
                     )
                   : const SizedBox(),
               SizedBox(
-                height: storeId == null ? Dimensions.paddingSizeSmall : 0,
+                height: (storeId == null && tax > 0) ? Dimensions.paddingSizeSmall : 0,
               ),
               (!takeAway &&
                       Get.find<SplashController>().configModel!.dmTipsStatus ==
@@ -378,14 +356,9 @@ class BottomSection extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('delivery_man_tips'.tr, style: robotoRegular),
-                        Row(
-                          children: [
-                            Text('\u{200E}+ ', style: robotoRegular),
-                            PriceConverter.convertAnimationPrice(
-                              checkoutController.tips,
-                              textStyle: robotoRegular,
-                            ),
-                          ],
+                        PriceConverter.convertAnimationPrice(
+                          checkoutController.tips,
+                          textStyle: robotoRegular,
                         ),
                       ],
                     )
@@ -406,14 +379,9 @@ class BottomSection extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('extra_packaging'.tr, style: robotoRegular),
-                        Row(
-                          children: [
-                            Text('\u{200E}+ ', style: robotoRegular),
-                            PriceConverter.convertAnimationPrice(
-                              checkoutController.store!.extraPackagingAmount,
-                              textStyle: robotoRegular,
-                            ),
-                          ],
+                        PriceConverter.convertAnimationPrice(
+                          checkoutController.store!.extraPackagingAmount,
+                          textStyle: robotoRegular,
                         ),
                       ],
                     )
@@ -432,6 +400,10 @@ class BottomSection extends StatelessWidget {
                   : Builder(
                       builder: (context) {
                         print("===... coupon $deliveryCharge");
+                        bool isFreeDelivery = deliveryCharge == 0 ||
+                            (couponController.coupon != null &&
+                                couponController.coupon!.couponType ==
+                                    'free_delivery');
                         return Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -444,27 +416,17 @@ class BottomSection extends StatelessWidget {
                                       color: Theme.of(context).disabledColor,
                                     ),
                                   )
-                                : (deliveryCharge == 0 ||
-                                      (couponController.coupon != null &&
-                                          couponController.coupon!.couponType ==
-                                              'free_delivery'))
+                                : isFreeDelivery
                                 ? Text(
                                     'free'.tr,
-                                    style: robotoRegular.copyWith(
-                                      color: Theme.of(context).primaryColor,
+                                    style: robotoMedium.copyWith(
+                                      color: Colors.green,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   )
-                                : Row(
-                                    children: [
-                                      Text(
-                                        '\u{200E}+ ',
-                                        style: robotoRegular,
-                                      ),
-                                      PriceConverter.convertAnimationPrice(
-                                        deliveryCharge,
-                                        textStyle: robotoRegular,
-                                      ),
-                                    ],
+                                : PriceConverter.convertAnimationPrice(
+                                    deliveryCharge,
+                                    textStyle: robotoRegular,
                                   ),
                           ],
                         );
@@ -491,16 +453,11 @@ class BottomSection extends StatelessWidget {
                               .additionalChargeName!,
                           style: robotoRegular,
                         ),
-                        Row(
-                          children: [
-                            Text('\u{200E}+ ', style: robotoRegular),
-                            PriceConverter.convertAnimationPrice(
-                              Get.find<SplashController>()
-                                  .configModel!
-                                  .additionCharge,
-                              textStyle: robotoRegular,
-                            ),
-                          ],
+                        PriceConverter.convertAnimationPrice(
+                          Get.find<SplashController>()
+                              .configModel!
+                              .additionCharge,
+                          textStyle: robotoRegular,
                         ),
                       ],
                     )
@@ -515,16 +472,11 @@ class BottomSection extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('paid_by_wallet'.tr, style: robotoRegular),
-                        Row(
-                          children: [
-                            Text('\u{200E}- ', style: robotoRegular),
-                            PriceConverter.convertAnimationPrice(
-                              Get.find<ProfileController>()
-                                  .userInfoModel!
-                                  .walletBalance,
-                              textStyle: robotoRegular,
-                            ),
-                          ],
+                        PriceConverter.convertAnimationPrice(
+                          Get.find<ProfileController>()
+                              .userInfoModel!
+                              .walletBalance,
+                          textStyle: robotoRegular,
                         ),
                       ],
                     )

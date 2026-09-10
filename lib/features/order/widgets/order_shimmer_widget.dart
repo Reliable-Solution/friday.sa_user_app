@@ -21,7 +21,7 @@ class OrderShimmerWidget extends StatelessWidget {
             mainAxisSpacing: ResponsiveHelper.isDesktop(context)
                 ? Dimensions.paddingSizeExtremeLarge
                 : 0.01,
-            childAspectRatio: ResponsiveHelper.isDesktop(context) ? 5 : 3.7,
+            childAspectRatio: ResponsiveHelper.isDesktop(context) ? 5 : 3.2,
             crossAxisCount: ResponsiveHelper.isMobile(context) ? 1 : 2,
           ),
           physics: const NeverScrollableScrollPhysics(),

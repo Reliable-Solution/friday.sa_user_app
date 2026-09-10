@@ -215,20 +215,38 @@ class CategoryItemScreenState extends State<CategoryItemScreen>
                             ),
                           ),
                     centerTitle: false,
-                    leading: IconButton(
-                      padding: EdgeInsets.zero,
-                      icon: const Padding(
-                        padding: EdgeInsets.only(left: 4),
-                        child: Icon(Icons.arrow_back_ios, size: 18),
+                    leading: Center(
+                      child: InkWell(
+                        onTap: () {
+                          if (catController.isSearching) {
+                            catController.toggleSearch();
+                          } else {
+                            Get.back();
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(50),
+                        child: Container(
+                          height: 34,
+                          width: 34,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Theme.of(context).primaryColor,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                blurRadius: 4,
+                                offset: const Offset(0, 1.5),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.arrow_back,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
                       ),
-                      color: Theme.of(context).textTheme.bodyLarge!.color,
-                      onPressed: () {
-                        if (catController.isSearching) {
-                          catController.toggleSearch();
-                        } else {
-                          Get.back();
-                        }
-                      },
                     ),
                     actions: [
                       !catController.isSearching

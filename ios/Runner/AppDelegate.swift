@@ -37,7 +37,8 @@ import SwiftUI
           result(FlutterError(code: "INVALID_ARGS", message: "Missing checkoutId", details: nil))
           return
         }
-        print("🚀 [Dhamen iOS] launchDhamen called with checkoutId: \(checkoutId)")
+        let paymentMethodStr = args["paymentMethod"] as? String
+        print("🚀 [Dhamen iOS] launchDhamen called with checkoutId: \(checkoutId), paymentMethod: \(paymentMethodStr ?? "nil")")
 
         if #available(iOS 15.0, *) {
           DispatchQueue.main.async {
@@ -45,7 +46,7 @@ import SwiftUI
             while let presented = topController.presentedViewController {
               topController = presented
             }
-            DhamenLauncher.launch(from: topController, checkoutId: checkoutId) { status in
+            DhamenLauncher.launch(from: topController, checkoutId: checkoutId, paymentMethod: paymentMethodStr) { status in
               switch status {
               case .success(let details):
                 if case .card(let amount) = details {
@@ -72,6 +73,20 @@ import SwiftUI
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
+
+  override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey : Any] = [:]
+  ) -> Bool {
+    ApplicationDelegate.shared.application(
+      app,
+      open: url,
+      sourceApplication: options[UIApplication.OpenURLOptionsKey.sourceApplication] as? String,
+      annotation: options[UIApplication.OpenURLOptionsKey.annotation]
+    )
+    return super.application(app, open: url, options: options)
+  }
 }
 
 // MARK: - DhamenSDK Bridge
@@ -81,6 +96,7 @@ public class DhamenLauncher {
   public static func launch(
     from viewController: UIViewController,
     checkoutId: String,
+    paymentMethod: String? = nil,
     completion: @escaping (DhamenSDKResult) -> Void
   ) {
     let scheme = "sa.elm.dhamen.payment"
@@ -92,15 +108,38 @@ public class DhamenLauncher {
     }
 
     let model = DhamenSDKModel(configuration: configuration)
-    let sdkView = SDKWrapperView(model: model, checkoutId: checkoutId, completion: { result in
+    var isHandled = false
+    weak var hostingRef: UIViewController?
+
+    let safeCompletion: (DhamenSDKResult) -> Void = { result in
+      guard !isHandled else { return }
+      isHandled = true
       print("💠 [Dhamen] Completion callback received: \(result)")
-      viewController.dismiss(animated: true) {
-        completion(result)
+      DispatchQueue.main.async {
+        if let hosting = hostingRef {
+          hosting.dismiss(animated: true) {
+            completion(result)
+          }
+        } else {
+          viewController.dismiss(animated: true) {
+            completion(result)
+          }
+        }
       }
-    })
+    }
+
+    let sdkView = SDKWrapperView(
+      model: model,
+      checkoutId: checkoutId,
+      paymentMethod: paymentMethod,
+      scheme: scheme,
+      completion: safeCompletion
+    )
 
     let hostingController = UIHostingController(rootView: sdkView)
-    hostingController.modalPresentationStyle = UIModalPresentationStyle.fullScreen
+    hostingRef = hostingController
+    hostingController.modalPresentationStyle = .overFullScreen
+    hostingController.view.backgroundColor = .clear
     viewController.present(hostingController, animated: true, completion: nil)
   }
 }
@@ -109,9 +148,12 @@ public class DhamenLauncher {
 struct SDKWrapperView: View {
   @ObservedObject var model: DhamenSDKModel
   let checkoutId: String
+  let paymentMethod: String?
+  let scheme: String
   let completion: (DhamenSDKResult) -> Void
   
   @State private var hasStarted = false
+  @State private var wasPresented = false
 
   var body: some View {
     ZStack {
@@ -121,7 +163,7 @@ struct SDKWrapperView: View {
           .progressViewStyle(CircularProgressViewStyle(tint: .black))
           .scaleEffect(2.0)
         
-        Text(hasStarted ? "Initializing Payment..." : "Starting Dhamen SDK...")
+        Text(hasStarted ? "Processing Payment..." : "Starting Dhamen SDK...")
           .font(.headline)
           .foregroundColor(.black)
       }
@@ -130,11 +172,22 @@ struct SDKWrapperView: View {
       if !hasStarted {
         hasStarted = true
         Task {
-          print("🚀 [Dhamen] Calling model.start with checkoutId: \(checkoutId)")
-          await model.start(paymentID: checkoutId)
+          // Apple Pay disabled for now -> Default to card payment
+          let selectedMethod: SelectedPaymentMethod = .card
+          await model.start(paymentID: checkoutId, paymentMethod: selectedMethod)
         }
       }
     }
     .dhamenSDK(model: model, completion: completion)
+    .dhamenSDKHandleAsyncPayment(scheme: scheme)
+    .onChange(of: model.dhamenSDKPresentationState) { state in
+      print("💠 [Dhamen] Presentation state changed to: \(state)")
+      if state == .presented {
+        wasPresented = true
+      } else if wasPresented && state == .notPresented {
+        print("💠 [Dhamen] SDK Sheet closed -> Dismissing hosting controller")
+        completion(.canceled)
+      }
+    }
   }
 }

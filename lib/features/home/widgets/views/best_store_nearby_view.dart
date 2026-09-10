@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:friday_sa/helper/free_delivery_helper.dart';
 import 'package:friday_sa/helper/price_converter.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:shimmer_animation/shimmer_animation.dart';
@@ -152,7 +151,7 @@ class BestStoreNearbyView extends StatelessWidget {
                                   ),
                             isPharmacy
                                 ? SizedBox(
-                                    height: 104,
+                                    height: 125,
                                     width: Get.width,
                                     child: ListView.builder(
                                       scrollDirection: Axis.horizontal,
@@ -237,38 +236,39 @@ class BestStoreNearbyView extends StatelessWidget {
                                                   ),
                                                 );
 
-                                        return Padding(
-                                          padding: const EdgeInsets.only(
-                                            right:
-                                                Dimensions.paddingSizeDefault,
-                                            top: 18,
-                                            bottom: 2,
-                                          ),
-                                          child: Stack(
-                                            clipBehavior: Clip.none,
-                                            children: [
-                                              InkWell(
-                                                onTap: () {
-                                                  if (store.open == 0 ||
-                                                      store.active == false) {
-                                                    showCustomSnackBar(
-                                                      'this_store_is_closed_now'
-                                                          .tr,
-                                                    );
-                                                  } else {
-                                                    Get.toNamed(
-                                                      RouteHelper
-                                                          .getStoreRoute(
-                                                        id: store.id,
-                                                        page: 'store',
-                                                      ),
-                                                      arguments: StoreScreen(
-                                                        store: store,
-                                                        fromModule: false,
-                                                      ),
-                                                    );
-                                                  }
-                                                },
+                                         return Opacity(
+                                           opacity: storeController.isOpenNow(store) ? 1.0 : 0.6,
+                                           child: Padding(
+                                             padding: const EdgeInsets.only(
+                                               right: Dimensions.paddingSizeDefault,
+                                               top: 18,
+                                               bottom: 2,
+                                             ),
+                                             child: Stack(
+                                               clipBehavior: Clip.none,
+                                               children: [
+                                                 InkWell(
+                                                   onTap: () {
+                                                     if (store.open == 0 ||
+                                                         store.active == false) {
+                                                       showCustomSnackBar(
+                                                         'this_store_is_closed_now'
+                                                             .tr,
+                                                       );
+                                                     } else {
+                                                       Get.toNamed(
+                                                         RouteHelper
+                                                             .getStoreRoute(
+                                                           id: store.id,
+                                                           page: 'store',
+                                                         ),
+                                                         arguments: StoreScreen(
+                                                           store: store,
+                                                           fromModule: false,
+                                                         ),
+                                                       );
+                                                     }
+                                                   },
                                                 child: Container(
                                                   width: 135,
                                                   padding:
@@ -362,79 +362,100 @@ class BestStoreNearbyView extends StatelessWidget {
                                                           fontSize: 8,
                                                         ),
                                                       ),
-                                                      if (FreeDeliveryHelper.isFreeDelivery(
-                                                        store,
-                                                      ))
-                                                        Padding(
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .only(
-                                                                top: 1,
-                                                              ),
-                                                          child: Row(
-                                                            mainAxisAlignment:
-                                                                MainAxisAlignment
-                                                                    .center,
-                                                            children: [
-                                                              Icon(
-                                                                Icons
-                                                                    .check_circle,
-                                                                size: 9,
-                                                                color: Theme.of(
-                                                                  context,
-                                                                ).primaryColor,
-                                                              ),
-                                                              const SizedBox(
-                                                                width: 2,
-                                                              ),
-                                                              Text(
-                                                                'free_delivery'
-                                                                    .tr,
-                                                                style: robotoMedium
-                                                                    .copyWith(
-                                                                  fontSize: 8,
-                                                                  color: Theme.of(
-                                                                    context,
-                                                                  ).primaryColor,
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ),
                                                       const SizedBox(
-                                                        height: 2,
+                                                        height: 3,
                                                       ),
-                                                      Container(
-                                                        padding:
-                                                            const EdgeInsets
-                                                                .symmetric(
+                                                      Builder(
+                                                        builder: (context) {
+                                                          bool isOpen =
+                                                              (store.open == 1) &&
+                                                              (store.active ??
+                                                                  true);
+                                                          if (Get.isRegistered<
+                                                              StoreController>()) {
+                                                            isOpen = Get.find<
+                                                                    StoreController>()
+                                                                .isOpenNow(store);
+                                                          }
+                                                          return Container(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
                                                               horizontal: 7,
                                                               vertical: 2,
                                                             ),
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).primaryColor
-                                                              .withValues(
-                                                                alpha: 0.1,
-                                                              ),
-                                                          borderRadius:
-                                                              BorderRadius
-                                                                  .circular(
-                                                                    50,
+                                                            decoration:
+                                                                BoxDecoration(
+                                                              color: isOpen
+                                                                  ? Theme.of(
+                                                                          context)
+                                                                      .primaryColor
+                                                                      .withValues(
+                                                                        alpha: 0.1,
+                                                                      )
+                                                                  : Theme.of(
+                                                                          context)
+                                                                      .colorScheme
+                                                                      .error
+                                                                      .withValues(
+                                                                        alpha: 0.1,
+                                                                      ),
+                                                              borderRadius:
+                                                                  BorderRadius
+                                                                      .circular(
+                                                                        50,
+                                                                      ),
+                                                            ),
+                                                            child: Row(
+                                                              mainAxisSize:
+                                                                  MainAxisSize
+                                                                      .min,
+                                                              children: [
+                                                                Container(
+                                                                  width: 5,
+                                                                  height: 5,
+                                                                  decoration:
+                                                                      BoxDecoration(
+                                                                    color: isOpen
+                                                                        ? Theme.of(
+                                                                                context)
+                                                                            .primaryColor
+                                                                        : Theme.of(
+                                                                                context)
+                                                                            .colorScheme
+                                                                            .error,
+                                                                    shape: BoxShape
+                                                                        .circle,
                                                                   ),
-                                                        ),
-                                                        child: Text(
-                                                          'visit_now'.tr,
-                                                          style: robotoMedium
-                                                              .copyWith(
-                                                            fontSize: 9,
-                                                            color: Theme.of(
-                                                              context,
-                                                            ).primaryColor,
-                                                          ),
-                                                        ),
+                                                                ),
+                                                                const SizedBox(
+                                                                  width: 3,
+                                                                ),
+                                                                Text(
+                                                                  isOpen
+                                                                      ? 'open_now'
+                                                                          .tr
+                                                                      : 'closed'
+                                                                          .tr,
+                                                                  style:
+                                                                      robotoMedium
+                                                                          .copyWith(
+                                                                    fontSize:
+                                                                        8.5,
+                                                                    color: isOpen
+                                                                        ? Theme.of(
+                                                                                context)
+                                                                            .primaryColor
+                                                                        : Theme.of(
+                                                                                context)
+                                                                            .colorScheme
+                                                                            .error,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          );
+                                                        },
                                                       ),
                                                     ],
                                                   ),
@@ -674,7 +695,8 @@ class BestStoreNearbyView extends StatelessWidget {
                                               ),
                                             ],
                                           ),
-                                        );
+                                        ),
+                                      );
                                       },
                                     ),
                                   ),
@@ -755,7 +777,7 @@ class BestStoreNearbyShimmer extends StatelessWidget {
               ),
         isPharmacy
             ? SizedBox(
-                height: 104,
+                height: 125,
                 width: Get.width,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,

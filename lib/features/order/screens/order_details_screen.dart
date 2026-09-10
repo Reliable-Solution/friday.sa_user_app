@@ -447,8 +447,14 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
       children: [
         !orderController.showCancelled
             ? Center(
-                child: SizedBox(
+                child: Container(
                   width: Dimensions.webMaxWidth,
+                  padding: ResponsiveHelper.isDesktop(context)
+                      ? EdgeInsets.zero
+                      : const EdgeInsets.symmetric(
+                          horizontal: Dimensions.paddingSizeDefault,
+                          vertical: Dimensions.paddingSizeSmall,
+                        ),
                   child: Row(
                     children: [
                       ((order.orderStatus == 'pending' &&
@@ -463,11 +469,8 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                 buttonText: parcel
                                     ? 'track_delivery'.tr
                                     : 'track_order'.tr,
-                                margin: ResponsiveHelper.isDesktop(context)
-                                    ? null
-                                    : const EdgeInsets.all(
-                                        Dimensions.paddingSizeSmall,
-                                      ),
+                                height: 48,
+                                radius: Dimensions.radiusDefault,
                                 onPressed: () async {
                                   _timer?.cancel();
                                   await Get.toNamed(
@@ -488,45 +491,46 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                   ? order.store!.cashPaymentPermission == 1
                                   : true))
                           ? Expanded(
-                              child: CustomButton(
-                                buttonText: 'switch_to_cod'.tr,
-                                margin: const EdgeInsets.all(
-                                  Dimensions.paddingSizeSmall,
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  left: Dimensions.paddingSizeSmall,
                                 ),
-                                onPressed: () {
-                                  Get.dialog(
-                                    ConfirmationDialog(
-                                      icon: Images.warning,
-                                      description: 'are_you_sure_to_switch'.tr,
-                                      onYesPressed: () {
-                                        if ((((_maxCodOrderAmount != null &&
-                                                        totalPrice <
-                                                            _maxCodOrderAmount!) ||
-                                                    _maxCodOrderAmount ==
-                                                        null ||
-                                                    _maxCodOrderAmount == 0) &&
-                                                !parcel) ||
-                                            parcel) {
-                                          orderController.switchToCOD(
-                                            order.id.toString(),
-                                          );
-                                        } else {
-                                          if (Get.isDialogOpen!) {
-                                            Get.back();
+                                child: CustomButton(
+                                  buttonText: 'switch_to_cod'.tr,
+                                  height: 48,
+                                  radius: Dimensions.radiusDefault,
+                                  onPressed: () {
+                                    Get.dialog(
+                                      ConfirmationDialog(
+                                        icon: Images.warning,
+                                        description: 'are_you_sure_to_switch'.tr,
+                                        onYesPressed: () {
+                                          if ((((_maxCodOrderAmount != null &&
+                                                          totalPrice <
+                                                              _maxCodOrderAmount!) ||
+                                                      _maxCodOrderAmount ==
+                                                          null ||
+                                                      _maxCodOrderAmount == 0) &&
+                                                  !parcel) ||
+                                              parcel) {
+                                            orderController.switchToCOD(
+                                              order.id.toString(),
+                                            );
+                                          } else {
+                                            if (Get.isDialogOpen!) {
+                                              Get.back();
+                                            }
+                                            showCustomSnackBar(
+                                              '${'you_cant_order_more_then'.tr} ${PriceConverter.convertPrice(_maxCodOrderAmount)} ${'in_cash_on_delivery'.tr}',
+                                            );
                                           }
-                                          showCustomSnackBar(
-                                            '${'you_cant_order_more_then'.tr} ${PriceConverter.convertPrice(_maxCodOrderAmount)} ${'in_cash_on_delivery'.tr}',
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  );
-                                },
+                                        },
+                                      ),
+                                    );
+                                  },
+                                ),
                               ),
                             )
-                          : const SizedBox(),
-                      order.orderStatus == 'pending'
-                          ? const SizedBox(width: Dimensions.paddingSizeSmall)
                           : const SizedBox(),
                       (order.orderStatus == 'pending' &&
                               (Get.find<AuthController>().isLoggedIn()
@@ -543,21 +547,22 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                          : false)))
                           ? Expanded(
                               child: Padding(
-                                padding: ResponsiveHelper.isDesktop(context)
-                                    ? EdgeInsets.zero
-                                    : const EdgeInsets.all(
-                                        Dimensions.paddingSizeSmall,
-                                      ),
+                                padding: const EdgeInsets.only(
+                                  left: Dimensions.paddingSizeSmall,
+                                ),
                                 child: TextButton(
                                   style: TextButton.styleFrom(
-                                    minimumSize: const Size(1, 50),
+                                    minimumSize: const Size(1, 48),
+                                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(
                                         Dimensions.radiusDefault,
                                       ),
                                       side: BorderSide(
-                                        width: 2,
-                                        color: Theme.of(context).disabledColor,
+                                        width: 1.5,
+                                        color: Theme.of(context)
+                                            .disabledColor
+                                            .withValues(alpha: 0.5),
                                       ),
                                     ),
                                   ),
@@ -576,7 +581,7 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                         : 'cancel_order'.tr,
                                     style: robotoBold.copyWith(
                                       color: Theme.of(context).disabledColor,
-                                      fontSize: Dimensions.fontSizeLarge,
+                                      fontSize: Dimensions.fontSizeDefault,
                                     ),
                                   ),
                                 ),

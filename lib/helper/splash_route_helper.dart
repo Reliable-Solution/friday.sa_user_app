@@ -17,16 +17,17 @@ import 'package:friday_sa/util/app_constants.dart';
 Future<void> route({NotificationBodyModel? body}) async {
   try {
     String minimumVersion = _getMinimumVersion() ?? "0";
-
-    print("=====> Splash Screen Version ${minimumVersion.toString()}");
-    bool isMaintenanceMode = Get.find<SplashController>().configModel?.maintenanceMode ?? false;
+    bool isMaintenanceMode =
+        Get.find<SplashController>().configModel?.maintenanceMode ?? false;
     bool needsUpdate = isHigherVersion(minimumVersion);
 
-    print("=======> Second Splash Screen Version $needsUpdate");
+    debugPrint(
+      "=====> Splash Screen: Version $minimumVersion, needsUpdate: $needsUpdate, maintenanceMode: $isMaintenanceMode",
+    );
 
-    if (isHigherVersion(minimumVersion) || isMaintenanceMode) {
-      print(
-        "========> Check Splash Screen Check - Navigating to Update Screen",
+    if (needsUpdate || isMaintenanceMode) {
+      debugPrint(
+        "========> Navigating to Update/Maintenance Screen (isUpdate: $needsUpdate)",
       );
       Get.offNamed(RouteHelper.getUpdateRoute(needsUpdate));
       return; // Explicit return to prevent further navigation
@@ -36,16 +37,34 @@ Future<void> route({NotificationBodyModel? body}) async {
       if (body != null) {
         _forNotificationRouteProcess(body);
       } else {
-        await _handleUserRouting();
+        await _handleUserRouting().timeout(
+          const Duration(seconds: 4),
+          onTimeout: () {
+            debugPrint(
+              '⏱️ [SPLASH] _handleUserRouting timed out -> navigating to fallback',
+            );
+            if (AddressHelper.getUserAddressFromSharedPref() != null) {
+              Get.offNamed(RouteHelper.getInitialRoute(fromSplash: true));
+            } else {
+              Get.find<LocationController>().navigateToLocationScreen(
+                'splash',
+                offNamed: true,
+              );
+            }
+          },
+        );
       }
     }
   } catch (e) {
     debugPrint('Route error: $e');
-    // On error, still check for update requirement as fallback
+    // On error, still check for update requirement or maintenance as fallback
     try {
       String minimumVersion = _getMinimumVersion() ?? "0";
-      if (isHigherVersion(minimumVersion)) {
-        Get.offNamed(RouteHelper.getUpdateRoute(true));
+      bool isMaintenanceMode =
+          Get.find<SplashController>().configModel?.maintenanceMode ?? false;
+      bool needsUpdate = isHigherVersion(minimumVersion);
+      if (needsUpdate || isMaintenanceMode) {
+        Get.offNamed(RouteHelper.getUpdateRoute(needsUpdate));
         return;
       }
     } catch (_) {}
@@ -133,8 +152,6 @@ void _forGuestUserRouteProcess() {
   if (AddressHelper.getUserAddressFromSharedPref() != null) {
     Get.offNamed(RouteHelper.getInitialRoute(fromSplash: true));
   } else {
-    "=======>>>> here get zone api call here -1".print;
-
     Get.find<LocationController>().navigateToLocationScreen(
       'splash',
       offNamed: true,

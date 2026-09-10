@@ -876,13 +876,16 @@ class AdminFreeDelivery {
     List<int>? storeIds;
     if (json['store_ids'] != null) {
       storeIds = [];
-      json['store_ids'].forEach((v) => storeIds!.add(int.parse(v.toString())));
+      json['store_ids'].forEach((v) {
+        int? id = int.tryParse(v.toString());
+        if (id != null) storeIds!.add(id);
+      });
     }
     return AdminFreeDelivery(
-      status: json['status'],
-      type: json['type'],
-      freeDeliveryOver: json['free_delivery_over'] as num?,
-      freeDeliveryKm: json['free_delivery_km'] as num?,
+      status: json['status'] == true || json['status'] == 1 || json['status'] == '1' || json['status'] == 'true',
+      type: json['type']?.toString(),
+      freeDeliveryOver: json['free_delivery_over'] != null ? num.tryParse(json['free_delivery_over'].toString()) : null,
+      freeDeliveryKm: json['free_delivery_km'] != null ? num.tryParse(json['free_delivery_km'].toString()) : null,
       storeIds: storeIds,
     );
   }

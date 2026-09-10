@@ -41,7 +41,7 @@ class SplashController extends GetxController implements GetxService {
   SplashController({required this.splashServiceInterface});
   final SplashServiceInterface splashServiceInterface;
 
-  bool isSplashVideoFinished = true;
+  bool isSplashVideoFinished = false;
 
   ConfigModel? _configModel;
   ConfigModel? get configModel => _configModel;
@@ -101,17 +101,17 @@ class SplashController extends GetxController implements GetxService {
 
   void changeCountry({String? baseUrl}) {
     Get.find<SharedPreferences>().setInt('country', _selectedCountryIndex);
-    //
-    // String? selectedUrl = baseUrl ??
-    //     (_countryModel != null && _selectedCountryIndex >= 0 && _selectedCountryIndex < _countryModel!.length
-    //         ? _countryModel![_selectedCountryIndex].url
-    //         : null);
-    //
-    // if (selectedUrl != null && selectedUrl.isNotEmpty) {
-    //   Get.find<SharedPreferences>().setString('baseUrl', selectedUrl);
-    //   AppConstants.baseUrl = selectedUrl;
-    //   Get.find<ApiClient>().updateBaseUrl(selectedUrl);
-    // }
+
+    String? selectedUrl = baseUrl ??
+        (_countryModel != null && _selectedCountryIndex >= 0 && _selectedCountryIndex < _countryModel!.length
+            ? _countryModel![_selectedCountryIndex].url
+            : null);
+
+    if (selectedUrl != null && selectedUrl.isNotEmpty) {
+      Get.find<SharedPreferences>().setString('baseUrl', selectedUrl);
+      AppConstants.baseUrl = selectedUrl;
+      Get.find<ApiClient>().updateBaseUrl(selectedUrl);
+    }
 
     update();
   }
@@ -125,8 +125,6 @@ class SplashController extends GetxController implements GetxService {
     bool fromDemoReset = false,
     bool fromCountry = false,
   }) async {
-    log("=======>>>> here get zone api call here 4 $source");
-
     getCountryData();
 
     _hasConnection = true;
@@ -136,7 +134,6 @@ class SplashController extends GetxController implements GetxService {
       response = await splashServiceInterface.getConfigData(
         source: DataSourceEnum.local,
       );
-      log("=======>>>> here get zone api call ${response.body}");
       _handleConfigResponse(
         response,
         loadModuleData,
@@ -149,6 +146,7 @@ class SplashController extends GetxController implements GetxService {
       getConfigData(
         loadModuleData: loadModuleData,
         loadLandingData: loadLandingData,
+        fromCountry: fromCountry, // pass fromCountry to prevent navigation in client call too
         source: DataSourceEnum.client,
       );
     } else {
@@ -260,14 +258,21 @@ class SplashController extends GetxController implements GetxService {
       _module = await splashServiceInterface.initSharedData();
     }
     _cacheModule = splashServiceInterface.getCacheModule();
-    log("_cacheModule ${_cacheModule?.toJson()}");
     setModule(_module, notify: false);
   }
 
   void setCacheConfigModule(ModuleModel? cacheModule) {
-    _configModel!.moduleConfig!.module = Module.fromJson(
-      _data!['module_config'][cacheModule!.moduleType],
-    );
+    if (_configModel != null &&
+        _configModel!.moduleConfig != null &&
+        _data != null &&
+        _data!['module_config'] != null &&
+        cacheModule != null &&
+        cacheModule.moduleType != null &&
+        _data!['module_config'][cacheModule.moduleType] != null) {
+      _configModel!.moduleConfig!.module = Module.fromJson(
+        _data!['module_config'][cacheModule.moduleType],
+      );
+    }
   }
 
   bool? showIntro() {
@@ -294,7 +299,12 @@ class SplashController extends GetxController implements GetxService {
     _module = module;
     splashServiceInterface.setModule(module);
     if (module != null) {
-      if (_configModel != null) {
+      if (_configModel != null &&
+          _configModel!.moduleConfig != null &&
+          _data != null &&
+          _data!['module_config'] != null &&
+          module.moduleType != null &&
+          _data!['module_config'][module.moduleType] != null) {
         _configModel!.moduleConfig!.module = Module.fromJson(
           _data!['module_config'][module.moduleType],
         );
@@ -330,11 +340,17 @@ class SplashController extends GetxController implements GetxService {
   }
 
   Module getModuleConfig(String? moduleType) {
-    Module module = Module.fromJson(_data!['module_config'][moduleType]);
-    moduleType == 'food'
-        ? module.newVariation = true
-        : module.newVariation = false;
-    return module;
+    if (_data != null &&
+        _data!['module_config'] != null &&
+        moduleType != null &&
+        _data!['module_config'][moduleType] != null) {
+      Module module = Module.fromJson(_data!['module_config'][moduleType]);
+      moduleType == 'food'
+          ? module.newVariation = true
+          : module.newVariation = false;
+      return module;
+    }
+    return Module();
   }
 
   Future<void> getModules({

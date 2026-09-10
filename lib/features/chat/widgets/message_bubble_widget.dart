@@ -32,12 +32,14 @@ class MessageBubbleWidget extends StatelessWidget {
         ? Container(
             margin: const EdgeInsets.symmetric(
               horizontal: 0.0,
-              vertical: Dimensions.paddingSizeDefault,
+              vertical: Dimensions.paddingSizeExtraSmall + 2,
             ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
             ),
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Dimensions.paddingSizeDefault,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -46,22 +48,23 @@ class MessageBubbleWidget extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(20.0),
+                      borderRadius: BorderRadius.circular(17.0),
                       child: CustomImage(
                         fit: BoxFit.cover,
-                        width: 40,
-                        height: 40,
+                        width: 34,
+                        height: 34,
                         image: '${user != null ? user!.imageFullUrl : ''}',
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: Dimensions.paddingSizeSmall),
                     Flexible(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.start,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (message.message != null)
+                          if (message.message != null &&
+                              message.message!.isNotEmpty)
                             Flexible(
                               child: Container(
                                 decoration: BoxDecoration(
@@ -69,21 +72,15 @@ class MessageBubbleWidget extends StatelessWidget {
                                     context,
                                   ).primaryColor.withValues(alpha: .10),
                                   borderRadius: const BorderRadius.only(
-                                    bottomRight: Radius.circular(
-                                      Dimensions.radiusDefault,
-                                    ),
-                                    topRight: Radius.circular(
-                                      Dimensions.radiusDefault,
-                                    ),
-                                    bottomLeft: Radius.circular(
-                                      Dimensions.radiusDefault,
-                                    ),
+                                    topLeft: Radius.circular(4),
+                                    topRight: Radius.circular(16),
+                                    bottomRight: Radius.circular(16),
+                                    bottomLeft: Radius.circular(16),
                                   ),
                                 ),
-                                padding: EdgeInsets.all(
-                                  message.message != null
-                                      ? Dimensions.paddingSizeDefault
-                                      : 0,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
                                 ),
                                 child: Text(
                                   message.message ?? '',
@@ -91,33 +88,37 @@ class MessageBubbleWidget extends StatelessWidget {
                                     color: Theme.of(
                                       context,
                                     ).textTheme.bodyLarge!.color,
-                                    fontSize: Dimensions.fontSizeSmall,
+                                    fontSize: Dimensions.fontSizeDefault,
+                                    height: 1.3,
                                   ),
                                 ),
                               ),
                             ),
-                          const SizedBox(height: 8.0),
-                          (message.fileFullUrl != null &&
-                                  message.fileFullUrl!.isNotEmpty)
-                              ? SizedBox(
-                                  width: 200,
-                                  child: ImageFileViewWidget(
-                                    currentMessage: message,
-                                    isRightMessage: true,
-                                  ),
-                                )
-                              : const SizedBox(),
+                          if (message.fileFullUrl != null &&
+                              message.fileFullUrl!.isNotEmpty) ...[
+                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                            SizedBox(
+                              width: 200,
+                              child: ImageFileViewWidget(
+                                currentMessage: message,
+                                isRightMessage: false,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-                Text(
-                  DateConverter.convertTodayYesterdayFormat(message.createdAt!),
-                  style: robotoRegular.copyWith(
-                    color: Theme.of(context).hintColor,
-                    fontSize: Dimensions.fontSizeSmall,
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(left: 44),
+                  child: Text(
+                    DateConverter.convertTodayYesterdayFormat(message.createdAt!),
+                    style: robotoRegular.copyWith(
+                      color: Theme.of(context).hintColor,
+                      fontSize: Dimensions.fontSizeExtraSmall,
+                    ),
                   ),
                 ),
               ],
@@ -128,7 +129,7 @@ class MessageBubbleWidget extends StatelessWidget {
               horizontal: Dimensions.paddingSizeDefault,
             ),
             margin: const EdgeInsets.symmetric(
-              vertical: Dimensions.paddingSizeDefault,
+              vertical: Dimensions.paddingSizeExtraSmall + 2,
             ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
@@ -159,60 +160,55 @@ class MessageBubbleWidget extends StatelessWidget {
                                               ? Theme.of(context).primaryColor
                                                     .withValues(alpha: 0.2)
                                               : const Color(0xffE8EEFA),
-                                          borderRadius: const BorderRadius.all(
-                                            Radius.circular(50),
+                                          borderRadius: const BorderRadius.only(
+                                            topLeft: Radius.circular(16),
+                                            topRight: Radius.circular(4),
+                                            bottomLeft: Radius.circular(16),
+                                            bottomRight: Radius.circular(16),
                                           ),
                                         ),
-                                        child: Container(
-                                          padding: EdgeInsets.all(
-                                            message.message != null
-                                                ? Dimensions.paddingSizeDefault
-                                                : 0,
-                                          ),
-                                          child: Text(
-                                            message.message ?? '',
-                                            style: robotoRegular.copyWith(
-                                              color: Theme.of(
-                                                context,
-                                              ).textTheme.bodyLarge?.color,
-                                              fontSize:
-                                                  Dimensions.fontSizeSmall,
-                                            ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 10,
+                                        ),
+                                        child: Text(
+                                          message.message ?? '',
+                                          style: robotoRegular.copyWith(
+                                            color: Theme.of(
+                                              context,
+                                            ).textTheme.bodyLarge?.color,
+                                            fontSize:
+                                                Dimensions.fontSizeDefault,
+                                            height: 1.3,
                                           ),
                                         ),
                                       ),
                                     )
                                   : const SizedBox(),
-                              SizedBox(
-                                height:
-                                    (message.message != null &&
-                                        message.message!.isNotEmpty)
-                                    ? Dimensions.paddingSizeSmall
-                                    : 0,
-                              ),
-                              (message.fileFullUrl != null &&
-                                      message.fileFullUrl!.isNotEmpty)
-                                  ? Directionality(
-                                      textDirection: TextDirection.rtl,
-                                      child: SizedBox(
-                                        width: 200,
-                                        child: ImageFileViewWidget(
-                                          currentMessage: message,
-                                          isRightMessage: true,
-                                        ),
-                                      ),
-                                    )
-                                  : const SizedBox(),
+                              if (message.fileFullUrl != null &&
+                                  message.fileFullUrl!.isNotEmpty) ...[
+                                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                                Directionality(
+                                  textDirection: TextDirection.rtl,
+                                  child: SizedBox(
+                                    width: 200,
+                                    child: ImageFileViewWidget(
+                                      currentMessage: message,
+                                      isRightMessage: true,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
                         const SizedBox(width: Dimensions.paddingSizeSmall),
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(20.0),
+                          borderRadius: BorderRadius.circular(17.0),
                           child: CustomImage(
                             fit: BoxFit.cover,
-                            width: 40,
-                            height: 40,
+                            width: 34,
+                            height: 34,
                             image: profileController.userInfoModel != null
                                 ? '${profileController.userInfoModel!.imageFullUrl}'
                                 : '',
@@ -220,24 +216,32 @@ class MessageBubbleWidget extends StatelessWidget {
                         ),
                       ],
                     ),
-                    Icon(
-                      message.isSeen == 1 ? Icons.done_all : Icons.check,
-                      size: 12,
-                      color: message.isSeen == 1
-                          ? Theme.of(context).primaryColor
-                          : Theme.of(context).disabledColor,
-                    ),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                    Text(
-                      DateConverter.convertTodayYesterdayFormat(
-                        message.createdAt!,
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 44),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            DateConverter.convertTodayYesterdayFormat(
+                              message.createdAt!,
+                            ),
+                            style: robotoRegular.copyWith(
+                              color: Theme.of(context).hintColor,
+                              fontSize: Dimensions.fontSizeExtraSmall,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            message.isSeen == 1 ? Icons.done_all : Icons.check,
+                            size: 14,
+                            color: message.isSeen == 1
+                                ? Theme.of(context).primaryColor
+                                : Theme.of(context).disabledColor,
+                          ),
+                        ],
                       ),
-                      style: robotoRegular.copyWith(
-                        color: Theme.of(context).hintColor,
-                        fontSize: Dimensions.fontSizeSmall,
-                      ),
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeLarge),
                   ],
                 );
               },

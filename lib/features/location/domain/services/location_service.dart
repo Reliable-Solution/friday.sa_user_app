@@ -187,7 +187,19 @@ class LocationService implements LocationServiceInterface {
       }
     } else {
       if (response.body is Map) {
-        showCustomSnackBar(response.body['error_message'] ?? response.bodyString);
+        String? rawError = response.body['error_message'];
+        if (rawError != null &&
+            (rawError.contains('Billing') ||
+                rawError.contains('Google Cloud') ||
+                rawError.contains('API key') ||
+                rawError.contains('REQUEST_DENIED') ||
+                rawError.contains('OVER_QUERY_LIMIT') ||
+                rawError.contains('http') ||
+                rawError.contains('console.cloud.google.com'))) {
+          showCustomSnackBar('unable_to_find_location'.tr);
+        } else if (rawError != null && rawError.isNotEmpty) {
+          showCustomSnackBar(rawError);
+        }
       }
     }
     return predictionList;

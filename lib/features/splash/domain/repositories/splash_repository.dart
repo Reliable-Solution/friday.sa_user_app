@@ -227,7 +227,6 @@ class SplashRepository implements SplashRepositoryInterface {
             (storeCategory) =>
                 moduleList!.add(ModuleModel.fromJson(storeCategory)),
           );
-          debugPrint('object Module ${moduleList.length}');
           LocalClient.organize(
             source,
             cacheId,

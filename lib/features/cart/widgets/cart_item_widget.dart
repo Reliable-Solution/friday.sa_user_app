@@ -130,16 +130,16 @@ class CartItemWidget extends StatelessWidget {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(
-                            Dimensions.radiusDefault,
+                            Dimensions.radiusSmall,
                           ),
                           child: CustomImage(
                             image: '${cart.item!.imageFullUrl}',
                             height: ResponsiveHelper.isDesktop(context)
-                                ? 100
-                                : 85,
+                                ? 90
+                                : 65,
                             width: ResponsiveHelper.isDesktop(context)
-                                ? 100
-                                : 85,
+                                ? 90
+                                : 65,
                             fit: BoxFit.cover,
                           ),
                         ),
@@ -358,30 +358,26 @@ class CartItemWidget extends StatelessWidget {
                           variationText!.isNotEmpty
                               ? Padding(
                                   padding: const EdgeInsets.only(
-                                    top: Dimensions.paddingSizeExtraSmall,
+                                    top: 4,
                                   ),
-                                  child: Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '${'variations'.tr}: ',
-                                        style: robotoMedium.copyWith(
-                                          fontSize: Dimensions.fontSizeSmall,
-                                        ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context).disabledColor.withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                                    ),
+                                    child: Text(
+                                      variationText,
+                                      style: robotoRegular.copyWith(
+                                        fontSize: Dimensions.fontSizeExtraSmall,
+                                        color: Theme.of(context).disabledColor,
                                       ),
-                                      Flexible(
-                                        child: Text(
-                                          variationText,
-                                          style: robotoRegular.copyWith(
-                                            fontSize: Dimensions.fontSizeSmall,
-                                            color: Theme.of(
-                                              context,
-                                            ).disabledColor,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                 )
                               : const SizedBox(),

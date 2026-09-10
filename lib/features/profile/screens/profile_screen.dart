@@ -92,10 +92,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                   MainAxisAlignment.spaceBetween,
                                               children: [
                                                 !ResponsiveHelper.isDesktop(context)
-                                                    ? IconButton(
-                                                        onPressed: Get.back,
-                                                        icon: const Icon(
-                                                          Icons.arrow_back_ios,
+                                                    ? InkWell(
+                                                        onTap: Get.back,
+                                                        borderRadius: BorderRadius.circular(50),
+                                                        child: Container(
+                                                          height: 34,
+                                                          width: 34,
+                                                          decoration: BoxDecoration(
+                                                            shape: BoxShape.circle,
+                                                            color: Theme.of(context).primaryColor,
+                                                            boxShadow: [
+                                                              BoxShadow(
+                                                                color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                                                blurRadius: 4,
+                                                                offset: const Offset(0, 1.5),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          alignment: Alignment.center,
+                                                          child: const Icon(
+                                                            Icons.arrow_back,
+                                                            color: Colors.white,
+                                                            size: 18,
+                                                          ),
                                                         ),
                                                       )
                                                     : const SizedBox(),

@@ -52,13 +52,32 @@ class _StoreItemSearchScreenState extends State<StoreItemSearchScreen> {
                   ),
                   child: Row(
                     children: [
-                      IconButton(
-                        onPressed: Get.back,
-                        icon: Icon(
-                          Icons.arrow_back_ios,
-                          color: Theme.of(context).primaryColor,
+                      InkWell(
+                        onTap: Get.back,
+                        borderRadius: BorderRadius.circular(50),
+                        child: Container(
+                          height: 34,
+                          width: 34,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Theme.of(context).primaryColor,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                blurRadius: 4,
+                                offset: const Offset(0, 1.5),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.arrow_back,
+                            color: Colors.white,
+                            size: 18,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
                       Expanded(
                         child: TextField(
                           controller: _searchController,

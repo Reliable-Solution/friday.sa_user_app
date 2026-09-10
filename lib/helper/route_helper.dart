@@ -951,10 +951,10 @@ class RouteHelper {
       ),
     ),
     GetPage(name: support, page: () => const SupportScreen()),
-    // GetPage(
-    //   name: update,
-    //   page: () => UpdateScreen(isUpdate: Get.parameters['update'] == 'true'),
-    // ),
+    GetPage(
+      name: update,
+      page: () => UpdateScreen(isUpdate: Get.parameters['update'] == 'true'),
+    ),
     GetPage(name: cart, page: () => getRoute(const CartScreen(fromNav: false))),
     GetPage(
       name: addAddress,
@@ -1339,9 +1339,9 @@ class RouteHelper {
       }
 
       // Check for maintenance mode
-      if (configModel.maintenanceMode == true) {
-        return const UpdateScreen(isUpdate: false);
-      }
+      // if (configModel.maintenanceMode == true) {
+      //   return const UpdateScreen(isUpdate: false);
+      // }
 
       // Check for address
       if (!byPuss) {

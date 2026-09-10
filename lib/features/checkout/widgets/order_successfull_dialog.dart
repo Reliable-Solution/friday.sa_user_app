@@ -10,6 +10,7 @@ import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/images.dart';
 import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/features/checkout/widgets/payment_failed_dialog.dart';
+import 'package:friday_sa/features/checkout/widgets/order_success_animation_widget.dart';
 
 class OrderSuccessfulDialog extends StatefulWidget {
   const OrderSuccessfulDialog({super.key, required this.orderID});
@@ -117,11 +118,13 @@ class _OrderSuccessfulDialogState extends State<OrderSuccessfulDialog> {
                         const SizedBox(
                           height: Dimensions.paddingSizeExtraLarge,
                         ),
-                        Image.asset(
-                          success ? Images.checked : Images.warning,
-                          width: 55,
-                          height: 55,
-                        ),
+                        success
+                            ? const OrderSuccessAnimationWidget(isDialog: true)
+                            : Image.asset(
+                                Images.warning,
+                                width: 55,
+                                height: 55,
+                              ),
                         const SizedBox(height: Dimensions.paddingSizeLarge),
 
                         Text(

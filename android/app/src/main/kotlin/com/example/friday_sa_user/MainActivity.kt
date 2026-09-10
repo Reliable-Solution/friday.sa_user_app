@@ -11,7 +11,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Register Dhamen SDK
+        // Register Dhamen SDK as early as possible
         DhamenLauncher.register(this)
     }
 
@@ -21,30 +21,40 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "launchDhamen") {
                 val checkoutId = call.argument<String>("checkoutId")
+                println("💠 [NATIVE] launchDhamen method hit with checkoutId: $checkoutId")
                 if (checkoutId != null) {
-                    DhamenLauncher.launch(
-                        activity = this,
-                        checkoutId = checkoutId,
-                        callback = object : DhamenLauncher.Companion.PaymentResultCallback {
-                            override fun onSuccess(details: String) {
-                                val map = HashMap<String, Any>()
-                                map["status"] = "success"
-                                map["details"] = details
-                                runOnUiThread { result.success(map) }
+                    println("💠 [NATIVE] Invoking DhamenLauncher.launch...")
+                    try {
+                        DhamenLauncher.launch(
+                            activity = this,
+                            checkoutId = checkoutId,
+                            callback = object : DhamenLauncher.Companion.PaymentResultCallback {
+                                override fun onSuccess(details: String) {
+                                    println("💠 [NATIVE] SDK ON_SUCCESS TRIGGERED")
+                                    val map = HashMap<String, Any>()
+                                    map["status"] = "success"
+                                    map["details"] = details
+                                    runOnUiThread { result.success(map) }
+                                }
+                                override fun onError(errorMessage: String) {
+                                    println("💠 [NATIVE] SDK ON_ERROR TRIGGERED: $errorMessage")
+                                    val map = HashMap<String, Any>()
+                                    map["status"] = "error"
+                                    map["message"] = errorMessage
+                                    runOnUiThread { result.success(map) }
+                                }
+                                override fun onCancel() {
+                                    println("💠 [NATIVE] SDK ON_CANCEL TRIGGERED")
+                                    val map = HashMap<String, Any>()
+                                    map["status"] = "cancelled"
+                                    runOnUiThread { result.success(map) }
+                                }
                             }
-                            override fun onError(errorMessage: String) {
-                                val map = HashMap<String, Any>()
-                                map["status"] = "error"
-                                map["message"] = errorMessage
-                                runOnUiThread { result.success(map) }
-                            }
-                            override fun onCancel() {
-                                val map = HashMap<String, Any>()
-                                map["status"] = "cancelled"
-                                runOnUiThread { result.success(map) }
-                            }
-                        }
-                    )
+                        )
+                    } catch (e: Exception) {
+                        println("💠 [NATIVE] SDK CRITICAL LAUNCH ERROR: ${e.message}")
+                        result.error("LAUNCH_ERROR", e.message, null)
+                    }
                 } else {
                     result.error("INVALID_ARGUMENT", "Checkout ID is missing", null)
                 }

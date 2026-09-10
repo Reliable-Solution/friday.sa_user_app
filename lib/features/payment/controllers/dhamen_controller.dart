@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/api/api_client.dart';
 
@@ -91,28 +93,57 @@ class DhamenController extends GetxController implements GetxService {
   /// Step 3: Launch Native SDK with checkoutId
   Future<Map<String, dynamic>> launchDhamen({
     required String checkoutId,
+    String? paymentMethod,
   }) async {
+    final completer = Completer<Map<String, dynamic>>();
+    bool isDone = false;
+    bool wasInBackground = false;
+
+    void safeComplete(Map<String, dynamic> result) {
+      if (!isDone) {
+        isDone = true;
+        completer.complete(result);
+      }
+    }
+
+    // Listen to Flutter AppLifecycle to catch onResume when user comes back from SDK
+    final lifecycleListener = AppLifecycleListener(
+      onPause: () => wasInBackground = true,
+      onInactive: () => wasInBackground = true,
+      onHide: () => wasInBackground = true,
+      onResume: () {
+        debugPrint('📱 [LIFECYCLE] App onResume event received (wasInBackground: $wasInBackground)');
+        if (wasInBackground) {
+          // Give native callback a tiny delay to deliver first, otherwise resolve via onResume
+          Future.delayed(const Duration(milliseconds: 300), () {
+            safeComplete({'status': 'resumed'});
+          });
+        }
+      },
+    );
+
     try {
       debugPrint('💠 [BRIDGE] Calling Native Dhamen SDK...');
-      debugPrint('💠 [BRIDGE] Checkout ID: $checkoutId');
+      debugPrint('💠 [BRIDGE] Checkout ID: $checkoutId, PaymentMethod: $paymentMethod');
 
-      final Map<dynamic, dynamic>? result =
-          await platform.invokeMethod('launchDhamen', {
+      platform.invokeMethod('launchDhamen', {
         'checkoutId': checkoutId,
+        if (paymentMethod != null) 'paymentMethod': paymentMethod,
+      }).then((result) {
+        debugPrint('💠 [BRIDGE] Native Result received: $result');
+        safeComplete(Map<String, dynamic>.from(result ?? {}));
+      }).catchError((e) {
+        debugPrint('❌ [BRIDGE] Platform Error: $e');
+        safeComplete({'status': 'error', 'message': e.toString()});
       });
-
-      debugPrint('💠 [BRIDGE] Native Result received: $result');
-      return Map<String, dynamic>.from(result ?? {});
-    } on PlatformException catch (e) {
-      debugPrint('❌ [BRIDGE] Platform Error: ${e.code} - ${e.message}');
-      if (e.code == 'PAYMENT_CANCELLED') {
-        return {'status': 'cancelled', 'message': e.message};
-      }
-      return {'status': 'error', 'message': e.message};
     } catch (e) {
       debugPrint('❌ [BRIDGE] Generic Error: $e');
-      return {'status': 'error', 'message': e.toString()};
+      safeComplete({'status': 'error', 'message': e.toString()});
     }
+
+    final response = await completer.future;
+    lifecycleListener.dispose();
+    return response;
   }
 
   /// Step 4: Verify Payment with Backend

@@ -26,6 +26,7 @@ class FavItemCardWidget extends StatelessWidget {
   final bool isCampaign;
   final bool isFeatured;
   final bool inStore;
+  final bool isCompact;
 
   const FavItemCardWidget({
     super.key,
@@ -35,11 +36,13 @@ class FavItemCardWidget extends StatelessWidget {
     this.isCampaign = false,
     this.isFeatured = false,
     this.inStore = false,
+    this.isCompact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final bool ltr = Get.find<LocalizationController>().isLtr;
+    final double radius = isCompact ? 14 : 18;
     
     num discount = (item.storeDiscount == 0 || isCampaign)
         ? item.discount ?? 0
@@ -68,7 +71,7 @@ class FavItemCardWidget extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(radius),
         color: Get.isDarkMode ? const Color(0xFF1E1E1E) : Colors.white,
         border: Border.all(
           color: Get.isDarkMode ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.03),
@@ -77,18 +80,18 @@ class FavItemCardWidget extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: Get.isDarkMode ? 0.35 : 0.04),
-            blurRadius: 12,
+            blurRadius: isCompact ? 8 : 12,
             spreadRadius: 1,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(radius),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(radius),
             onTap: () {
               if (item.storeOpen == 0 || item.storeActive == false) {
                 showCustomSnackBar('this_store_is_closed_now'.tr);
@@ -114,12 +117,12 @@ class FavItemCardWidget extends StatelessWidget {
               children: [
                 // 1. Top Section - Full Width Image Cover
                 Expanded(
-                  flex: 12,
+                  flex: isCompact ? 10 : 12,
                   child: Stack(
                     children: [
                       Positioned.fill(
                         child: ClipRRect(
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+                          borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
                           child: CustomImage(
                             image: item.imageFullUrl ?? '',
                             fit: BoxFit.cover,
@@ -152,18 +155,18 @@ class FavItemCardWidget extends StatelessWidget {
                       
                       // Unavailability overlay
                       if (!isAvailable)
-                        const Positioned.fill(
-                          child: NotAvailableWidget(isStore: false, radius: 18),
+                        Positioned.fill(
+                          child: NotAvailableWidget(isStore: false, radius: radius),
                         ),
                         
                       // Elegant Floating Favorite heart button
                       Positioned(
-                        top: 8,
-                        right: ltr ? 8 : null,
-                        left: ltr ? null : 8,
+                        top: isCompact ? 6 : 8,
+                        right: ltr ? (isCompact ? 6 : 8) : null,
+                        left: ltr ? null : (isCompact ? 6 : 8),
                         child: Container(
-                          width: 28,
-                          height: 28,
+                          width: isCompact ? 24 : 28,
+                          height: isCompact ? 24 : 28,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: Colors.white.withValues(alpha: 0.9),
@@ -185,7 +188,7 @@ class FavItemCardWidget extends StatelessWidget {
                                   isStore: false,
                                   store: null,
                                   item: item,
-                                  size: 18,
+                                  size: isCompact ? 14 : 18,
                                 ),
                               );
                             },
@@ -196,67 +199,41 @@ class FavItemCardWidget extends StatelessWidget {
                       // Discount tag floating bottom-left
                       if (discount > 0)
                         Positioned(
-                          bottom: 8,
-                          left: ltr ? 8 : null,
-                          right: ltr ? null : 8,
+                          bottom: isCompact ? 6 : 8,
+                          left: ltr ? (isCompact ? 6 : 8) : null,
+                          right: ltr ? null : (isCompact ? 6 : 8),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isCompact ? 6 : 8,
+                              vertical: isCompact ? 2 : 3,
+                            ),
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
                               ),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(isCompact ? 6 : 8),
                             ),
                             child: Text(
                               discountType == 'percent' ? '-$discount%' : '-$discount ${Get.find<SplashController>().configModel!.currencySymbol}',
                               style: robotoBold.copyWith(
-                                  fontSize: 10,
-                                  color: Colors.white,
+                                fontSize: isCompact ? 9 : 10,
+                                color: Colors.white,
                               ),
                             ),
                           ),
                         ),
-
-                      // Floating Add/Minus counter buttons
-                      Positioned(
-                        bottom: 8,
-                        right: ltr ? 8 : null,
-                        left: ltr ? null : 8,
-                        child: CartCountView(
-                          item: item,
-                          index: index,
-                          isCompact: true,
-                          child: Container(
-                            height: 28,
-                            width: 28,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Theme.of(context).cardColor,
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 5,
-                                  spreadRadius: 1,
-                                ),
-                              ],
-                            ),
-                            child: Icon(
-                              Icons.add,
-                              size: 20,
-                              color: Theme.of(context).primaryColor,
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
 
                 // 2. Bottom Section - Details Container
                 Expanded(
-                  flex: 11,
+                  flex: isCompact ? 10 : 11,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isCompact ? 8 : 10,
+                      vertical: isCompact ? 4 : 6,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -265,7 +242,7 @@ class FavItemCardWidget extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.store_mall_directory_rounded,
-                              size: 11,
+                              size: isCompact ? 10 : 11,
                               color: Theme.of(context).disabledColor,
                             ),
                             const SizedBox(width: 3),
@@ -273,7 +250,7 @@ class FavItemCardWidget extends StatelessWidget {
                               child: Text(
                                 genericName.isNotEmpty ? genericName : (item.storeName ?? ''),
                                 style: robotoMedium.copyWith(
-                                  fontSize: 10,
+                                  fontSize: isCompact ? 9.5 : 10,
                                   color: Theme.of(context).disabledColor,
                                 ),
                                 maxLines: 1,
@@ -283,7 +260,7 @@ class FavItemCardWidget extends StatelessWidget {
                           ],
                         ),
                         
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 2),
                         
                         // Bold title
                         Row(
@@ -293,7 +270,7 @@ class FavItemCardWidget extends StatelessWidget {
                               child: Text(
                                 item.name ?? '',
                                 style: robotoBold.copyWith(
-                                  fontSize: 13.5,
+                                  fontSize: isCompact ? 11.5 : 12.5,
                                   color: Theme.of(context).textTheme.bodyLarge!.color,
                                 ),
                                 maxLines: 1,
@@ -305,90 +282,125 @@ class FavItemCardWidget extends StatelessWidget {
                               const SizedBox(width: 4),
                               Image.asset(
                                 item.veg == 0 ? Images.nonVegImage : Images.vegImage,
-                                height: 10,
-                                width: 10,
+                                height: isCompact ? 9 : 10,
+                                width: isCompact ? 9 : 10,
                                 fit: BoxFit.contain,
                               ),
                             ],
                           ],
                         ),
                         
-                        const SizedBox(height: 6),
+                        SizedBox(height: isCompact ? 1 : 3),
                         
                         // Rating, Delivery Time & Halal Tags Row
                         Row(
                           children: [
-                              if (item.avgRating! > 0) ...[
-                                Icon(
-                                  Icons.star_rounded,
-                                  size: 14,
-                                  color: Colors.amber.shade700,
-                                ),
-                                const SizedBox(width: 2),
-                                Text(
-                                  item.avgRating!.toStringAsFixed(1),
-                                  style: robotoBold.copyWith(fontSize: 10),
-                                ),
-                                const SizedBox(width: 6),
-                              ],
+                            if (item.avgRating! > 0) ...[
+                              Icon(
+                                Icons.star_rounded,
+                                size: isCompact ? 12 : 14,
+                                color: Colors.amber.shade700,
+                              ),
+                              const SizedBox(width: 2),
+                              Text(
+                                item.avgRating!.toStringAsFixed(1),
+                                style: robotoBold.copyWith(fontSize: isCompact ? 9.5 : 10),
+                              ),
+                              const SizedBox(width: 5),
+                            ],
 
-                              // Dynamic Delivery Time
-                              if (item.deliveryTime != null && item.deliveryTime!.isNotEmpty) ...[
-                                Icon(
-                                  Icons.access_time_filled_rounded,
-                                  size: 12,
+                            // Dynamic Delivery Time
+                            if (item.deliveryTime != null && item.deliveryTime!.isNotEmpty) ...[
+                              Icon(
+                                Icons.access_time_filled_rounded,
+                                size: isCompact ? 10 : 12,
+                                color: Theme.of(context).disabledColor,
+                              ),
+                              const SizedBox(width: 2),
+                              Text(
+                                item.deliveryTime!.deliveryTimeTr,
+                                style: robotoMedium.copyWith(
+                                  fontSize: isCompact ? 9.5 : 10,
                                   color: Theme.of(context).disabledColor,
                                 ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  item.deliveryTime!.deliveryTimeTr,
-                                  style: robotoMedium.copyWith(
-                                    fontSize: 10,
-                                    color: Theme.of(context).disabledColor,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                              ],
+                              ),
+                              const SizedBox(width: 5),
+                            ],
 
-                              if (item.isStoreHalalActive! && item.isHalalItem!)
-                                const CustomAssetImageWidget(
-                                  Images.halalTag,
-                                  height: 11,
-                                  width: 11,
-                                ),
+                            if (item.isStoreHalalActive! && item.isHalalItem!)
+                              CustomAssetImageWidget(
+                                Images.halalTag,
+                                height: isCompact ? 10 : 11,
+                                width: isCompact ? 10 : 11,
+                              ),
                           ],
                         ),
                         
                         const Spacer(),
                         
-                        // Price Column
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        // Price & Add to Cart Row
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(
-                              PriceConverter.convertPrice(
-                                item.price,
-                                discount: discount,
-                                discountType: discountType,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    PriceConverter.convertPrice(
+                                      item.price,
+                                      discount: discount,
+                                      discountType: discountType,
+                                    ),
+                                    style: robotoBold.copyWith(
+                                      fontSize: isCompact ? 12 : 13,
+                                      color: Theme.of(context).primaryColor,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (discount > 0)
+                                    Text(
+                                      PriceConverter.convertPrice(item.price),
+                                      style: robotoRegular.copyWith(
+                                        fontSize: isCompact ? 9 : 10,
+                                        color: Theme.of(context).disabledColor,
+                                        decoration: TextDecoration.lineThrough,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                ],
                               ),
-                              style: robotoBold.copyWith(
-                                fontSize: 14,
-                                color: Theme.of(context).primaryColor,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                            if (discount > 0)
-                              Text(
-                                PriceConverter.convertPrice(item.price),
-                                style: robotoRegular.copyWith(
-                                  fontSize: 10,
-                                  color: Theme.of(context).disabledColor,
-                                  decoration: TextDecoration.lineThrough,
+                            const SizedBox(width: 4),
+                            CartCountView(
+                              item: item,
+                              index: index,
+                              isCompact: true,
+                              child: Container(
+                                height: isCompact ? 22 : 26,
+                                width: isCompact ? 22 : 26,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Theme.of(context).primaryColor,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                child: Icon(
+                                  Icons.add,
+                                  size: isCompact ? 14 : 17,
+                                  color: Colors.white,
+                                ),
                               ),
+                            ),
                           ],
                         ),
                       ],

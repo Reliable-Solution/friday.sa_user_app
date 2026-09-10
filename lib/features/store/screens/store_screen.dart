@@ -68,8 +68,10 @@ class _StoreScreenState extends State<StoreScreen> {
     super.initState();
     Get.find<StoreController>().mainScrollController = scrollController;
 
-    // Immediately clear previous store's data so old store is never flashed
-    Get.find<StoreController>().clearStoreDetailData(newStore: widget.store);
+    // Immediately clear previous store's data only if opening a DIFFERENT store
+    if (Get.find<StoreController>().store?.id != widget.store?.id) {
+      Get.find<StoreController>().clearStoreDetailData(newStore: widget.store);
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       initDataCall();
@@ -95,7 +97,6 @@ class _StoreScreenState extends State<StoreScreen> {
   void dispose() {
     super.dispose();
     scrollController.dispose();
-    Get.find<StoreController>().clearStoreDetailData();
   }
 
   Future<void> initDataCall() async {
@@ -121,12 +122,15 @@ class _StoreScreenState extends State<StoreScreen> {
     // Parallel Fetching: Store Details, Categories, Banners & Recommended Items simultaneously
     List<Future> futures = [];
 
+    print("🏬 [STORE SCREEN] 🚀 initDataCall started for storeId: $storeId (name: ${widget.store?.name})");
+
     futures.add(
       Get.find<StoreController>().getStoreDetails(
         widget.store ?? Store(id: widget.store?.id),
         widget.fromModule,
         slug: widget.slug,
       ).then((loadedStore) {
+        print("🏬 [STORE SCREEN] ✅ getStoreDetails finished: ${loadedStore?.name} (open: ${loadedStore?.open}, active: ${loadedStore?.active})");
         if (loadedStore != null &&
             (loadedStore.open == 0 || loadedStore.active == false)) {
           Get.back();
@@ -184,6 +188,35 @@ class _StoreScreenState extends State<StoreScreen> {
               if (storeController.store != null &&
                   storeController.store!.name != null) {
                 store = storeController.store;
+                if (store != null && widget.store != null) {
+                  if (widget.store!.distance != null && widget.store!.distance! > 0) {
+                    store.distance = widget.store!.distance;
+                  }
+                  if (widget.store!.selfDeliverySystem != null) {
+                    store.selfDeliverySystem = widget.store!.selfDeliverySystem;
+                  }
+                  if (widget.store!.deliveryCharges != null) {
+                    store.deliveryCharges = widget.store!.deliveryCharges;
+                  }
+                  if (widget.store!.freeDelivery != null) {
+                    store.freeDelivery = widget.store!.freeDelivery;
+                  }
+                  if (widget.store!.minimumShippingCharge != null && widget.store!.minimumShippingCharge! > 0) {
+                    store.minimumShippingCharge = widget.store!.minimumShippingCharge;
+                  }
+                  if (widget.store!.maximumShippingCharge != null && widget.store!.maximumShippingCharge! > 0) {
+                    store.maximumShippingCharge = widget.store!.maximumShippingCharge;
+                  }
+                  if (widget.store!.perKmShippingCharge != null && widget.store!.perKmShippingCharge! > 0) {
+                    store.perKmShippingCharge = widget.store!.perKmShippingCharge;
+                  }
+                  if (widget.store!.zoneId != null) {
+                    store.zoneId = widget.store!.zoneId;
+                  }
+                  if (widget.store!.moduleId != null) {
+                    store.moduleId = widget.store!.moduleId;
+                  }
+                }
               }
               return (storeController.store != null &&
                       storeController.store!.name != null)
@@ -220,26 +253,30 @@ class _StoreScreenState extends State<StoreScreen> {
                                     ),
                                     child: Row(
                                       mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
+                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         // Back Button
                                         InkWell(
                                           onTap: () => Get.back(),
                                           child: Container(
-                                            height: 38,
-                                            width: 38,
+                                            height: 34,
+                                            width: 34,
                                             decoration: BoxDecoration(
                                               shape: BoxShape.circle,
-                                              color: Theme.of(context).cardColor,
-                                              border: Border.all(
-                                                color: Colors.grey.shade200,
-                                              ),
+                                              color: Theme.of(context).primaryColor,
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                                  blurRadius: 4,
+                                                  offset: const Offset(0, 1.5),
+                                                ),
+                                              ],
                                             ),
                                             alignment: Alignment.center,
                                             child: const Icon(
                                               Icons.arrow_back,
-                                              color: Colors.black87,
-                                              size: 20,
+                                              color: Colors.white,
+                                              size: 18,
                                             ),
                                           ),
                                         ),
@@ -452,6 +489,8 @@ class _StoreScreenState extends State<StoreScreen> {
 
                               if (ResponsiveHelper.isDesktop(context) &&
                                   storeController.recommendedItemModel !=
+                                      null &&
+                                  storeController.recommendedItemModel!.items !=
                                       null &&
                                   storeController
                                       .recommendedItemModel!
@@ -1071,6 +1110,9 @@ class _StoreScreenState extends State<StoreScreen> {
                                                 null &&
                                             storeController
                                                 .recommendedItemModel!
+                                                .items != null &&
+                                            storeController
+                                                .recommendedItemModel!
                                                 .items!
                                                 .isNotEmpty) ||
                                         (Get.find<ItemController>()
@@ -1176,6 +1218,10 @@ class _StoreScreenState extends State<StoreScreen> {
                                                       ) &&
                                                       storeController
                                                               .recommendedItemModel !=
+                                                          null &&
+                                                      storeController
+                                                              .recommendedItemModel!
+                                                              .items !=
                                                           null &&
                                                       storeController
                                                           .recommendedItemModel!

@@ -34,8 +34,8 @@ class CartCountView extends StatelessWidget {
         return cartQty != 0
             ? Center(
                 child: Container(
-                  width: isCompact ? 92 : 115,
-                  height: isCompact ? 32 : 36,
+                  width: isCompact ? 80 : 115,
+                  height: isCompact ? 26 : 36,
                   decoration: BoxDecoration(
                     color: Theme.of(context).primaryColor,
                     borderRadius: BorderRadius.circular(
@@ -82,11 +82,11 @@ class CartCountView extends StatelessWidget {
                             ),
                           ),
                           padding: EdgeInsets.all(
-                            isCompact ? 4 : Dimensions.paddingSizeExtraSmall,
+                            isCompact ? 2 : Dimensions.paddingSizeExtraSmall,
                           ),
                           child: Icon(
                             Icons.remove,
-                            size: isCompact ? 16 : 20,
+                            size: isCompact ? 14 : 20,
                             color: Theme.of(context).primaryColor,
                           ),
                         ),
@@ -98,18 +98,19 @@ class CartCountView extends StatelessWidget {
                         child:
                             cartController.isItemLoading(item.id!)
                             ? SizedBox(
-                                height: isCompact ? 16 : 20,
-                                width: isCompact ? 16 : 20,
+                                height: isCompact ? 14 : 20,
+                                width: isCompact ? 14 : 20,
                                 child: CircularProgressIndicator(
                                   color: Theme.of(context).cardColor,
-                                  strokeWidth: isCompact ? 1.5 : 2.0,
                                 ),
                               )
                             : Text(
                                 cartQty.toString(),
                                 style: robotoMedium.copyWith(
-                                  fontSize: isCompact ? 13 : 15,
                                   color: Theme.of(context).cardColor,
+                                  fontSize: isCompact
+                                      ? Dimensions.fontSizeSmall
+                                      : Dimensions.fontSizeDefault,
                                 ),
                               ),
                       ),
@@ -140,11 +141,11 @@ class CartCountView extends StatelessWidget {
                             ),
                           ),
                           padding: EdgeInsets.all(
-                            isCompact ? 4 : Dimensions.paddingSizeExtraSmall,
+                            isCompact ? 2 : Dimensions.paddingSizeExtraSmall,
                           ),
                           child: Icon(
                             Icons.add,
-                            size: isCompact ? 16 : 20,
+                            size: isCompact ? 14 : 20,
                             color: Theme.of(context).primaryColor,
                           ),
                         ),

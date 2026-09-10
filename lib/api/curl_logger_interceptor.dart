@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
@@ -24,16 +25,19 @@ class CurlLoggerInterceptor extends Interceptor {
       if (data != null) {
         if (data is FormData) {
           for (var field in data.fields) {
-            curl.write("  --form '${field.key}=\"${field.value}\"' \\\n");
+            String val = field.value.replaceAll("'", "'\\''");
+            curl.write("  --form '${field.key}=$val' \\\n");
           }
           for (var file in data.files) {
-            curl.write("  --form '${file.key}=\"@${file.value.filename}\"' \\\n");
+            curl.write("  --form '${file.key}=@\"${file.value.filename}\"' \\\n");
           }
         } else {
           try {
-            curl.write("  --data-raw '${jsonEncode(data)}' \\\n");
+            String raw = jsonEncode(data).replaceAll("'", "'\\''");
+            curl.write("  --data-raw '$raw' \\\n");
           } catch (_) {
-            curl.write("  --data-raw '$data' \\\n");
+            String raw = data.toString().replaceAll("'", "'\\''");
+            curl.write("  --data-raw '$raw' \\\n");
           }
         }
       }
@@ -43,6 +47,15 @@ class CurlLoggerInterceptor extends Interceptor {
       if (curlString.endsWith('\\')) {
         curlString = curlString.substring(0, curlString.length - 1).trimRight();
       }
+
+      developer.log(
+        '\n============================================================\n'
+        '🚀 CURL COMMAND GENERATED\n'
+        '============================================================\n'
+        '$curlString\n'
+        '============================================================',
+        name: 'API_CURL',
+      );
 
       debugPrint(
         '\n============================================================\n'

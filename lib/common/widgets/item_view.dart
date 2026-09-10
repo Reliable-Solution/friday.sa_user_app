@@ -10,7 +10,6 @@ import 'package:friday_sa/common/widgets/item_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/features/favourite/widgets/fav_item_card_widget.dart';
-import 'package:friday_sa/features/favourite/widgets/fav_store_card_widget.dart';
 
 class ItemsView extends StatefulWidget {
   const ItemsView({
@@ -27,6 +26,8 @@ class ItemsView extends StatefulWidget {
     this.isFeatured = false,
     this.isFoodOrGrocery = true,
     this.isFavourite = false,
+    this.isGrid = false,
+    this.itemExtent,
   });
   final List<Item?>? items;
   final List<Store?>? stores;
@@ -40,6 +41,8 @@ class ItemsView extends StatefulWidget {
   final bool isFeatured;
   final bool? isFoodOrGrocery;
   final bool isFavourite;
+  final bool isGrid;
+  final double? itemExtent;
 
   @override
   State<ItemsView> createState() => _ItemsViewState();
@@ -62,37 +65,50 @@ class _ItemsViewState extends State<ItemsView> {
       }
     }
 
+    final bool isGridMode = widget.isGrid || widget.isFavourite;
+
     return Column(
       children: [
         !isNull
             ? length > 0
                   ? GridView.builder(
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisSpacing: widget.isFavourite
-                            ? Dimensions.paddingSizeDefault
+                        crossAxisSpacing: isGridMode
+                            ? (widget.isStore
+                                ? Dimensions.paddingSizeExtraSmall
+                                : Dimensions.paddingSizeSmall)
                             : ResponsiveHelper.isDesktop(context)
                             ? Dimensions.paddingSizeExtremeLarge
                             : widget.stores != null
                             ? Dimensions.paddingSizeExtraSmall
                             : Dimensions.paddingSizeLarge,
-                        mainAxisSpacing: widget.isFavourite
-                            ? Dimensions.paddingSizeDefault
+                        mainAxisSpacing: isGridMode
+                            ? (widget.isStore
+                                ? 2
+                                : Dimensions.paddingSizeSmall)
                             : ResponsiveHelper.isDesktop(context)
                             ? Dimensions.paddingSizeExtremeLarge
                             : widget.stores != null && widget.isStore
                             ? 2
                             : Dimensions.paddingSizeSmall,
-                        mainAxisExtent: widget.isFavourite
-                            ? (widget.isStore ? 140 : 245)
-                            : ResponsiveHelper.isDesktop(context) &&
-                                  widget.isStore
-                            ? 225
-                            : ResponsiveHelper.isMobile(context)
-                            ? widget.stores != null && widget.isStore
-                                  ? 100
-                                  : 105
-                            : 100,
-                        crossAxisCount: widget.isFavourite
+                        mainAxisExtent: widget.itemExtent ??
+                            (isGridMode
+                                ? (widget.isStore
+                                    ? (ResponsiveHelper.isMobile(context)
+                                        ? 118
+                                        : 125)
+                                    : (ResponsiveHelper.isMobile(context)
+                                        ? 180
+                                        : 200))
+                                : ResponsiveHelper.isDesktop(context) &&
+                                      widget.isStore
+                                ? 225
+                                : ResponsiveHelper.isMobile(context)
+                                ? widget.stores != null && widget.isStore
+                                      ? 118
+                                      : 105
+                                : 118),
+                        crossAxisCount: isGridMode
                             ? (ResponsiveHelper.isMobile(context)
                                   ? (widget.isStore ? 1 : 2)
                                   : 3)
@@ -109,11 +125,12 @@ class _ItemsViewState extends State<ItemsView> {
                       shrinkWrap: widget.isScrollable ? false : true,
                       itemCount: length,
                       padding: widget.padding,
-                      itemBuilder: (context, index) {
-                        if (widget.isFavourite) {
+                      itemBuilder: (context, index)  {
+                        if (isGridMode) {
                           return widget.isStore
-                              ? FavStoreCardWidget(
+                              ? StoreCardWithDistance(
                                   store: widget.stores![index]!,
+                                  fromAllStore: true,
                                 )
                               : FavItemCardWidget(
                                   item: widget.items![index]!,
@@ -122,6 +139,7 @@ class _ItemsViewState extends State<ItemsView> {
                                   isCampaign: widget.isCampaign,
                                   isFeatured: widget.isFeatured,
                                   inStore: widget.inStorePage,
+                                  isCompact: isGridMode,
                                 );
                         }
                         return widget.stores != null && widget.isStore
@@ -160,30 +178,30 @@ class _ItemsViewState extends State<ItemsView> {
                     )
             : GridView.builder(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisSpacing: widget.isFavourite
+                  crossAxisSpacing: isGridMode
                       ? Dimensions.paddingSizeDefault
                       : ResponsiveHelper.isDesktop(context)
                       ? Dimensions.paddingSizeExtremeLarge
                       : widget.stores != null
                       ? Dimensions.paddingSizeExtraSmall
                       : Dimensions.paddingSizeLarge,
-                  mainAxisSpacing: widget.isFavourite
+                  mainAxisSpacing: isGridMode
                       ? Dimensions.paddingSizeDefault
                       : ResponsiveHelper.isDesktop(context)
                       ? Dimensions.paddingSizeLarge
                       : widget.stores != null
                       ? 2
                       : Dimensions.paddingSizeSmall,
-                  mainAxisExtent: widget.isFavourite
-                      ? (widget.isStore ? 122 : 245)
+                  mainAxisExtent: isGridMode
+                      ? (widget.isStore ? 122 : 220)
                       : ResponsiveHelper.isDesktop(context) && widget.isStore
                       ? 225
                       : ResponsiveHelper.isMobile(context)
                       ? widget.isStore
-                            ? 100
+                            ? 118
                             : 125
                       : 125,
-                  crossAxisCount: widget.isFavourite
+                  crossAxisCount: isGridMode
                       ? (ResponsiveHelper.isMobile(context)
                             ? (widget.isStore ? 1 : 2)
                             : 3)

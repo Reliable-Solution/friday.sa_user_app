@@ -31,17 +31,12 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
     FlutterLocalNotificationsPlugin();
 
 Future<void> main() async {
-  print("object 0");
   WidgetsFlutterBinding.ensureInitialized();
-
-  print("object 1");
 
   if (ResponsiveHelper.isMobilePhone()) {
     HttpOverrides.global = MyHttpOverrides();
   }
-  print("object 2");
   setPathUrlStrategy();
-  print("object 3");
 
   /*///Pass all uncaught "fatal" errors from the framework to Crashlytics
   FlutterError.onError = (errorDetails) {
@@ -56,7 +51,6 @@ Future<void> main() async {
   };*/
 
   if (GetPlatform.isWeb) {
-    print("object 4");
     await Firebase.initializeApp(
       options: const FirebaseOptions(
         apiKey: "AIzaSyD6PMya0uJoEDa8JUuqm8qCEXNPdx0X8sg",
@@ -68,7 +62,6 @@ Future<void> main() async {
         measurementId: "G-RE324LQKHV",
       ),
     );
-    print("object 5");
   } else if (GetPlatform.isAndroid) {
     await Firebase.initializeApp(
       options: const FirebaseOptions(
@@ -83,9 +76,7 @@ Future<void> main() async {
     await Firebase.initializeApp();
   }
 
-  print("object 6");
   Map<String, Map<String, String>> languages = await di.init();
-  print("object 7");
 
   NotificationBodyModel? body;
   try {
@@ -100,7 +91,6 @@ Future<void> main() async {
     }
   } catch (_) {}
 
-  print("object 8");
   if (ResponsiveHelper.isWeb()) {
     await FacebookAuth.instance.webAndDesktopInitialize(
       appId: "380903914182154",

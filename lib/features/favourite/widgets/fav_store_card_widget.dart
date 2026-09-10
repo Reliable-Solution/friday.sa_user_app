@@ -1,21 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:friday_sa/helper/free_delivery_helper.dart';
-import 'package:friday_sa/common/widgets/custom_ink_well.dart';
-import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
-import 'package:friday_sa/features/store/controllers/store_controller.dart';
-import 'package:friday_sa/features/favourite/controllers/favourite_controller.dart';
-import 'package:friday_sa/common/models/module_model.dart';
+import 'package:friday_sa/common/widgets/card_design/store_card_with_distance.dart';
 import 'package:friday_sa/features/store/domain/models/store_model.dart';
-import 'package:friday_sa/helper/auth_helper.dart';
-import 'package:friday_sa/helper/route_helper.dart';
-import 'package:friday_sa/util/styles.dart';
-import 'package:friday_sa/common/widgets/custom_image.dart';
-import 'package:friday_sa/common/widgets/custom_snackbar.dart';
-import 'package:friday_sa/common/widgets/discount_tag.dart';
-import 'package:friday_sa/common/widgets/not_available_widget.dart';
-import 'package:friday_sa/features/store/screens/store_screen.dart';
-import 'package:friday_sa/helper/string_extension.dart';
 
 class FavStoreCardWidget extends StatelessWidget {
   final Store store;
@@ -27,10 +12,34 @@ class FavStoreCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final num distance = (store.distance ?? 0) / 1000;
+    return StoreCardWithDistance(
+      store: store,
+      fromAllStore: true,
+    );
+  }
+}
+
+/*
+/// ─────────────────────────────────────────────────────────────────────────────
+/// OLD CUSTOM FAVOURITE STORE CARD DESIGN (Commented for reference)
+/// ─────────────────────────────────────────────────────────────────────────────
+class _OldFavStoreCardWidget extends StatelessWidget {
+  final Store store;
+
+  const _OldFavStoreCardWidget({
+    required this.store,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final num rawDist = (store.distance != null && store.distance! > 0)
+        ? (store.distance! > 100 ? store.distance! / 1000 : store.distance!)
+        : 0;
+    final num distance = double.tryParse(rawDist.toStringAsFixed(1)) ?? rawDist;
     final String currencySymbol =
         Get.find<SplashController>().configModel!.currencySymbol!;
-    final bool isFree = FreeDeliveryHelper.isFreeDelivery(store);
+    final bool isFree =
+        FreeDeliveryHelper.isFreeDelivery(store, distance: distance);
 
     return Container(
       width: double.infinity,
@@ -175,12 +184,15 @@ class FavStoreCardWidget extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.star, color: Colors.amber, size: 15),
+                            const Icon(Icons.star,
+                                color: Colors.amber, size: 15),
                             const SizedBox(width: 3),
                             Text(
                               '${store.avgRating?.toStringAsFixed(1) ?? '0.0'} (${store.ratingCount ?? '0'})',
-                               style: robotoBold.copyWith(
-                                    fontSize: 11, color: Colors.grey.shade700, height: 1.0),
+                              style: robotoBold.copyWith(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade700,
+                                  height: 1.0),
                             ),
                           ],
                         ),
@@ -238,10 +250,13 @@ class FavStoreCardWidget extends StatelessWidget {
                             const SizedBox(width: 3),
                             Flexible(
                               child: Text(
-                                (store.deliveryTime ?? '30-45 min').deliveryTimeTr,
+                                (store.deliveryTime ?? '30-45 min')
+                                    .deliveryTimeTr,
                                 overflow: TextOverflow.ellipsis,
                                 style: robotoMedium.copyWith(
-                                    fontSize: 9, color: Colors.grey.shade700, height: 1.0),
+                                    fontSize: 9,
+                                    color: Colors.grey.shade700,
+                                    height: 1.0),
                               ),
                             ),
                           ],
@@ -259,39 +274,13 @@ class FavStoreCardWidget extends StatelessWidget {
                                 '${distance.toStringAsFixed(1)} ${'km'.tr}',
                                 overflow: TextOverflow.ellipsis,
                                 style: robotoMedium.copyWith(
-                                    fontSize: 9, color: Colors.grey.shade700, height: 1.0),
+                                    fontSize: 9,
+                                    color: Colors.grey.shade700,
+                                    height: 1.0),
                               ),
                             ),
                           ],
                         ),
-
-                        // Delivery charge
-                        // Row(
-                        //   mainAxisSize: MainAxisSize.min,
-                        //   children: [
-                        //     Icon(
-                        //       Icons.directions_car_outlined,
-                        //       color: isFree
-                        //           ? Colors.green.shade600
-                        //           : Colors.grey.shade500,
-                        //       size: 13,
-                        //     ),
-                        //     const SizedBox(width: 3),
-                        //     Flexible(
-                        //       child: Text(
-                        //         isFree
-                        //             ? 'free'.tr
-                        //             : '$currencySymbol ${store.minimumShippingCharge?.toStringAsFixed(0) ?? '0'}',
-                        //         overflow: TextOverflow.ellipsis,
-                        //         style: isFree
-                        //             ? robotoBold.copyWith(
-                        //                 fontSize: 11, color: Colors.green.shade600, height: 1.0)
-                        //             : robotoMedium.copyWith(
-                        //                 fontSize: 11, color: Colors.grey.shade700, height: 1.0),
-                        //       ),
-                        //     ),
-                        //   ],
-                        // ),
                       ],
                     ),
                   ],
@@ -322,7 +311,9 @@ class FavStoreCardWidget extends StatelessWidget {
                       child: Icon(
                         isWished ? Icons.favorite : Icons.favorite_border,
                         size: 22,
-                        color: isWished ? Theme.of(context).primaryColor : Colors.grey.shade400,
+                        color: isWished
+                            ? Theme.of(context).primaryColor
+                            : Colors.grey.shade400,
                       ),
                     ),
                   );
@@ -335,7 +326,6 @@ class FavStoreCardWidget extends StatelessWidget {
     );
   }
 
-  /// Bullet separator between chips
   static Widget _dot() => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Text('•',
@@ -343,7 +333,6 @@ class FavStoreCardWidget extends StatelessWidget {
       );
 }
 
-/// Compact badge chip used inside the card
 class _Chip extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -370,9 +359,12 @@ class _Chip extends StatelessWidget {
         children: [
           Icon(icon, color: fg, size: 14),
           const SizedBox(width: 4),
-           Text(label, style: robotoBold.copyWith(fontSize: 11, color: fg, height: 1.0)),
+          Text(label,
+              style: robotoBold.copyWith(
+                  fontSize: 11, color: fg, height: 1.0)),
         ],
       ),
     );
   }
 }
+*/

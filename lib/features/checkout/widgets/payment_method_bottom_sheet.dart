@@ -6,7 +6,6 @@ import 'package:friday_sa/features/profile/controllers/profile_controller.dart';
 import 'package:friday_sa/features/checkout/controllers/checkout_controller.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
-import 'package:friday_sa/helper/string_extension.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/images.dart';
 import 'package:friday_sa/util/styles.dart';
@@ -25,6 +24,8 @@ class PaymentMethodBottomSheet extends StatefulWidget {
     required this.storeId,
     required this.totalPrice,
     required this.isOfflinePaymentActive,
+    this.onSelectPayment,
+    this.buttonText,
   });
   final bool isCashOnDeliveryActive;
   final bool isDigitalPaymentActive;
@@ -32,6 +33,8 @@ class PaymentMethodBottomSheet extends StatefulWidget {
   final bool isWalletActive;
   final int? storeId;
   final num totalPrice;
+  final Function()? onSelectPayment;
+  final String? buttonText;
 
   @override
   State<PaymentMethodBottomSheet> createState() =>
@@ -51,31 +54,77 @@ class _PaymentMethodBottomSheetState extends State<PaymentMethodBottomSheet> {
 
     if (!AuthHelper.isGuestLoggedIn()) {
       num walletBalance =
-          Get.find<ProfileController>().userInfoModel!.walletBalance!;
+          Get.find<ProfileController>().userInfoModel?.walletBalance ?? 0;
       if (walletBalance < widget.totalPrice) {
         canSelectWallet = false;
       }
       if (Get.find<CheckoutController>().isPartialPay) {
         notHideWallet = false;
-        if (Get.find<SplashController>().configModel!.partialPaymentMethod! ==
+        if (Get.find<SplashController>().configModel?.partialPaymentMethod ==
             'cod') {
           notHideCod = true;
           notHideDigital = false;
         } else if (Get.find<SplashController>()
-                .configModel!
-                .partialPaymentMethod! ==
+                .configModel
+                ?.partialPaymentMethod ==
             'digital_payment') {
           notHideCod = false;
           notHideDigital = true;
         } else if (Get.find<SplashController>()
-                .configModel!
-                .partialPaymentMethod! ==
+                .configModel
+                ?.partialPaymentMethod ==
             'both') {
           notHideCod = true;
           notHideDigital = true;
         }
       }
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final checkoutController = Get.find<CheckoutController>();
+      if (checkoutController.paymentMethodIndex == -1) {
+        bool hasCod = widget.isCashOnDeliveryActive && notHideCod;
+        bool hasWallet = widget.isWalletActive &&
+            notHideWallet &&
+            AuthHelper.isLoggedIn() &&
+            canSelectWallet;
+        final activeDigitalList =
+            Get.find<SplashController>().configModel?.activePaymentMethodList;
+        bool hasDigital = widget.isDigitalPaymentActive &&
+            notHideDigital &&
+            (activeDigitalList?.isNotEmpty ?? false);
+        final offlineList = checkoutController.offlineMethodList;
+        bool hasOffline = widget.isOfflinePaymentActive &&
+            (offlineList?.isNotEmpty ?? false);
+
+        int totalCount = (hasCod ? 1 : 0) +
+            (hasWallet ? 1 : 0) +
+            (hasDigital ? (activeDigitalList?.length ?? 0) : 0) +
+            (hasOffline ? (offlineList?.length ?? 0) : 0);
+
+        if (totalCount == 1) {
+          if (hasCod) {
+            checkoutController.setPaymentMethod(0);
+          } else if (hasWallet) {
+            checkoutController.setPaymentMethod(1);
+          } else if (hasDigital &&
+              activeDigitalList != null &&
+              activeDigitalList.isNotEmpty) {
+            checkoutController.setPaymentMethod(2);
+            if (activeDigitalList.first.getWay != null) {
+              checkoutController.changeDigitalPaymentName(
+                activeDigitalList.first.getWay!,
+              );
+            }
+          } else if (hasOffline &&
+              offlineList != null &&
+              offlineList.isNotEmpty) {
+            checkoutController.setPaymentMethod(3);
+            checkoutController.selectOfflineBank(0);
+          }
+        }
+      }
+    });
   }
 
   @override
@@ -149,8 +198,56 @@ class _PaymentMethodBottomSheetState extends State<PaymentMethodBottomSheet> {
                   ),
                   child: GetBuilder<CheckoutController>(
                     builder: (checkoutController) {
-                      "widget.isDigitalPaymentActive == ${widget.isDigitalPaymentActive}".print;
-                      "activePaymentMethodList: ${Get.find<SplashController>().configModel!.activePaymentMethodList?.map((e) => e.getWay).toList()}".print;
+                      bool hasCod = widget.isCashOnDeliveryActive && notHideCod;
+                      bool hasWallet = widget.isWalletActive && notHideWallet && isLoggedIn;
+                      bool hasDigital = widget.isDigitalPaymentActive &&
+                          notHideDigital &&
+                          (Get.find<SplashController>().configModel?.activePaymentMethodList?.isNotEmpty ?? false);
+                      bool hasOffline = widget.isOfflinePaymentActive &&
+                          (checkoutController.offlineMethodList?.isNotEmpty ?? false);
+                      bool hasAnyPaymentMethod = hasCod || hasWallet || hasDigital || hasOffline;
+
+                      if (!hasAnyPaymentMethod) {
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: Dimensions.paddingSizeExtraLarge,
+                            horizontal: Dimensions.paddingSizeDefault,
+                          ),
+                          alignment: Alignment.center,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const SizedBox(height: Dimensions.paddingSizeDefault),
+                              Container(
+                                height: 75,
+                                width: 75,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                                ),
+                                child: Icon(
+                                  Icons.credit_card_off_rounded,
+                                  size: 38,
+                                  color: Theme.of(context).primaryColor,
+                                ),
+                              ),
+                              const SizedBox(height: Dimensions.paddingSizeLarge),
+                              Text(
+                                'no_payment_method_is_enabled'.tr,
+                                style: robotoBold.copyWith(
+                                  fontSize: Dimensions.fontSizeLarge,
+                                  color: Theme.of(context).textTheme.bodyLarge?.color,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+                            ],
+                          ),
+                        );
+                      }
+
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -271,156 +368,137 @@ class _PaymentMethodBottomSheetState extends State<PaymentMethodBottomSheet> {
                                   : const SizedBox(),
                             ],
                           ),
-                          const SizedBox(height: Dimensions.paddingSizeLarge),
-                          widget.isDigitalPaymentActive &&
-                                  notHideDigital
-                              ? Row(
-                                  children: [
-                                    Text(
-                                      'pay_via_online'.tr,
-                                      style: robotoBold.copyWith(
-                                        fontSize: Dimensions.fontSizeDefault,
+                          if (hasDigital) ...[
+                            const SizedBox(height: Dimensions.paddingSizeLarge),
+                            Row(
+                              children: [
+                                Text(
+                                  'pay_via_online'.tr,
+                                  style: robotoBold.copyWith(
+                                    fontSize: Dimensions.fontSizeDefault,
+                                  ),
+                                ),
+                                Text(
+                                  'faster_and_secure_way_to_pay_bill'.tr,
+                                  style: robotoRegular.copyWith(
+                                    fontSize: Dimensions.fontSizeSmall,
+                                    color: Theme.of(context).hintColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: Dimensions.paddingSizeLarge),
+                            ListView.builder(
+                              physics: const NeverScrollableScrollPhysics(),
+                              shrinkWrap: true,
+                              padding: EdgeInsets.zero,
+                              itemCount: (Get.find<SplashController>()
+                                          .configModel
+                                          ?.activePaymentMethodList ??
+                                      [])
+                                  .length,
+                              itemBuilder: (context, index) {
+                                final paymentMethod = Get.find<SplashController>()
+                                    .configModel!
+                                    .activePaymentMethodList![index];
+                                bool isSelected =
+                                    checkoutController.paymentMethodIndex == 2 &&
+                                        paymentMethod.getWay ==
+                                            checkoutController.digitalPaymentName;
+                                return InkWell(
+                                  onTap: () {
+                                    checkoutController.setPaymentMethod(2);
+                                    if (paymentMethod.getWay != null) {
+                                      checkoutController.changeDigitalPaymentName(
+                                        paymentMethod.getWay!,
+                                      );
+                                    }
+                                  },
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? Theme.of(context)
+                                              .primaryColor
+                                              .withValues(alpha: 0.1)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(
+                                        Dimensions.radiusDefault,
+                                      ),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? Theme.of(context).primaryColor
+                                            : Theme.of(
+                                                context,
+                                              ).disabledColor,
+                                        width: 0.5,
                                       ),
                                     ),
-                                    Text(
-                                      'faster_and_secure_way_to_pay_bill'.tr,
-                                      style: robotoRegular.copyWith(
-                                        fontSize: Dimensions.fontSizeSmall,
-                                        color: Theme.of(context).hintColor,
-                                      ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: Dimensions.paddingSizeSmall,
+                                      vertical: Dimensions.paddingSizeLarge,
                                     ),
-                                  ],
-                                )
-                              : const SizedBox(),
-                          SizedBox(
-                            height:
-                                widget.isDigitalPaymentActive &&
-                                    notHideDigital
-                                ? Dimensions.paddingSizeLarge
-                                : 0,
-                          ),
-                          widget.isDigitalPaymentActive &&
-                                  notHideDigital
-                              ? ListView.builder(
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  shrinkWrap: true,
-                                  padding: EdgeInsets.zero,
-                                  itemCount: Get.find<SplashController>()
-                                      .configModel!
-                                      .activePaymentMethodList!
-                                      .length,
-                                  itemBuilder: (context, index) {
-                                    bool isSelected =
-                                        checkoutController.paymentMethodIndex ==
-                                            2 &&
-                                        Get.find<SplashController>()
-                                                .configModel!
-                                                .activePaymentMethodList![index]
-                                                .getWay! ==
-                                            checkoutController
-                                                .digitalPaymentName;
-                                    return InkWell(
-                                      onTap: () {
-                                        checkoutController.setPaymentMethod(2);
-                                        checkoutController
-                                            .changeDigitalPaymentName(
-                                              Get.find<SplashController>()
-                                                  .configModel!
-                                                  .activePaymentMethodList![index]
-                                                  .getWay!,
-                                            );
-                                      },
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: isSelected
-                                              ? Theme.of(context).primaryColor
-                                                    .withValues(alpha: 0.1)
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(
-                                            Dimensions.radiusDefault,
-                                          ),
-                                          border: Border.all(
+                                    margin: const EdgeInsets.only(
+                                      bottom: Dimensions.paddingSizeSmall,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          height: 20,
+                                          width: 20,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
                                             color: isSelected
-                                                ? Theme.of(context).primaryColor
+                                                ? Theme.of(
+                                                    context,
+                                                  ).primaryColor
                                                 : Theme.of(
                                                     context,
-                                                  ).disabledColor,
-                                            width: 0.5,
+                                                  ).cardColor,
+                                            border: Border.all(
+                                              color: Theme.of(
+                                                context,
+                                              ).disabledColor,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            Icons.check,
+                                            color: Theme.of(
+                                              context,
+                                            ).cardColor,
+                                            size: 16,
                                           ),
                                         ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal:
-                                              Dimensions.paddingSizeSmall,
-                                          vertical: Dimensions.paddingSizeLarge,
+                                        const SizedBox(
+                                          width: Dimensions.paddingSizeDefault,
                                         ),
-                                        margin: const EdgeInsets.only(
-                                          bottom: Dimensions.paddingSizeSmall,
+                                        Expanded(
+                                          child: Text(
+                                            paymentMethod.getWayTitle ?? '',
+                                            style: robotoMedium.copyWith(
+                                              fontSize:
+                                                  Dimensions.fontSizeDefault,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                            maxLines: 1,
+                                          ),
                                         ),
-                                        child: Row(
-                                          children: [
-                                            Container(
-                                              height: 20,
-                                              width: 20,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: isSelected
-                                                    ? Theme.of(
-                                                        context,
-                                                      ).primaryColor
-                                                    : Theme.of(
-                                                        context,
-                                                      ).cardColor,
-                                                border: Border.all(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).disabledColor,
-                                                ),
-                                              ),
-                                              child: Icon(
-                                                Icons.check,
-                                                color: Theme.of(
-                                                  context,
-                                                ).cardColor,
-                                                size: 16,
-                                              ),
-                                            ),
-                                            const SizedBox(
-                                              width:
-                                                  Dimensions.paddingSizeDefault,
-                                            ),
-                                            Expanded(
-                                              child: Text(
-                                                Get.find<SplashController>()
-                                                    .configModel!
-                                                    .activePaymentMethodList![index]
-                                                    .getWayTitle!,
-                                                style: robotoMedium.copyWith(
-                                                  fontSize: Dimensions
-                                                      .fontSizeDefault,
-                                                ),
-                                                overflow: TextOverflow.ellipsis,
-                                                maxLines: 1,
-                                              ),
-                                            ),
-                                            CustomImage(
-                                              height: 20,
-                                              fit: BoxFit.contain,
-                                              image: Get.find<SplashController>()
-                                                  .configModel!
-                                                  .activePaymentMethodList![index]
-                                                  .getWayImageFullUrl!,
-                                            ),
-                                            const SizedBox(
-                                              width:
-                                                  Dimensions.paddingSizeSmall,
-                                            ),
-                                          ],
+                                        CustomImage(
+                                          height: 20,
+                                          fit: BoxFit.contain,
+                                          image: paymentMethod
+                                                  .getWayImageFullUrl ??
+                                              '',
                                         ),
-                                      ),
-                                    );
-                                  },
-                                )
-                              : const SizedBox(),
+                                        const SizedBox(
+                                          width: Dimensions.paddingSizeSmall,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                           OfflinePaymentButton(
                             isSelected:
                                 checkoutController.paymentMethodIndex == 3,
@@ -442,7 +520,36 @@ class _PaymentMethodBottomSheetState extends State<PaymentMethodBottomSheet> {
               ),
             ),
             SafeArea(
-              child: CustomButton(buttonText: 'select'.tr, onPressed: Get.back),
+              child: GetBuilder<CheckoutController>(
+                builder: (checkoutController) {
+                  bool hasCod = widget.isCashOnDeliveryActive && notHideCod;
+                  bool hasWallet = widget.isWalletActive && notHideWallet && isLoggedIn;
+                  bool hasDigital = widget.isDigitalPaymentActive &&
+                      notHideDigital &&
+                      (Get.find<SplashController>().configModel?.activePaymentMethodList?.isNotEmpty ?? false);
+                  bool hasOffline = widget.isOfflinePaymentActive &&
+                      (checkoutController.offlineMethodList?.isNotEmpty ?? false);
+                  bool hasAnyPaymentMethod = hasCod || hasWallet || hasDigital || hasOffline;
+
+                  return CustomButton(
+                    buttonText: !hasAnyPaymentMethod
+                        ? 'close'.tr
+                        : (widget.buttonText ?? 'select'.tr),
+                    onPressed: () {
+                      if (!hasAnyPaymentMethod) {
+                        Get.back();
+                      } else if (checkoutController.paymentMethodIndex == -1) {
+                        showCustomSnackBar('please_select_payment_method'.tr);
+                      } else {
+                        Get.back();
+                        if (widget.onSelectPayment != null) {
+                          widget.onSelectPayment!();
+                        }
+                      }
+                    },
+                  );
+                },
+              ),
             ),
           ],
         ),

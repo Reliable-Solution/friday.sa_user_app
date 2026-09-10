@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:geolocator/geolocator.dart';
 import 'package:just_the_tooltip/just_the_tooltip.dart';
 import 'package:friday_sa/common/widgets/address_widget.dart';
 import 'package:friday_sa/features/address/controllers/address_controller.dart';
@@ -98,7 +99,9 @@ class CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> initCall() async {
     bool isLoggedIn = AuthHelper.isLoggedIn();
-    Get.find<CheckoutController>().clearPrevData();
+    if (!widget.fromCart) {
+      Get.find<CheckoutController>().clearPrevData();
+    }
     // Get.find<CheckoutController>().setGuestAddress(null, isUpdate: false);
     Get.find<CheckoutController>().initAdditionData();
     final userAddress = AddressHelper.getUserAddressFromSharedPref();
@@ -115,6 +118,14 @@ class CheckoutScreenState extends State<CheckoutScreen> {
         Get.find<AddressController>().getAddressList();
       }
     }
+
+    // Refresh latest admin config (live payment methods & global toggles)
+    // fromCountry: true prevents route() from being called and redirecting to Home
+    Get.find<SplashController>().getConfigData(fromCountry: true).then((_) {
+      if (mounted) {
+        Get.find<CheckoutController>().update();
+      }
+    });
 
     // Delay loading secondary non-blocking APIs to allow main store details and distance matrix calculations to load first without network congestion
     Future.delayed(const Duration(milliseconds: 300), () {
@@ -169,9 +180,16 @@ class CheckoutScreenState extends State<CheckoutScreen> {
       if (existingStore != null &&
           existingStore.name != null &&
           existingStore.schedules != null) {
-        Get.find<CheckoutController>().initCheckoutDataWithStore(existingStore);
+        Get.find<CheckoutController>().initCheckoutDataWithStore(
+          existingStore,
+          fromCart: widget.fromCart,
+          notify: false,
+        );
       } else {
-        Get.find<CheckoutController>().initCheckoutData(targetStoreId);
+        Get.find<CheckoutController>().initCheckoutData(
+          targetStoreId,
+          fromCart: widget.fromCart,
+        );
       }
       if (widget.storeId != null) {
         Get.find<CouponController>().removeCouponData(false);
@@ -195,8 +213,19 @@ class CheckoutScreenState extends State<CheckoutScreen> {
         : '';
   }
 
-  void _setSinglePaymentActive() {
-    // Keep payment method unselected until user explicitly chooses
+  void _setSinglePaymentActive(num totalPrice) {
+    final checkoutController = Get.find<CheckoutController>();
+    if (checkoutController.paymentMethodIndex == -1) {
+      List<_AvailablePaymentOption> options =
+          _getAvailablePaymentOptions(totalPrice);
+      if (options.length == 1) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && checkoutController.paymentMethodIndex == -1) {
+            _autoSelectPaymentOption(options.first);
+          }
+        });
+      }
+    }
   }
 
   @override
@@ -222,32 +251,64 @@ class CheckoutScreenState extends State<CheckoutScreen> {
       endDrawer: const MenuDrawer(),
       endDrawerEnableOpenDragGesture: false,
       body: guestCheckoutPermission || AuthHelper.isLoggedIn()
-          ? GetBuilder<CheckoutController>(
-              builder: (checkoutController) {
+          ? GetBuilder<SplashController>(
+              builder: (splashController) {
+                return GetBuilder<CheckoutController>(
+                  builder: (checkoutController) {
+                    address = _getAddressList(
+                      addressList: Get.find<AddressController>().addressList,
+                      store: checkoutController.store,
+                    );
                 List<DropdownItem<int>> addressList = _getDropdownAddressList(
                   context: context,
-                  addressList: Get.find<AddressController>().addressList,
-                  store: checkoutController.store,
-                );
-                address = _getAddressList(
-                  addressList: Get.find<AddressController>().addressList,
+                  address: address,
                   store: checkoutController.store,
                 );
 
                 if (address.isNotEmpty &&
-                    !checkoutController.isSmartAddressChecked) {
+                    !checkoutController.isSmartAddressChecked &&
+                    !widget.fromCart) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     checkoutController.checkSmartAddressSelection(address);
                   });
                 }
 
-                AddressModel? selectedAddress = isGuestLoggedIn
-                    ? (checkoutController.guestAddress ??
-                          AddressHelper.getUserAddressFromSharedPref())
-                    : (address.isNotEmpty &&
-                          checkoutController.addressIndex! < address.length)
-                    ? address[checkoutController.addressIndex!]
-                    : AddressHelper.getUserAddressFromSharedPref();
+                AddressModel? selectedAddress;
+                if (isGuestLoggedIn) {
+                  selectedAddress =
+                      (checkoutController.guestAddress ??
+                      AddressHelper.getUserAddressFromSharedPref());
+                } else {
+                  if (address.isNotEmpty &&
+                      checkoutController.addressIndex != null &&
+                      checkoutController.addressIndex! >= 0 &&
+                      checkoutController.addressIndex! < address.length) {
+                    selectedAddress = address[checkoutController.addressIndex!];
+                  } else {
+                    AddressModel? currentPrefAddress =
+                        AddressHelper.getUserAddressFromSharedPref();
+                    if (currentPrefAddress != null && address.isNotEmpty) {
+                      int foundIdx = address.indexWhere(
+                        (element) =>
+                            (element.id != null &&
+                                currentPrefAddress.id != null &&
+                                element.id == currentPrefAddress.id) ||
+                            (element.latitude == currentPrefAddress.latitude &&
+                                element.longitude ==
+                                    currentPrefAddress.longitude),
+                      );
+                      if (foundIdx != -1) {
+                        selectedAddress = address[foundIdx];
+                        checkoutController.setAddressIndex(
+                          foundIdx,
+                          isUpdate: false,
+                        );
+                      }
+                    }
+                  }
+                  selectedAddress ??=
+                      AddressHelper.getUserAddressFromSharedPref();
+                }
 
                 bool todayClosed = false;
                 bool tomorrowClosed = false;
@@ -439,11 +500,7 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                       showCashBackSnackBar();
                     }
 
-                    _setSinglePaymentActive();
-
-                    log(
-                      "===>>> CheckoutScreen Render Check: distance=${checkoutController.distance}, store=${checkoutController.store?.id}, isAddressLoading=${checkoutController.isAddressLoading}",
-                    );
+                    _setSinglePaymentActive(total);
 
                     return (checkoutController.store != null)
                         ? Column(
@@ -818,8 +875,10 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                   },
                 );
               },
-            )
-          : NotLoggedInScreen(
+            );
+          },
+        )
+      : NotLoggedInScreen(
               callBack: (value) {
                 initCall();
                 setState(() {});
@@ -852,571 +911,27 @@ class CheckoutScreenState extends State<CheckoutScreen> {
           builder: (context) {
             bool buttonLoading =
                 checkoutController.isLoading ||
+                checkoutController.isWaitingForDhamen ||
                 (checkoutController.orderType != 'take_away' &&
                     (checkoutController.isAddressLoading ||
                         checkoutController.distance == -1));
-            log(
-              "===>>> Place Order Button Loading State: isLoading=$buttonLoading (controller.isLoading=${checkoutController.isLoading}, isAddressLoading=${checkoutController.isAddressLoading}, distance=${checkoutController.distance}, orderType=${checkoutController.orderType})",
-            );
             return CustomButton(
               isLoading: buttonLoading,
               buttonText: 'place_order'.tr,
-              onPressed: checkoutController.acceptTerms
-                  ? () {
-                      bool isAvailable = true;
-                      DateTime scheduleStartDate = DateTime.now();
-                      DateTime scheduleEndDate = DateTime.now();
-                      bool isGuestLogIn = AuthHelper.isGuestLoggedIn();
-                      if (checkoutController.timeSlots == null ||
-                          checkoutController.timeSlots!.isEmpty) {
-                        isAvailable = false;
-                      } else {
-                        DateTime date = checkoutController.selectedDateSlot == 0
-                            ? DateTime.now()
-                            : DateTime.now().add(const Duration(days: 1));
-                        DateTime startTime = checkoutController
-                            .timeSlots![checkoutController.selectedTimeSlot]
-                            .startTime!;
-                        DateTime endTime = checkoutController
-                            .timeSlots![checkoutController.selectedTimeSlot]
-                            .endTime!;
-                        scheduleStartDate = DateTime(
-                          date.year,
-                          date.month,
-                          date.day,
-                          startTime.hour,
-                          startTime.minute + 1,
-                        );
-                        scheduleEndDate = DateTime(
-                          date.year,
-                          date.month,
-                          date.day,
-                          endTime.hour,
-                          endTime.minute + 1,
-                        );
-                        if (_cartList != null) {
-                          for (CartModel? cart in _cartList!) {
-                            if (!DateConverter.isAvailable(
-                                  cart!.item!.availableTimeStarts,
-                                  cart.item!.availableTimeEnds,
-                                  time: checkoutController.store!.scheduleOrder!
-                                      ? scheduleStartDate
-                                      : null,
-                                ) &&
-                                !DateConverter.isAvailable(
-                                  cart.item!.availableTimeStarts,
-                                  cart.item!.availableTimeEnds,
-                                  time: checkoutController.store!.scheduleOrder!
-                                      ? scheduleEndDate
-                                      : null,
-                                )) {
-                              isAvailable = false;
-                              break;
-                            }
-                          }
-                        }
-                      }
-
-                      // Auto-select if only 1 payment method is available in the store/app
-                      if (checkoutController.paymentMethodIndex == -1) {
-                        List<_AvailablePaymentOption> availableOptions =
-                            _getAvailablePaymentOptions(total);
-                        if (availableOptions.length == 1) {
-                          _autoSelectPaymentOption(availableOptions.first);
-                        }
-                      }
-
-                      if (isGuestLogIn &&
-                          checkoutController.guestAddress == null &&
-                          checkoutController.orderType != 'take_away') {
-                        showCustomSnackBar(
-                          'please_setup_your_delivery_address_first'.tr,
-                        );
-                      } else if (isGuestLogIn &&
-                          checkoutController.orderType == 'take_away' &&
-                          guestContactPersonNameController.text.isEmpty) {
-                        showCustomSnackBar(
-                          'please_enter_contact_person_name'.tr,
-                        );
-                      } else if (isGuestLogIn &&
-                          checkoutController.orderType == 'take_away' &&
-                          guestContactPersonNumberController.text.isEmpty) {
-                        showCustomSnackBar(
-                          'please_enter_contact_person_number'.tr,
-                        );
-                      } else if (isGuestLogIn &&
-                          checkoutController.orderType == 'take_away' &&
-                          guestEmailController.text.isEmpty) {
-                        showCustomSnackBar(
-                          'please_enter_contact_person_email'.tr,
-                        );
-                      } else if (isGuestLogIn &&
-                          checkoutController.isCreateAccount &&
-                          guestPasswordController.text.isEmpty) {
-                        showCustomSnackBar('enter_password'.tr);
-                      } else if (isGuestLogIn &&
-                          checkoutController.isCreateAccount &&
-                          guestConfirmPasswordController.text.isEmpty) {
-                        showCustomSnackBar('enter_confirm_password'.tr);
-                      } else if (isGuestLogIn &&
-                          checkoutController.isCreateAccount &&
-                          (guestPasswordController.text !=
-                              guestConfirmPasswordController.text)) {
-                        showCustomSnackBar(
-                          'confirm_password_does_not_matched'.tr,
-                        );
-                      } else if (isPrescriptionRequired &&
-                          checkoutController.pickedPrescriptions.isEmpty) {
-                        showCustomSnackBar(
-                          'you_must_upload_prescription_for_this_order'.tr,
-                        );
-                      } else if (checkoutController.paymentMethodIndex == -1) {
-                        List<_AvailablePaymentOption> availableOptions =
-                            _getAvailablePaymentOptions(total);
-                        if (availableOptions.isEmpty) {
-                          showCustomSnackBar('no_payment_method_is_enabled'.tr);
-                        } else {
-                          showCustomSnackBar('please_select_payment_method'.tr);
-                          if (ResponsiveHelper.isDesktop(context)) {
-                            Get.dialog(
-                              Dialog(
-                                backgroundColor: Colors.transparent,
-                                child: PaymentMethodBottomSheet(
-                                  isCashOnDeliveryActive:
-                                      _isCashOnDeliveryActive!,
-                                  isDigitalPaymentActive:
-                                      _isDigitalPaymentActive!,
-                                  isWalletActive: _isWalletActive,
-                                  storeId: widget.storeId,
-                                  totalPrice: total,
-                                  isOfflinePaymentActive:
-                                      _isOfflinePaymentActive,
-                                ),
-                              ),
-                            );
-                          } else {
-                            showModalBottomSheet(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (con) => PaymentMethodBottomSheet(
-                                isCashOnDeliveryActive:
-                                    _isCashOnDeliveryActive!,
-                                isDigitalPaymentActive:
-                                    _isDigitalPaymentActive!,
-                                isWalletActive: _isWalletActive,
-                                storeId: widget.storeId,
-                                totalPrice: total,
-                                isOfflinePaymentActive: _isOfflinePaymentActive,
-                              ),
-                            );
-                          }
-                        }
-                      } else if (!_isCashOnDeliveryActive! &&
-                          !_isDigitalPaymentActive! &&
-                          !_isWalletActive) {
-                        showCustomSnackBar('no_payment_method_is_enabled'.tr);
-                      } else if (orderAmount <
-                              checkoutController.store!.minimumOrder! &&
-                          widget.storeId == null) {
-                        showCustomSnackBar(
-                          '${'minimum_order_amount_is'.tr} ${checkoutController.store!.minimumOrder}',
-                        );
-                      } else if (checkoutController
-                              .tipController
-                              .text
-                              .isNotEmpty &&
-                          checkoutController.tipController.text != 'not_now' &&
-                          num.parse(
-                                checkoutController.tipController.text.trim(),
-                              ) <
-                              0) {
-                        showCustomSnackBar('tips_can_not_be_negative'.tr);
-                      } else if ((checkoutController.selectedDateSlot == 0 &&
-                              todayClosed) ||
-                          (checkoutController.selectedDateSlot == 1 &&
-                              tomorrowClosed)) {
-                        showCustomSnackBar(
-                          Get.find<SplashController>()
-                                  .configModel!
-                                  .moduleConfig!
-                                  .module!
-                                  .showRestaurantText!
-                              ? 'restaurant_is_closed'.tr
-                              : 'store_is_closed'.tr,
-                        );
-                      } else if (checkoutController.paymentMethodIndex == 0 &&
-                          _isCashOnDeliveryActive! &&
-                          maxCodOrderAmount != null &&
-                          maxCodOrderAmount != 0 &&
-                          (total > maxCodOrderAmount) &&
-                          widget.storeId == null) {
-                        showCustomSnackBar(
-                          '${'you_cant_order_more_then'.tr} ${PriceConverter.convertPrice(maxCodOrderAmount)} ${'in_cash_on_delivery'.tr}',
-                        );
-                      } else if (checkoutController.paymentMethodIndex != 0 &&
-                          widget.storeId != null) {
-                        showCustomSnackBar(
-                          'payment_method_is_not_available'.tr,
-                        );
-                      } else if (checkoutController.timeSlots == null ||
-                          checkoutController.timeSlots!.isEmpty) {
-                        if (checkoutController.store!.scheduleOrder!) {
-                          showCustomSnackBar('select_a_time'.tr);
-                        } else {
-                          showCustomSnackBar(
-                            Get.find<SplashController>()
-                                    .configModel!
-                                    .moduleConfig!
-                                    .module!
-                                    .showRestaurantText!
-                                ? 'restaurant_is_closed'.tr
-                                : 'store_is_closed'.tr,
-                          );
-                        }
-                      } else if (!isAvailable) {
-                        showCustomSnackBar(
-                          'one_or_more_products_are_not_available_for_this_selected_time'
-                              .tr,
-                        );
-                      } else if (checkoutController.orderType != 'take_away' &&
-                          (isGuestLogIn
-                              ? (checkoutController.guestAddress == null)
-                              : address.isEmpty)) {
-                        showCustomSnackBar(
-                          'please_setup_your_delivery_address_first'.tr,
-                        );
-                      } else if (checkoutController.orderType != 'take_away' &&
-                          checkoutController.distance == -1 &&
-                          deliveryCharge == -1) {
-                        showCustomSnackBar('delivery_fee_not_set_yet'.tr);
-                      } else if (widget.storeId != null &&
-                          checkoutController.pickedPrescriptions.isEmpty) {
-                        showCustomSnackBar(
-                          'please_upload_your_prescription_images'.tr,
-                        );
-                      } else if (!checkoutController.acceptTerms) {
-                        showCustomSnackBar(
-                          'please_accept_privacy_policy_trams_conditions_refund_policy_first'
-                              .tr,
-                        );
-                      } else {
-                        AddressModel? finalAddress = isGuestLogIn
-                            ? checkoutController.guestAddress
-                            : (address.isNotEmpty &&
-                                  checkoutController.addressIndex! <
-                                      address.length &&
-                                  checkoutController.addressIndex! >= 0)
-                            ? address[checkoutController.addressIndex!]
-                            : null;
-
-                        if (isGuestLogIn &&
-                            checkoutController.orderType == 'take_away') {
-                          String number =
-                              checkoutController.countryDialCode! +
-                              guestContactPersonNumberController.text;
-                          finalAddress = AddressModel(
-                            contactPersonName:
-                                guestContactPersonNameController.text,
-                            contactPersonNumber: number,
-                            address:
-                                AddressHelper.getUserAddressFromSharedPref()!
-                                    .address,
-                            latitude:
-                                AddressHelper.getUserAddressFromSharedPref()!
-                                    .latitude,
-                            longitude:
-                                AddressHelper.getUserAddressFromSharedPref()!
-                                    .longitude,
-                            zoneId:
-                                AddressHelper.getUserAddressFromSharedPref()!
-                                    .zoneId,
-                            email: guestEmailController.text,
-                          );
-                        }
-
-                        if (finalAddress == null &&
-                            checkoutController.orderType == 'take_away') {
-                          finalAddress =
-                              AddressHelper.getUserAddressFromSharedPref();
-                          if (finalAddress == null) {
-                            finalAddress = AddressModel(
-                              address: checkoutController.store?.address ?? '',
-                              latitude:
-                                  checkoutController.store?.latitude ?? '0',
-                              longitude:
-                                  checkoutController.store?.longitude ?? '0',
-                              contactPersonName:
-                                  Get.find<ProfileController>().userInfoModel !=
-                                      null
-                                  ? '${Get.find<ProfileController>().userInfoModel!.fName} ${Get.find<ProfileController>().userInfoModel!.lName}'
-                                  : '',
-                              contactPersonNumber:
-                                  Get.find<ProfileController>()
-                                      .userInfoModel
-                                      ?.phone ??
-                                  '',
-                            );
-                          }
-                        }
-
-                        if (!isGuestLogIn &&
-                            finalAddress != null &&
-                            (finalAddress.contactPersonNumber == 'null' ||
-                                finalAddress.contactPersonNumber == null)) {
-                          finalAddress.contactPersonNumber =
-                              Get.find<ProfileController>()
-                                  .userInfoModel
-                                  ?.phone;
-                        }
-
-                        if (widget.storeId == null) {
-                          List<OnlineCart> carts = [];
-                          for (
-                            int index = 0;
-                            index < _cartList!.length;
-                            index++
-                          ) {
-                            CartModel cart = _cartList![index]!;
-                            List<int?> addOnIdList = [];
-                            List<int?> addOnQtyList = [];
-                            for (var addOn in cart.addOnIds!) {
-                              addOnIdList.add(addOn.id);
-                              addOnQtyList.add(addOn.quantity);
-                            }
-
-                            List<OrderVariation> variations = [];
-                            if (Get.find<SplashController>()
-                                .getModuleConfig(cart.item!.moduleType)
-                                .newVariation!) {
-                              for (
-                                int i = 0;
-                                i < cart.item!.foodVariations!.length;
-                                i++
-                              ) {
-                                if (cart.foodVariations![i].contains(true)) {
-                                  variations.add(
-                                    OrderVariation(
-                                      name: cart.item!.foodVariations![i].name,
-                                      values: OrderVariationValue(label: []),
-                                    ),
-                                  );
-                                  for (
-                                    int j = 0;
-                                    j <
-                                        cart
-                                            .item!
-                                            .foodVariations![i]
-                                            .variationValues!
-                                            .length;
-                                    j++
-                                  ) {
-                                    if (cart.foodVariations![i][j]!) {
-                                      variations[variations.length - 1]
-                                          .values!
-                                          .label!
-                                          .add(
-                                            cart
-                                                .item!
-                                                .foodVariations![i]
-                                                .variationValues![j]
-                                                .level,
-                                          );
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                            carts.add(
-                              OnlineCart(
-                                cart.id,
-                                cart.item!.id,
-                                cart.isCampaign! ? cart.item!.id : null,
-                                cart.discountedPrice.toString(),
-                                '',
-                                Get.find<SplashController>()
-                                        .getModuleConfig(cart.item!.moduleType)
-                                        .newVariation!
-                                    ? null
-                                    : cart.variation,
-                                Get.find<SplashController>()
-                                        .getModuleConfig(cart.item!.moduleType)
-                                        .newVariation!
-                                    ? variations
-                                    : null,
-                                cart.quantity,
-                                addOnIdList,
-                                cart.addOns,
-                                addOnQtyList,
-                                'Item',
-                                itemType: !widget.fromCart
-                                    ? "AppModelsItemCampaign"
-                                    : null,
-                              ),
-                            );
-                          }
-
-                          PlaceOrderBodyModel
-                          placeOrderBody = PlaceOrderBodyModel(
-                            cart: carts,
-                            couponDiscountAmount:
-                                Get.find<CouponController>().discount,
-                            distance: checkoutController.distance,
-                            scheduleAt:
-                                !checkoutController.store!.scheduleOrder!
-                                ? null
-                                : (checkoutController.selectedDateSlot == 0 &&
-                                      checkoutController.selectedTimeSlot == 0)
-                                ? null
-                                : DateConverter.dateToDateAndTime(
-                                    scheduleEndDate,
-                                  ),
-                            orderAmount: total,
-                            orderNote: checkoutController.noteController.text,
-                            orderType: checkoutController.orderType,
-                            paymentMethod:
-                                checkoutController.paymentMethodIndex == 0
-                                ? 'cash_on_delivery'
-                                : checkoutController.paymentMethodIndex == 1
-                                ? 'wallet'
-                                : checkoutController.paymentMethodIndex == 2
-                                ? 'digital_payment'
-                                : 'offline_payment',
-                            couponCode:
-                                (Get.find<CouponController>().discount! > 0 ||
-                                    (Get.find<CouponController>().coupon !=
-                                            null &&
-                                        Get.find<CouponController>()
-                                            .freeDelivery))
-                                ? Get.find<CouponController>().coupon!.code
-                                : null,
-                            storeId: _cartList![0]!.item!.storeId,
-                            address: finalAddress!.address,
-                            latitude: finalAddress.latitude,
-                            longitude: finalAddress.longitude,
-                            senderZoneId: null,
-                            addressType: finalAddress.addressType,
-                            contactPersonName:
-                                finalAddress.contactPersonName ??
-                                '${Get.find<ProfileController>().userInfoModel!.fName} '
-                                    '${Get.find<ProfileController>().userInfoModel!.lName}',
-                            contactPersonNumber:
-                                finalAddress.contactPersonNumber ??
-                                Get.find<ProfileController>()
-                                    .userInfoModel!
-                                    .phone,
-                            streetNumber: isGuestLogIn
-                                ? finalAddress.streetNumber ?? ''
-                                : checkoutController.streetNumberController.text
-                                      .trim(),
-                            house: isGuestLogIn
-                                ? finalAddress.house ?? ''
-                                : checkoutController.houseController.text
-                                      .trim(),
-                            floor: isGuestLogIn
-                                ? finalAddress.floor ?? ''
-                                : checkoutController.floorController.text
-                                      .trim(),
-                            discountAmount: discount,
-                            taxAmount: tax,
-                            receiverDetails: null,
-                            parcelCategoryId: null,
-                            chargePayer: null,
-                            dmTips:
-                                (checkoutController.orderType == 'take_away' ||
-                                    checkoutController.tipController.text ==
-                                        'not_now')
-                                ? ''
-                                : checkoutController.tipController.text.trim(),
-                            cutlery: Get.find<CartController>().addCutlery
-                                ? 1
-                                : 0,
-                            unavailableItemNote:
-                                Get.find<CartController>().notAvailableIndex !=
-                                    -1
-                                ? Get.find<CartController>()
-                                      .notAvailableList[Get.find<
-                                        CartController
-                                      >()
-                                      .notAvailableIndex]
-                                : '',
-                            deliveryInstruction:
-                                checkoutController.selectedInstruction != -1
-                                ? AppConstants
-                                      .deliveryInstructionList[checkoutController
-                                      .selectedInstruction]
-                                : '',
-                            partialPayment: checkoutController.isPartialPay
-                                ? 1
-                                : 0,
-                            guestId: isGuestLogIn
-                                ? int.parse(AuthHelper.getGuestId())
-                                : 0,
-                            isBuyNow: widget.fromCart ? 0 : 1,
-                            guestEmail: isGuestLogIn
-                                ? finalAddress.email
-                                : null,
-                            extraPackagingAmount:
-                                Get.find<CartController>().needExtraPackage
-                                ? checkoutController.store!.extraPackagingAmount
-                                : 0,
-                            createNewUser: checkoutController.isCreateAccount
-                                ? 1
-                                : 0,
-                            password: guestPasswordController.text,
-                          );
-
-                          if (checkoutController.paymentMethodIndex == 3) {
-                            Get.toNamed(
-                              RouteHelper.getOfflinePaymentScreen(
-                                placeOrderBody: placeOrderBody,
-                                zoneId: checkoutController.store!.zoneId,
-                                total: checkoutController.viewTotalPrice!,
-                                maxCodOrderAmount: maxCodOrderAmount,
-                                fromCart: widget.fromCart,
-                                isCodActive: _isCashOnDeliveryActive,
-                                forParcel: false,
-                              ),
-                            );
-                          } else {
-                            checkoutController.placeOrder(
-                              placeOrderBody,
-                              checkoutController.store!.zoneId,
-                              total,
-                              maxCodOrderAmount,
-                              widget.fromCart,
-                              _isCashOnDeliveryActive!,
-                              checkoutController.pickedPrescriptions,
-                            );
-                          }
-                        } else {
-                          checkoutController.placePrescriptionOrder(
-                            widget.storeId,
-                            checkoutController.store!.zoneId,
-                            checkoutController.distance,
-                            finalAddress!.address!,
-                            finalAddress.longitude!,
-                            finalAddress.latitude!,
-                            checkoutController.noteController.text,
-                            checkoutController.pickedPrescriptions,
-                            (checkoutController.orderType == 'take_away' ||
-                                    checkoutController.tipController.text ==
-                                        'not_now')
-                                ? ''
-                                : checkoutController.tipController.text.trim(),
-                            checkoutController.selectedInstruction != -1
-                                ? AppConstants
-                                      .deliveryInstructionList[checkoutController
-                                      .selectedInstruction]
-                                : '',
-                            0,
-                            0,
-                            widget.fromCart,
-                            _isCashOnDeliveryActive!,
-                          );
-                        }
-                      }
-                    }
+              onPressed: (checkoutController.acceptTerms && !buttonLoading)
+                  ? () => _placeOrderAction(
+                        checkoutController: checkoutController,
+                        todayClosed: todayClosed,
+                        tomorrowClosed: tomorrowClosed,
+                        orderAmount: orderAmount,
+                        deliveryCharge: deliveryCharge,
+                        tax: tax,
+                        discount: discount,
+                        total: total,
+                        maxCodOrderAmount: maxCodOrderAmount,
+                        isPrescriptionRequired: isPrescriptionRequired,
+                        context: context,
+                      )
                   : null,
             );
           },
@@ -1425,22 +940,604 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
+  void _placeOrderAction({
+    required CheckoutController checkoutController,
+    required bool todayClosed,
+    required bool tomorrowClosed,
+    required num orderAmount,
+    required num? deliveryCharge,
+    required num tax,
+    required num? discount,
+    required num total,
+    required num? maxCodOrderAmount,
+    required bool isPrescriptionRequired,
+    required BuildContext context,
+  }) {
+    bool isAvailable = true;
+    DateTime scheduleStartDate = DateTime.now();
+    DateTime scheduleEndDate = DateTime.now();
+    bool isGuestLogIn = AuthHelper.isGuestLoggedIn();
+    if (checkoutController.timeSlots == null ||
+        checkoutController.timeSlots!.isEmpty) {
+      isAvailable = false;
+    } else {
+      DateTime date = checkoutController.selectedDateSlot == 0
+          ? DateTime.now()
+          : DateTime.now().add(const Duration(days: 1));
+      DateTime startTime = checkoutController
+          .timeSlots![checkoutController.selectedTimeSlot]
+          .startTime!;
+      DateTime endTime = checkoutController
+          .timeSlots![checkoutController.selectedTimeSlot]
+          .endTime!;
+      scheduleStartDate = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        startTime.hour,
+        startTime.minute + 1,
+      );
+      scheduleEndDate = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        endTime.hour,
+        endTime.minute + 1,
+      );
+      if (_cartList != null) {
+        for (CartModel? cart in _cartList!) {
+          if (!DateConverter.isAvailable(
+                cart!.item!.availableTimeStarts,
+                cart.item!.availableTimeEnds,
+                time: checkoutController.store!.scheduleOrder!
+                    ? scheduleStartDate
+                    : null,
+              ) &&
+              !DateConverter.isAvailable(
+                cart.item!.availableTimeStarts,
+                cart.item!.availableTimeEnds,
+                time: checkoutController.store!.scheduleOrder!
+                    ? scheduleEndDate
+                    : null,
+              )) {
+            isAvailable = false;
+            break;
+          }
+        }
+      }
+    }
+
+    // Auto-select if only 1 payment method is available in the store/app
+    if (checkoutController.paymentMethodIndex == -1) {
+      List<_AvailablePaymentOption> availableOptions =
+          _getAvailablePaymentOptions(total);
+      if (availableOptions.length == 1) {
+        _autoSelectPaymentOption(availableOptions.first);
+      }
+    }
+
+    if (isGuestLogIn &&
+        checkoutController.guestAddress == null &&
+        checkoutController.orderType != 'take_away') {
+      showCustomSnackBar(
+        'please_setup_your_delivery_address_first'.tr,
+      );
+    } else if (isGuestLogIn &&
+        checkoutController.orderType == 'take_away' &&
+        guestContactPersonNameController.text.isEmpty) {
+      showCustomSnackBar(
+        'please_enter_contact_person_name'.tr,
+      );
+    } else if (isGuestLogIn &&
+        checkoutController.orderType == 'take_away' &&
+        guestContactPersonNumberController.text.isEmpty) {
+      showCustomSnackBar(
+        'please_enter_contact_person_number'.tr,
+      );
+    } else if (isGuestLogIn &&
+        checkoutController.orderType == 'take_away' &&
+        guestEmailController.text.isEmpty) {
+      showCustomSnackBar(
+        'please_enter_contact_person_email'.tr,
+      );
+    } else if (isGuestLogIn &&
+        checkoutController.isCreateAccount &&
+        guestPasswordController.text.isEmpty) {
+      showCustomSnackBar('enter_password'.tr);
+    } else if (isGuestLogIn &&
+        checkoutController.isCreateAccount &&
+        guestConfirmPasswordController.text.isEmpty) {
+      showCustomSnackBar('enter_confirm_password'.tr);
+    } else if (isGuestLogIn &&
+        checkoutController.isCreateAccount &&
+        (guestPasswordController.text !=
+            guestConfirmPasswordController.text)) {
+      showCustomSnackBar(
+        'confirm_password_does_not_matched'.tr,
+      );
+    } else if (isPrescriptionRequired &&
+        checkoutController.pickedPrescriptions.isEmpty) {
+      showCustomSnackBar(
+        'you_must_upload_prescription_for_this_order'.tr,
+      );
+    } else if (checkoutController.paymentMethodIndex == -1) {
+      List<_AvailablePaymentOption> availableOptions =
+          _getAvailablePaymentOptions(total);
+      if (availableOptions.isEmpty) {
+        showCustomSnackBar('no_payment_method_is_enabled'.tr);
+      } else {
+        void onSelectAndPlaceOrder() {
+          _placeOrderAction(
+            checkoutController: checkoutController,
+            todayClosed: todayClosed,
+            tomorrowClosed: tomorrowClosed,
+            orderAmount: orderAmount,
+            deliveryCharge: deliveryCharge,
+            tax: tax,
+            discount: discount,
+            total: total,
+            maxCodOrderAmount: maxCodOrderAmount,
+            isPrescriptionRequired: isPrescriptionRequired,
+            context: context,
+          );
+        }
+
+        if (ResponsiveHelper.isDesktop(context)) {
+          Get.dialog(
+            Dialog(
+              backgroundColor: Colors.transparent,
+              child: PaymentMethodBottomSheet(
+                isCashOnDeliveryActive: _isCashOnDeliveryActive!,
+                isDigitalPaymentActive: _isDigitalPaymentActive!,
+                isWalletActive: _isWalletActive,
+                storeId: widget.storeId,
+                totalPrice: total,
+                isOfflinePaymentActive: _isOfflinePaymentActive,
+                buttonText: 'place_order'.tr,
+                onSelectPayment: onSelectAndPlaceOrder,
+              ),
+            ),
+          );
+        } else {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (con) => PaymentMethodBottomSheet(
+              isCashOnDeliveryActive: _isCashOnDeliveryActive!,
+              isDigitalPaymentActive: _isDigitalPaymentActive!,
+              isWalletActive: _isWalletActive,
+              storeId: widget.storeId,
+              totalPrice: total,
+              isOfflinePaymentActive: _isOfflinePaymentActive,
+              buttonText: 'place_order'.tr,
+              onSelectPayment: onSelectAndPlaceOrder,
+            ),
+          );
+        }
+      }
+    } else if (!_isCashOnDeliveryActive! &&
+        !_isDigitalPaymentActive! &&
+        !_isWalletActive) {
+      showCustomSnackBar('no_payment_method_is_enabled'.tr);
+    } else if (orderAmount <
+            checkoutController.store!.minimumOrder! &&
+        widget.storeId == null) {
+      showCustomSnackBar(
+        '${'minimum_order_amount_is'.tr} ${checkoutController.store!.minimumOrder}',
+      );
+    } else if (checkoutController
+            .tipController
+            .text
+            .isNotEmpty &&
+        checkoutController.tipController.text != 'not_now' &&
+        num.parse(
+              checkoutController.tipController.text.trim(),
+            ) <
+            0) {
+      showCustomSnackBar('tips_can_not_be_negative'.tr);
+    } else if ((checkoutController.selectedDateSlot == 0 &&
+            todayClosed) ||
+        (checkoutController.selectedDateSlot == 1 &&
+            tomorrowClosed)) {
+      showCustomSnackBar(
+        Get.find<SplashController>()
+                .configModel!
+                .moduleConfig!
+                .module!
+                .showRestaurantText!
+            ? 'restaurant_is_closed'.tr
+            : 'store_is_closed'.tr,
+      );
+    } else if (checkoutController.paymentMethodIndex == 0 &&
+        _isCashOnDeliveryActive! &&
+        maxCodOrderAmount != null &&
+        maxCodOrderAmount != 0 &&
+        (total > maxCodOrderAmount) &&
+        widget.storeId == null) {
+      showCustomSnackBar(
+        '${'you_cant_order_more_then'.tr} ${PriceConverter.convertPrice(maxCodOrderAmount)} ${'in_cash_on_delivery'.tr}',
+      );
+    } else if (checkoutController.paymentMethodIndex != 0 &&
+        widget.storeId != null) {
+      showCustomSnackBar(
+        'payment_method_is_not_available'.tr,
+      );
+    } else if (checkoutController.timeSlots == null ||
+        checkoutController.timeSlots!.isEmpty) {
+      if (checkoutController.store!.scheduleOrder!) {
+        showCustomSnackBar('select_a_time'.tr);
+      } else {
+        showCustomSnackBar(
+          Get.find<SplashController>()
+                  .configModel!
+                  .moduleConfig!
+                  .module!
+                  .showRestaurantText!
+              ? 'restaurant_is_closed'.tr
+              : 'store_is_closed'.tr,
+        );
+      }
+    } else if (!isAvailable) {
+      showCustomSnackBar(
+        'one_or_more_products_are_not_available_for_this_selected_time'
+            .tr,
+      );
+    } else if (checkoutController.orderType != 'take_away' &&
+        (isGuestLogIn
+            ? (checkoutController.guestAddress == null)
+            : address.isEmpty)) {
+      showCustomSnackBar(
+        'please_setup_your_delivery_address_first'.tr,
+      );
+    } else if (checkoutController.orderType != 'take_away' &&
+        checkoutController.distance == -1 &&
+        deliveryCharge == -1) {
+      showCustomSnackBar('delivery_fee_not_set_yet'.tr);
+    } else if (widget.storeId != null &&
+        checkoutController.pickedPrescriptions.isEmpty) {
+      showCustomSnackBar(
+        'please_upload_your_prescription_images'.tr,
+      );
+    } else if (!checkoutController.acceptTerms) {
+      showCustomSnackBar(
+        'please_accept_privacy_policy_trams_conditions_refund_policy_first'
+            .tr,
+      );
+    } else {
+      AddressModel? finalAddress = isGuestLogIn
+          ? checkoutController.guestAddress
+          : (address.isNotEmpty &&
+                checkoutController.addressIndex != null &&
+                checkoutController.addressIndex! < address.length &&
+                checkoutController.addressIndex! >= 0)
+          ? address[checkoutController.addressIndex!]
+          : AddressHelper.getUserAddressFromSharedPref();
+
+      if (isGuestLogIn &&
+          checkoutController.orderType == 'take_away') {
+        String number =
+            checkoutController.countryDialCode! +
+            guestContactPersonNumberController.text;
+        finalAddress = AddressModel(
+          contactPersonName:
+              guestContactPersonNameController.text,
+          contactPersonNumber: number,
+          address:
+              AddressHelper.getUserAddressFromSharedPref()!
+                  .address,
+          latitude:
+              AddressHelper.getUserAddressFromSharedPref()!
+                  .latitude,
+          longitude:
+              AddressHelper.getUserAddressFromSharedPref()!
+                  .longitude,
+          zoneId:
+              AddressHelper.getUserAddressFromSharedPref()!
+                  .zoneId,
+          email: guestEmailController.text,
+        );
+      }
+
+      if (finalAddress == null &&
+          checkoutController.orderType == 'take_away') {
+        finalAddress =
+            AddressHelper.getUserAddressFromSharedPref();
+        if (finalAddress == null) {
+          finalAddress = AddressModel(
+            address: checkoutController.store?.address ?? '',
+            latitude:
+                checkoutController.store?.latitude ?? '0',
+            longitude:
+                checkoutController.store?.longitude ?? '0',
+            contactPersonName:
+                Get.find<ProfileController>().userInfoModel !=
+                    null
+                ? '${(Get.find<ProfileController>().userInfoModel!.fName == null || Get.find<ProfileController>().userInfoModel!.fName == 'null') ? '' : Get.find<ProfileController>().userInfoModel!.fName!} ${(Get.find<ProfileController>().userInfoModel!.lName == null || Get.find<ProfileController>().userInfoModel!.lName == 'null') ? '' : Get.find<ProfileController>().userInfoModel!.lName!}'
+                      .trim()
+                : '',
+            contactPersonNumber:
+                Get.find<ProfileController>()
+                    .userInfoModel
+                    ?.phone ??
+                '',
+          );
+        }
+      }
+
+      if (!isGuestLogIn &&
+          finalAddress != null &&
+          (finalAddress.contactPersonNumber == 'null' ||
+              finalAddress.contactPersonNumber == null)) {
+        finalAddress.contactPersonNumber =
+            Get.find<ProfileController>()
+                .userInfoModel
+                ?.phone;
+      }
+
+      if (widget.storeId == null) {
+        List<OnlineCart> carts = [];
+        for (
+          int index = 0;
+          index < _cartList!.length;
+          index++
+        ) {
+          CartModel cart = _cartList![index]!;
+          List<int?> addOnIdList = [];
+          List<int?> addOnQtyList = [];
+          for (var addOn in cart.addOnIds!) {
+            addOnIdList.add(addOn.id);
+            addOnQtyList.add(addOn.quantity);
+          }
+
+          List<OrderVariation> variations = [];
+          if (Get.find<SplashController>()
+              .getModuleConfig(cart.item!.moduleType)
+              .newVariation!) {
+            for (
+              int i = 0;
+              i < cart.item!.foodVariations!.length;
+              i++
+            ) {
+              if (cart.foodVariations![i].contains(true)) {
+                variations.add(
+                  OrderVariation(
+                    name: cart.item!.foodVariations![i].name,
+                    values: OrderVariationValue(label: []),
+                  ),
+                );
+                for (
+                  int j = 0;
+                  j <
+                      cart
+                          .item!
+                          .foodVariations![i]
+                          .variationValues!
+                          .length;
+                  j++
+                ) {
+                  if (cart.foodVariations![i][j]!) {
+                    variations[variations.length - 1]
+                        .values!
+                        .label!
+                        .add(
+                          cart
+                              .item!
+                              .foodVariations![i]
+                              .variationValues![j]
+                              .level,
+                        );
+                  }
+                }
+              }
+            }
+          }
+          carts.add(
+            OnlineCart(
+              cart.id,
+              cart.item!.id,
+              cart.isCampaign! ? cart.item!.id : null,
+              cart.discountedPrice.toString(),
+              '',
+              Get.find<SplashController>()
+                      .getModuleConfig(cart.item!.moduleType)
+                      .newVariation!
+                  ? null
+                  : cart.variation,
+              Get.find<SplashController>()
+                      .getModuleConfig(cart.item!.moduleType)
+                      .newVariation!
+                  ? variations
+                  : null,
+              cart.quantity,
+              addOnIdList,
+              cart.addOns,
+              addOnQtyList,
+              'Item',
+              itemType: !widget.fromCart
+                  ? "AppModelsItemCampaign"
+                  : null,
+            ),
+          );
+        }
+
+        PlaceOrderBodyModel
+        placeOrderBody = PlaceOrderBodyModel(
+          cart: carts,
+          couponDiscountAmount:
+              Get.find<CouponController>().discount,
+          distance: checkoutController.distance,
+          scheduleAt:
+              !checkoutController.store!.scheduleOrder!
+              ? null
+              : (checkoutController.selectedDateSlot == 0 &&
+                    checkoutController.selectedTimeSlot == 0)
+              ? null
+              : DateConverter.dateToDateAndTime(
+                  scheduleEndDate,
+                ),
+          orderAmount: total,
+          orderNote: checkoutController.noteController.text,
+          orderType: checkoutController.orderType,
+          paymentMethod:
+              checkoutController.paymentMethodIndex == 0
+              ? 'cash_on_delivery'
+              : checkoutController.paymentMethodIndex == 1
+              ? 'wallet'
+              : checkoutController.paymentMethodIndex == 2
+              ? 'digital_payment'
+              : 'offline_payment',
+          couponCode:
+              (Get.find<CouponController>().discount! > 0 ||
+                  (Get.find<CouponController>().coupon !=
+                          null &&
+                      Get.find<CouponController>()
+                          .freeDelivery))
+              ? Get.find<CouponController>().coupon!.code
+              : null,
+          storeId: _cartList![0]!.item!.storeId,
+          address: finalAddress!.address,
+          latitude: finalAddress.latitude,
+          longitude: finalAddress.longitude,
+          senderZoneId: null,
+          addressType: finalAddress.addressType,
+          contactPersonName:
+              finalAddress.contactPersonName ??
+              '${Get.find<ProfileController>().userInfoModel!.fName} '
+                  '${Get.find<ProfileController>().userInfoModel!.lName}',
+          contactPersonNumber:
+              finalAddress.contactPersonNumber ??
+              Get.find<ProfileController>()
+                  .userInfoModel!
+                  .phone,
+          streetNumber: isGuestLogIn
+              ? finalAddress.streetNumber ?? ''
+              : checkoutController.streetNumberController.text
+                    .trim(),
+          house: isGuestLogIn
+              ? finalAddress.house ?? ''
+              : checkoutController.houseController.text
+                    .trim(),
+          floor: isGuestLogIn
+              ? finalAddress.floor ?? ''
+              : checkoutController.floorController.text
+                    .trim(),
+          discountAmount: discount,
+          taxAmount: tax,
+          receiverDetails: null,
+          parcelCategoryId: null,
+          chargePayer: null,
+          dmTips:
+              (checkoutController.orderType == 'take_away' ||
+                  checkoutController.tipController.text ==
+                      'not_now')
+              ? ''
+              : checkoutController.tipController.text.trim(),
+          cutlery: Get.find<CartController>().addCutlery
+              ? 1
+              : 0,
+          unavailableItemNote:
+              Get.find<CartController>().notAvailableIndex !=
+                  -1
+              ? Get.find<CartController>()
+                    .notAvailableList[Get.find<
+                      CartController
+                    >()
+                    .notAvailableIndex]
+              : '',
+          deliveryInstruction:
+              checkoutController.selectedInstruction != -1
+              ? AppConstants
+                    .deliveryInstructionList[checkoutController
+                    .selectedInstruction]
+              : '',
+          partialPayment: checkoutController.isPartialPay
+              ? 1
+              : 0,
+          guestId: isGuestLogIn
+              ? int.parse(AuthHelper.getGuestId())
+              : 0,
+          isBuyNow: widget.fromCart ? 0 : 1,
+          guestEmail: isGuestLogIn
+              ? finalAddress.email
+              : null,
+          extraPackagingAmount:
+              Get.find<CartController>().needExtraPackage
+              ? checkoutController.store!.extraPackagingAmount
+              : 0,
+          createNewUser: checkoutController.isCreateAccount
+              ? 1
+              : 0,
+          password: guestPasswordController.text,
+        );
+
+        if (checkoutController.paymentMethodIndex == 3) {
+          Get.toNamed(
+            RouteHelper.getOfflinePaymentScreen(
+              placeOrderBody: placeOrderBody,
+              zoneId: checkoutController.store!.zoneId,
+              total: checkoutController.viewTotalPrice!,
+              maxCodOrderAmount: maxCodOrderAmount,
+              fromCart: widget.fromCart,
+              isCodActive: _isCashOnDeliveryActive,
+              forParcel: false,
+            ),
+          );
+        } else {
+          checkoutController.placeOrder(
+            placeOrderBody,
+            checkoutController.store!.zoneId,
+            total,
+            maxCodOrderAmount,
+            widget.fromCart,
+            _isCashOnDeliveryActive!,
+            checkoutController.pickedPrescriptions,
+          );
+        }
+      } else {
+        checkoutController.placePrescriptionOrder(
+          widget.storeId,
+          checkoutController.store!.zoneId,
+          checkoutController.distance,
+          finalAddress!.address!,
+          finalAddress.longitude!,
+          finalAddress.latitude!,
+          checkoutController.noteController.text,
+          checkoutController.pickedPrescriptions,
+          (checkoutController.orderType == 'take_away' ||
+                  checkoutController.tipController.text ==
+                      'not_now')
+              ? ''
+              : checkoutController.tipController.text.trim(),
+          checkoutController.selectedInstruction != -1
+              ? AppConstants
+                    .deliveryInstructionList[checkoutController
+                    .selectedInstruction]
+              : '',
+          0,
+          0,
+          widget.fromCart,
+          _isCashOnDeliveryActive!,
+        );
+      }
+    }
+  }
+
   List<DropdownItem<int>> _getDropdownAddressList({
     required BuildContext context,
-    required List<AddressModel>? addressList,
+    required List<AddressModel> address,
     required Store? store,
   }) {
     List<DropdownItem<int>> dropDownAddressList = [];
-    AddressModel? userAddress = AddressHelper.getUserAddressFromSharedPref();
-
-    if (userAddress != null) {
-      bool userAddrInZone =
+    for (int index = 0; index < address.length; index++) {
+      AddressModel item = address[index];
+      bool inZone =
           store != null &&
-          userAddress.zoneIds != null &&
-          userAddress.zoneIds!.contains(store.zoneId);
+          item.zoneIds != null &&
+          item.zoneIds!.contains(store.zoneId);
       dropDownAddressList.add(
         DropdownItem<int>(
-          value: 0,
+          value: index,
           child: SizedBox(
             width: context.width > Dimensions.webMaxWidth
                 ? Dimensions.webMaxWidth - 50
@@ -1449,12 +1546,33 @@ class CheckoutScreenState extends State<CheckoutScreen> {
               children: [
                 Expanded(
                   child: AddressWidget(
-                    address: userAddress,
+                    address: item,
                     fromAddress: false,
                     fromCheckout: true,
                   ),
                 ),
-                if (!userAddrInZone)
+                if (index == 0 && inZone && address.length > 1)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    margin: const EdgeInsets.only(left: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(
+                        Dimensions.radiusSmall,
+                      ),
+                    ),
+                    child: Text(
+                      'nearest'.tr,
+                      style: robotoMedium.copyWith(
+                        fontSize: Dimensions.fontSizeExtraSmall,
+                        color: Colors.green,
+                      ),
+                    ),
+                  ),
+                if (!inZone)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
@@ -1483,68 +1601,6 @@ class CheckoutScreenState extends State<CheckoutScreen> {
         ),
       );
     }
-
-    if (addressList != null && addressList.isNotEmpty) {
-      for (int index = 0; index < addressList.length; index++) {
-        AddressModel item = addressList[index];
-        bool isDuplicate =
-            userAddress != null &&
-            ((item.id != null &&
-                    userAddress.id != null &&
-                    item.id == userAddress.id) ||
-                (item.address == userAddress.address));
-        if (!isDuplicate) {
-          bool inZone =
-              store != null &&
-              item.zoneIds != null &&
-              item.zoneIds!.contains(store.zoneId);
-          dropDownAddressList.add(
-            DropdownItem<int>(
-              value: dropDownAddressList.length,
-              child: SizedBox(
-                width: context.width > Dimensions.webMaxWidth
-                    ? Dimensions.webMaxWidth - 50
-                    : context.width - 50,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: AddressWidget(
-                        address: item,
-                        fromAddress: false,
-                        fromCheckout: true,
-                      ),
-                    ),
-                    if (!inZone)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        margin: const EdgeInsets.only(left: 6),
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.error.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(
-                            Dimensions.radiusSmall,
-                          ),
-                        ),
-                        child: Text(
-                          'out_of_coverage'.tr,
-                          style: robotoRegular.copyWith(
-                            fontSize: Dimensions.fontSizeExtraSmall,
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-      }
-    }
     return dropDownAddressList;
   }
 
@@ -1553,26 +1609,64 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     required Store? store,
   }) {
     List<AddressModel> address = [];
-    AddressModel? userAddress = AddressHelper.getUserAddressFromSharedPref();
-
-    if (userAddress != null) {
-      address.add(userAddress);
-    }
-
     if (addressList != null && addressList.isNotEmpty) {
-      for (int index = 0; index < addressList.length; index++) {
-        AddressModel item = addressList[index];
-        bool isDuplicate =
-            userAddress != null &&
-            ((item.id != null &&
-                    userAddress.id != null &&
-                    item.id == userAddress.id) ||
-                (item.address == userAddress.address));
-        if (!isDuplicate) {
-          address.add(item);
-        }
+      address.addAll(addressList);
+    }
+    AddressModel? userAddress = AddressHelper.getUserAddressFromSharedPref();
+    if (userAddress != null) {
+      bool exists = address.any(
+        (element) =>
+            (element.id != null &&
+                userAddress.id != null &&
+                element.id == userAddress.id) ||
+            (element.latitude == userAddress.latitude &&
+                element.longitude == userAddress.longitude),
+      );
+      if (!exists) {
+        address.add(userAddress);
       }
     }
+
+    if (address.isEmpty) return address;
+
+    double? storeLat = double.tryParse(store?.latitude ?? '');
+    double? storeLng = double.tryParse(store?.longitude ?? '');
+    double? userLat = double.tryParse(userAddress?.latitude ?? '');
+    double? userLng = double.tryParse(userAddress?.longitude ?? '');
+
+    double? refLat = storeLat ?? userLat;
+    double? refLng = storeLng ?? userLng;
+
+    if (address.length > 1) {
+      address.sort((a, b) {
+        if (store?.zoneId != null) {
+          bool aInZone = (a.zoneIds != null && a.zoneIds!.contains(store!.zoneId)) ||
+              (a.zoneData != null && a.zoneData!.any((z) => z.id == store!.zoneId)) ||
+              (a.zoneId == store!.zoneId);
+          bool bInZone = (b.zoneIds != null && b.zoneIds!.contains(store!.zoneId)) ||
+              (b.zoneData != null && b.zoneData!.any((z) => z.id == store!.zoneId)) ||
+              (b.zoneId == store!.zoneId);
+          if (aInZone && !bInZone) return -1;
+          if (!aInZone && bInZone) return 1;
+        }
+
+        double? aLat = double.tryParse(a.latitude ?? '');
+        double? aLng = double.tryParse(a.longitude ?? '');
+        double? bLat = double.tryParse(b.latitude ?? '');
+        double? bLng = double.tryParse(b.longitude ?? '');
+
+        if (aLat == null || aLng == null) return 1;
+        if (bLat == null || bLng == null) return -1;
+
+        if (refLat != null && refLng != null) {
+          double distA = Geolocator.distanceBetween(refLat, refLng, aLat, aLng);
+          double distB = Geolocator.distanceBetween(refLat, refLng, bLat, bLng);
+          return distA.compareTo(distB);
+        }
+        return 0;
+      });
+    }
+
     return address;
   }
 
@@ -1599,62 +1693,151 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     required Store? store,
     required AddressModel? address,
   }) {
-    bool isCashOnDeliveryActive = false;
     final bool configCOD =
         Get.find<SplashController>().configModel?.cashOnDelivery ?? false;
-    final bool storePermission = store?.cashPaymentPermission == 1;
+    if (!configCOD) {
+      return false;
+    }
 
-    if (store != null && configCOD && storePermission) {
-      if (address != null &&
-          address.zoneData != null &&
-          address.zoneData!.isNotEmpty) {
-        bool zoneFound = false;
-        for (ZoneData zData in address.zoneData!) {
-          if (zData.id == store.zoneId) {
-            zoneFound = true;
-            isCashOnDeliveryActive = (zData.cashOnDelivery ?? true);
-            break;
+    if (store == null) {
+      return false;
+    }
+
+    if (store.cashPaymentPermission == 0) {
+      return false;
+    }
+
+    final int? targetZoneId = store.zoneId ??
+        address?.zoneId ??
+        AddressHelper.getUserAddressFromSharedPref()?.zoneId;
+
+    // 1. Check SplashController module.zones (most up-to-date from module API)
+    final moduleZones = Get.find<SplashController>().module?.zones;
+    if (moduleZones != null && moduleZones.isNotEmpty) {
+      for (var mZone in moduleZones) {
+        if (targetZoneId != null && mZone.id == targetZoneId) {
+          return mZone.cashOnDelivery == true;
+        }
+      }
+      if (address?.zoneId != null) {
+        for (var mZone in moduleZones) {
+          if (mZone.id == address!.zoneId) {
+            return mZone.cashOnDelivery == true;
           }
         }
-        if (!zoneFound) {
-          isCashOnDeliveryActive = true;
-        }
-      } else {
-        isCashOnDeliveryActive = true;
       }
     }
-    return isCashOnDeliveryActive;
+
+    // 2. Check selected address zoneData
+    if (address?.zoneData != null && address!.zoneData!.isNotEmpty) {
+      for (ZoneData zData in address.zoneData!) {
+        if (targetZoneId != null && zData.id == targetZoneId) {
+          return zData.cashOnDelivery == true;
+        }
+      }
+    }
+
+    // 3. Check local/sharedPref address zoneData
+    final locAddress = AddressHelper.getUserAddressFromSharedPref();
+    if (locAddress?.zoneData != null && locAddress!.zoneData!.isNotEmpty) {
+      for (ZoneData zData in locAddress.zoneData!) {
+        if (targetZoneId != null && zData.id == targetZoneId) {
+          return zData.cashOnDelivery == true;
+        }
+      }
+      if (address?.zoneId != null) {
+        for (ZoneData zData in locAddress.zoneData!) {
+          if (zData.id == address!.zoneId) {
+            return zData.cashOnDelivery == true;
+          }
+        }
+      }
+    }
+
+    // 4. Fallback checking if any zone is active
+    if (address?.zoneData != null && address!.zoneData!.isNotEmpty) {
+      return address.zoneData!.any((z) => z.cashOnDelivery == true);
+    }
+    if (locAddress?.zoneData != null && locAddress!.zoneData!.isNotEmpty) {
+      return locAddress.zoneData!.any((z) => z.cashOnDelivery == true);
+    }
+
+    return configCOD;
   }
 
   bool _checkDigitalPaymentActive({
     required Store? store,
     required AddressModel? address,
   }) {
-    bool isDigitalPaymentActive = false;
     final bool configDigital =
         Get.find<SplashController>().configModel?.digitalPayment ?? false;
-    final bool storePermission = store?.digitalPaymentPermission == 1;
+    if (!configDigital) {
+      return false;
+    }
 
-    if (store != null && configDigital && storePermission) {
-      if (address != null &&
-          address.zoneData != null &&
-          address.zoneData!.isNotEmpty) {
-        bool zoneFound = false;
-        for (ZoneData zData in address.zoneData!) {
-          if (zData.id == store.zoneId) {
-            zoneFound = true;
-            isDigitalPaymentActive = (zData.digitalPayment ?? true);
-            break;
+    if (store == null) {
+      return false;
+    }
+
+    if (store.digitalPaymentPermission == 0) {
+      return false;
+    }
+
+    final int? targetZoneId = store.zoneId ??
+        address?.zoneId ??
+        AddressHelper.getUserAddressFromSharedPref()?.zoneId;
+
+    // 1. Check SplashController module.zones (most up-to-date from module API)
+    final moduleZones = Get.find<SplashController>().module?.zones;
+    if (moduleZones != null && moduleZones.isNotEmpty) {
+      for (var mZone in moduleZones) {
+        if (targetZoneId != null && mZone.id == targetZoneId) {
+          return mZone.digitalPayment == true;
+        }
+      }
+      if (address?.zoneId != null) {
+        for (var mZone in moduleZones) {
+          if (mZone.id == address!.zoneId) {
+            return mZone.digitalPayment == true;
           }
         }
-        if (!zoneFound) {
-          isDigitalPaymentActive = true;
-        }
-      } else {
-        isDigitalPaymentActive = true;
       }
     }
-    return isDigitalPaymentActive;
+
+    // 2. Check selected address zoneData
+    if (address?.zoneData != null && address!.zoneData!.isNotEmpty) {
+      for (ZoneData zData in address.zoneData!) {
+        if (targetZoneId != null && zData.id == targetZoneId) {
+          return zData.digitalPayment == true;
+        }
+      }
+    }
+
+    // 3. Check local/sharedPref address zoneData
+    final locAddress = AddressHelper.getUserAddressFromSharedPref();
+    if (locAddress?.zoneData != null && locAddress!.zoneData!.isNotEmpty) {
+      for (ZoneData zData in locAddress.zoneData!) {
+        if (targetZoneId != null && zData.id == targetZoneId) {
+          return zData.digitalPayment == true;
+        }
+      }
+      if (address?.zoneId != null) {
+        for (ZoneData zData in locAddress.zoneData!) {
+          if (zData.id == address!.zoneId) {
+            return zData.digitalPayment == true;
+          }
+        }
+      }
+    }
+
+    if (address?.zoneData != null && address!.zoneData!.isNotEmpty) {
+      return address.zoneData!.any((z) => z.digitalPayment == true);
+    }
+    if (locAddress?.zoneData != null && locAddress!.zoneData!.isNotEmpty) {
+      return locAddress.zoneData!.any((z) => z.digitalPayment == true);
+    }
+
+    return configDigital;
   }
 
   num _calculatePrice({
@@ -2009,16 +2192,25 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     required num? extraCharge,
   }) {
     num deliveryCharge = -1;
+    if (store == null) return deliveryCharge;
 
     Pivot? moduleData;
     ZoneData? zoneData;
-    if (store != null && address != null) {
-      for (ZoneData zData in address.zoneData ?? []) {
-        for (Modules m in zData.modules!) {
-          if (m.id == Get.find<SplashController>().module!.id &&
-              m.pivot!.zoneId == store.zoneId) {
-            moduleData = m.pivot;
-            break;
+    List<ZoneData>? zoneDataList = address?.zoneData;
+    if (zoneDataList == null || zoneDataList.isEmpty) {
+      zoneDataList = AddressHelper.getUserAddressFromSharedPref()?.zoneData;
+    }
+    if (zoneDataList != null) {
+      for (ZoneData zData in zoneDataList) {
+        if (zData.modules != null) {
+          for (Modules m in zData.modules!) {
+            if ((m.id == store.moduleId ||
+                    (store.moduleId == null &&
+                        m.id == Get.find<SplashController>().module?.id)) &&
+                (m.pivot?.zoneId == store.zoneId || zData.id == store.zoneId)) {
+              moduleData = m.pivot;
+              break;
+            }
           }
         }
 
@@ -2029,22 +2221,25 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     }
     num perKmCharge = 0;
     num minimumCharge = 0;
-    num? maximumCharge = 0;
-    if (store != null &&
-        distance != null &&
+    num? maximumCharge;
+    if (distance != null &&
         distance != -1 &&
         store.selfDeliverySystem == 1 &&
         store.deliveryCharges == true) {
       perKmCharge = store.perKmShippingCharge ?? 0;
       minimumCharge = store.minimumShippingCharge ?? 0;
       maximumCharge = store.maximumShippingCharge;
-    } else if (store != null &&
-        distance != null &&
-        distance != -1 &&
-        moduleData != null) {
+    } else if (distance != null && distance != -1 && moduleData != null) {
       perKmCharge = moduleData.perKmShippingCharge ?? 0;
       minimumCharge = moduleData.minimumShippingCharge ?? 0;
       maximumCharge = moduleData.maximumShippingCharge;
+    }
+
+    if (maximumCharge == null || maximumCharge == 0) {
+      if (store.maximumShippingCharge != null &&
+          store.maximumShippingCharge! > 0) {
+        maximumCharge = store.maximumShippingCharge;
+      }
     }
 
     if (perKmCharge == 0 && minimumCharge == 0) {
@@ -2052,46 +2247,36 @@ class CheckoutScreenState extends State<CheckoutScreen> {
       perKmCharge = config?.perKmShippingCharge ?? 0;
       minimumCharge = config?.minimumShippingCharge ?? 0;
     }
-    if (store != null && distance != null) {
-      deliveryCharge = distance * perKmCharge;
-      debugPrint('--- Delivery Charge Calculation ---');
-      debugPrint('Distance: $distance km');
-      debugPrint('Per KM Charge: $perKmCharge');
-      debugPrint('Minimum Charge: $minimumCharge');
-      debugPrint('Maximum Charge: $maximumCharge');
-      debugPrint('Initial Calculated (dist * perKm): $deliveryCharge');
-
+    if (distance != null && distance != -1) {
+      num roundedDistance =
+          double.tryParse(distance.toStringAsFixed(1)) ?? distance;
+      deliveryCharge = roundedDistance * perKmCharge;
       if (deliveryCharge < minimumCharge) {
         deliveryCharge = minimumCharge;
-        debugPrint('Applied Minimum Charge: $deliveryCharge');
-      } else if (maximumCharge != null && deliveryCharge > maximumCharge) {
+      } else if (maximumCharge != null &&
+          maximumCharge > 0 &&
+          deliveryCharge > maximumCharge) {
         deliveryCharge = maximumCharge;
-        debugPrint('Applied Maximum Charge: $deliveryCharge');
       }
     }
 
-    if (store != null && store.selfDeliverySystem == 0 && extraCharge != null) {
+    if (store.selfDeliverySystem == 0 && extraCharge != null) {
       extraChargeForToolTip = extraCharge;
       deliveryCharge = deliveryCharge + extraCharge;
-      debugPrint(
-        'Added Extra Charge: $extraCharge, New Total: $deliveryCharge',
-      );
     }
 
-    print("===>>> here calculation 8 $deliveryCharge");
-    if (store != null &&
-        store.selfDeliverySystem == 0 &&
+    if (store.selfDeliverySystem == 0 &&
         zoneData != null &&
-        zoneData.increaseDeliveryFeeStatus == 1) {
+        zoneData.increaseDeliveryFeeStatus == 1 &&
+        deliveryCharge > 0) {
       badWeatherChargeForToolTip =
-          deliveryCharge * (zoneData.increaseDeliveryFee! / 100);
+          deliveryCharge * ((zoneData.increaseDeliveryFee ?? 0) / 100);
       deliveryCharge =
           deliveryCharge +
-          (deliveryCharge * (zoneData.increaseDeliveryFee! / 100));
+          (deliveryCharge * ((zoneData.increaseDeliveryFee ?? 0) / 100));
     }
 
-    print("===>>> here calculation  $deliveryCharge");
-    return deliveryCharge;
+    return PriceConverter.toFixed(deliveryCharge);
   }
 
   num _calculateDeliveryCharge({
@@ -2110,17 +2295,23 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     )..print;
 
     ConfigModel? configModel = Get.find<SplashController>().configModel;
+    bool isStoreCustomDelivery =
+        (store != null &&
+        store.selfDeliverySystem == 1 &&
+        store.deliveryCharges == true);
 
     if (orderType == 'take_away' ||
-        (store != null && store.freeDelivery!) ||
+        (store != null && store.freeDelivery == true) ||
         /// below condition is to give free delivery for all
-        (configModel?.adminFreeDelivery?.status == true &&
+        (!isStoreCustomDelivery &&
+            configModel?.adminFreeDelivery?.status == true &&
             (configModel?.adminFreeDelivery?.type != null &&
                 configModel?.adminFreeDelivery?.type ==
                     'free_delivery_to_all_store')) ||
         /// below condition is to give free delivery for
         /// below order amount
-        (configModel?.adminFreeDelivery?.status == true &&
+        (!isStoreCustomDelivery &&
+            configModel?.adminFreeDelivery?.status == true &&
             (configModel?.adminFreeDelivery?.type != null &&
                 configModel?.adminFreeDelivery?.type ==
                     'free_delivery_by_order_amount') &&
@@ -2129,7 +2320,8 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                     configModel.adminFreeDelivery!.freeDeliveryOver!)) ||
         /// below condition is to give free delivery for
         /// min km
-        (configModel?.adminFreeDelivery?.status == true &&
+        (!isStoreCustomDelivery &&
+            configModel?.adminFreeDelivery?.status == true &&
             (configModel?.adminFreeDelivery?.type != null &&
                 configModel?.adminFreeDelivery?.type ==
                     'free_delivery_by_min_km') &&
@@ -2138,7 +2330,8 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                     (distance ?? 0))) ||
         /// below condition is to give free delivery for
         /// store wise
-        (configModel?.adminFreeDelivery?.status == true &&
+        (!isStoreCustomDelivery &&
+            configModel?.adminFreeDelivery?.status == true &&
             (configModel?.adminFreeDelivery?.type != null &&
                 configModel?.adminFreeDelivery?.type ==
                     'free_delivery_by_store') &&

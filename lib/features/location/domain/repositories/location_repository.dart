@@ -1,4 +1,5 @@
-import 'package:get/get_connect/http/src/response/response.dart';
+import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:friday_sa/api/api_client.dart';
 import 'package:friday_sa/features/location/domain/models/zone_model.dart';
@@ -21,7 +22,22 @@ class LocationRepository implements LocationRepositoryInterface {
     if (response.statusCode == 200 && response.body['status'] == 'OK') {
       address = response.body['results'][0]['formatted_address'].toString();
     } else {
-      showCustomSnackBar(response.body['error_message'] ?? response.bodyString);
+      String? rawError =
+          response.body is Map ? response.body['error_message'] : null;
+      if (rawError != null &&
+          (rawError.contains('Billing') ||
+              rawError.contains('Google Cloud') ||
+              rawError.contains('API key') ||
+              rawError.contains('REQUEST_DENIED') ||
+              rawError.contains('OVER_QUERY_LIMIT') ||
+              rawError.contains('http') ||
+              rawError.contains('console.cloud.google.com'))) {
+        showCustomSnackBar('unable_to_find_location'.tr);
+      } else if (rawError != null && rawError.isNotEmpty) {
+        showCustomSnackBar(rawError);
+      } else {
+        showCustomSnackBar('unable_to_find_location'.tr);
+      }
     }
     return address;
   }
