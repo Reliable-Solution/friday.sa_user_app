@@ -96,8 +96,12 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
     } else if (Get.find<ProfileController>().userInfoModel != null &&
         _contactPersonNameController.text.isEmpty) {
       final user = Get.find<ProfileController>().userInfoModel!;
-      String fName = (user.fName == null || user.fName == 'null') ? '' : user.fName!;
-      String lName = (user.lName == null || user.lName == 'null') ? '' : user.lName!;
+      String fName = (user.fName == null || user.fName == 'null')
+          ? ''
+          : user.fName!;
+      String lName = (user.lName == null || user.lName == 'null')
+          ? ''
+          : user.lName!;
       _contactPersonNameController.text = '$fName $lName'.trim();
       if (user.phone != null && user.phone != 'null') {
         splitPhoneNumber(user.phone!);
@@ -114,8 +118,11 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         if (permission == LocationPermission.denied) {
           permission = await Geolocator.requestPermission();
         }
-        if (permission == LocationPermission.whileInUse || permission == LocationPermission.always) {
-          Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
+        if (permission == LocationPermission.whileInUse ||
+            permission == LocationPermission.always) {
+          Position position = await Geolocator.getCurrentPosition(
+            desiredAccuracy: LocationAccuracy.high,
+          );
           _initialPosition = LatLng(position.latitude, position.longitude);
         }
       } catch (e) {
@@ -152,9 +159,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         Get.find<LocationController>().setAddressTypeIndex(0, isUpdate: false);
       } else if (widget.address!.addressType == 'office') {
         Get.find<LocationController>().setAddressTypeIndex(1, isUpdate: false);
-      } else if (widget.address!.addressType == 'others') {
-
-      }
+      } else if (widget.address!.addressType == 'others') {}
     }
   }
 
@@ -257,266 +262,300 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                     BorderRadius.circular(
                                                       Dimensions.radiusSmall,
                                                     ),
-                                                child: _isLoading ? const Center(child: CircularProgressIndicator()) : Stack(
-                                                  clipBehavior: Clip.none,
-                                                  children: [
-                                                    GoogleMap(
-                                                      initialCameraPosition:
-                                                          CameraPosition(
-                                                            target:
-                                                                _initialPosition,
-                                                            zoom: 16,
-                                                          ),
-                                                      minMaxZoomPreference:
-                                                          const MinMaxZoomPreference(
-                                                            0,
-                                                            16,
-                                                          ),
-                                                      onTap: (latLng) {
-                                                        if (ResponsiveHelper.isDesktop(
-                                                          Get.context,
-                                                        )) {
-                                                        } else {
-                                                          Get.toNamed(
-                                                            RouteHelper.getPickMapRoute(
-                                                              'add-address',
-                                                              false,
-                                                            ),
-                                                            arguments: PickMapScreen(
-                                                              fromAddAddress:
-                                                                  true,
-                                                              fromSignUp: false,
-                                                              googleMapController:
-                                                                  locationController
-                                                                      .mapController,
-                                                              route: null,
-                                                              canRoute: false,
-                                                            ),
-                                                          );
-                                                        }
-                                                      },
-                                                      zoomControlsEnabled:
-                                                          false,
-                                                      compassEnabled: false,
-                                                      indoorViewEnabled: true,
-                                                      mapToolbarEnabled: false,
-                                                      onCameraIdle: () {
-                                                        locationController
-                                                            .updatePosition(
-                                                              _cameraPosition,
-                                                              true,
-                                                            );
-                                                      },
-                                                      onCameraMove:
-                                                          (position) =>
-                                                              _cameraPosition =
-                                                                  position,
-                                                      onMapCreated:
-                                                          (
-                                                            GoogleMapController
-                                                            controller,
-                                                          ) {
-                                                            locationController
-                                                                .setMapController(
-                                                                  controller,
-                                                                );
-                                                            if (widget
-                                                                    .address ==
-                                                                null) {
-                                                              locationController
-                                                                  .getCurrentLocation(
-                                                                    true,
-                                                                    mapController:
-                                                                        controller,
-                                                                  );
-                                                            }
-                                                          },
-                                                      style: Get.isDarkMode
-                                                          ? Get.find<
-                                                                  ThemeController
-                                                                >()
-                                                                .darkMap
-                                                          : Get.find<
-                                                                  ThemeController
-                                                                >()
-                                                                .lightMap,
-                                                      gestureRecognizers:
-                                                          const <
-                                                            Factory<
-                                                              OneSequenceGestureRecognizer
-                                                            >
-                                                          >{
-                                                            Factory<
-                                                              OneSequenceGestureRecognizer
-                                                            >(
-                                                              EagerGestureRecognizer
-                                                                  .new,
-                                                            ),
-                                                            Factory<
-                                                              PanGestureRecognizer
-                                                            >(
-                                                              PanGestureRecognizer
-                                                                  .new,
-                                                            ),
-                                                            Factory<
-                                                              ScaleGestureRecognizer
-                                                            >(
-                                                              ScaleGestureRecognizer
-                                                                  .new,
-                                                            ),
-                                                            Factory<
-                                                              TapGestureRecognizer
-                                                            >(
-                                                              TapGestureRecognizer
-                                                                  .new,
-                                                            ),
-                                                            Factory<
-                                                              VerticalDragGestureRecognizer
-                                                            >(
-                                                              VerticalDragGestureRecognizer
-                                                                  .new,
-                                                            ),
-                                                          },
-                                                    ),
-                                                    locationController.loading
-                                                        ? const Center(
-                                                            child:
-                                                                CircularProgressIndicator(),
-                                                          )
-                                                        : const SizedBox(),
-                                                    Center(
-                                                      child:
-                                                          !locationController.loading
-                                                          ? Stack(alignment: Alignment.topCenter, children: [
-                                                              Image.asset(
-                                                                Images.pickMarkerBack,
-                                                                height: 60,
-                                                                width: 60,
-                                                              ),
-                                                              Positioned(
-                                                                top: 05,
-                                                                child: Text(
-                                                                  'pick'.tr,
-                                                                  style: robotoBold.copyWith(color: Colors.white, fontSize: 13),
+                                                child: _isLoading
+                                                    ? const Center(
+                                                        child:
+                                                            CircularProgressIndicator(),
+                                                      )
+                                                    : Stack(
+                                                        clipBehavior: Clip.none,
+                                                        children: [
+                                                          GoogleMap(
+                                                            initialCameraPosition:
+                                                                CameraPosition(
+                                                                  target:
+                                                                      _initialPosition,
+                                                                  zoom: 16,
                                                                 ),
-                                                              ),
-                                                            ])
-                                                          : const CircularProgressIndicator(),
-                                                    ),
-                                                    Positioned(
-                                                      bottom: 10,
-                                                      right: 0,
-                                                      child: InkWell(
-                                                        onTap: () => _checkPermission(() {
-                                                          locationController
-                                                              .getCurrentLocation(
-                                                                true,
-                                                                mapController:
-                                                                    locationController
-                                                                        .mapController,
-                                                              );
-                                                        }),
-                                                        child: Container(
-                                                          width: 30,
-                                                          height: 30,
-                                                          margin: const EdgeInsets.only(
-                                                            right: Dimensions
-                                                                .paddingSizeLarge,
-                                                          ),
-                                                          decoration: BoxDecoration(
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                  Dimensions
-                                                                      .radiusSmall,
+                                                            minMaxZoomPreference:
+                                                                const MinMaxZoomPreference(
+                                                                  0,
+                                                                  16,
                                                                 ),
-                                                            color: Colors.white,
-                                                          ),
-                                                          child: Icon(
-                                                            Icons.my_location,
-                                                            color: Theme.of(
-                                                              context,
-                                                            ).primaryColor,
-                                                            size: 20,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    Positioned(
-                                                      top: 10,
-                                                      right: 0,
-                                                      child: InkWell(
-                                                        onTap: () {
-                                                          if (ResponsiveHelper.isDesktop(
-                                                            Get.context,
-                                                          )) {
-                                                            showGeneralDialog(
-                                                              context: context,
-                                                              pageBuilder: (_, __, ___) {
-                                                                return SizedBox(
-                                                                  height: 300,
-                                                                  width: 300,
-                                                                  child: PickMapScreen(
-                                                                    fromSignUp:
-                                                                        false,
-                                                                    canRoute:
-                                                                        false,
+                                                            onTap: (latLng) {
+                                                              if (ResponsiveHelper.isDesktop(
+                                                                Get.context,
+                                                              )) {
+                                                              } else {
+                                                                Get.toNamed(
+                                                                  RouteHelper.getPickMapRoute(
+                                                                    'add-address',
+                                                                    false,
+                                                                  ),
+                                                                  arguments: PickMapScreen(
                                                                     fromAddAddress:
                                                                         true,
-                                                                    route: null,
+                                                                    fromSignUp:
+                                                                        false,
                                                                     googleMapController:
                                                                         locationController
                                                                             .mapController,
+                                                                    route: null,
+                                                                    canRoute:
+                                                                        false,
                                                                   ),
                                                                 );
-                                                              },
-                                                            );
-                                                          } else {
-                                                            Get.toNamed(
-                                                              RouteHelper.getPickMapRoute(
-                                                                'add-address',
+                                                              }
+                                                            },
+                                                            zoomControlsEnabled:
                                                                 false,
-                                                              ),
-                                                              arguments: PickMapScreen(
-                                                                fromAddAddress:
+                                                            compassEnabled:
+                                                                false,
+                                                            indoorViewEnabled:
+                                                                true,
+                                                            mapToolbarEnabled:
+                                                                false,
+                                                            onCameraIdle: () {
+                                                              locationController
+                                                                  .updatePosition(
+                                                                    _cameraPosition,
                                                                     true,
-                                                                fromSignUp:
-                                                                    false,
-                                                                googleMapController:
-                                                                    locationController
-                                                                        .mapController,
-                                                                route: null,
-                                                                canRoute: false,
-                                                              ),
-                                                            );
-                                                          }
-                                                        },
-                                                        child: Container(
-                                                          width: 30,
-                                                          height: 30,
-                                                          margin: const EdgeInsets.only(
-                                                            right: Dimensions
-                                                                .paddingSizeLarge,
+                                                                  );
+                                                            },
+                                                            onCameraMove:
+                                                                (position) =>
+                                                                    _cameraPosition =
+                                                                        position,
+                                                            onMapCreated:
+                                                                (
+                                                                  GoogleMapController
+                                                                  controller,
+                                                                ) {
+                                                                  locationController
+                                                                      .setMapController(
+                                                                        controller,
+                                                                      );
+                                                                  if (widget
+                                                                          .address ==
+                                                                      null) {
+                                                                    locationController.getCurrentLocation(
+                                                                      true,
+                                                                      mapController:
+                                                                          controller,
+                                                                    );
+                                                                  }
+                                                                },
+                                                            style:
+                                                                Get.isDarkMode
+                                                                ? Get.find<
+                                                                        ThemeController
+                                                                      >()
+                                                                      .darkMap
+                                                                : Get.find<
+                                                                        ThemeController
+                                                                      >()
+                                                                      .lightMap,
+                                                            gestureRecognizers:
+                                                                const <
+                                                                  Factory<
+                                                                    OneSequenceGestureRecognizer
+                                                                  >
+                                                                >{
+                                                                  Factory<
+                                                                    OneSequenceGestureRecognizer
+                                                                  >(
+                                                                    EagerGestureRecognizer
+                                                                        .new,
+                                                                  ),
+                                                                  Factory<
+                                                                    PanGestureRecognizer
+                                                                  >(
+                                                                    PanGestureRecognizer
+                                                                        .new,
+                                                                  ),
+                                                                  Factory<
+                                                                    ScaleGestureRecognizer
+                                                                  >(
+                                                                    ScaleGestureRecognizer
+                                                                        .new,
+                                                                  ),
+                                                                  Factory<
+                                                                    TapGestureRecognizer
+                                                                  >(
+                                                                    TapGestureRecognizer
+                                                                        .new,
+                                                                  ),
+                                                                  Factory<
+                                                                    VerticalDragGestureRecognizer
+                                                                  >(
+                                                                    VerticalDragGestureRecognizer
+                                                                        .new,
+                                                                  ),
+                                                                },
                                                           ),
-                                                          decoration: BoxDecoration(
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                  Dimensions
-                                                                      .radiusSmall,
+                                                          locationController
+                                                                  .loading
+                                                              ? const Center(
+                                                                  child:
+                                                                      CircularProgressIndicator(),
+                                                                )
+                                                              : const SizedBox(),
+                                                          Center(
+                                                            child:
+                                                                !locationController
+                                                                    .loading
+                                                                ? Stack(
+                                                                    alignment:
+                                                                        Alignment
+                                                                            .topCenter,
+                                                                    children: [
+                                                                      Image.asset(
+                                                                        Images
+                                                                            .pickMarkerBack,
+                                                                        height:
+                                                                            60,
+                                                                        width:
+                                                                            60,
+                                                                      ),
+                                                                      Positioned(
+                                                                        top: 05,
+                                                                        child: Text(
+                                                                          'pick'
+                                                                              .tr,
+                                                                          style: robotoBold.copyWith(
+                                                                            color:
+                                                                                Colors.white,
+                                                                            fontSize:
+                                                                                13,
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                    ],
+                                                                  )
+                                                                : const CircularProgressIndicator(),
+                                                          ),
+                                                          Positioned(
+                                                            bottom: 10,
+                                                            right: 0,
+                                                            child: InkWell(
+                                                              onTap: () => _checkPermission(() {
+                                                                locationController.getCurrentLocation(
+                                                                  true,
+                                                                  mapController:
+                                                                      locationController
+                                                                          .mapController,
+                                                                );
+                                                              }),
+                                                              child: Container(
+                                                                width: 30,
+                                                                height: 30,
+                                                                margin: const EdgeInsets.only(
+                                                                  right: Dimensions
+                                                                      .paddingSizeLarge,
                                                                 ),
-                                                            color: Colors.white,
+                                                                decoration: BoxDecoration(
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        Dimensions
+                                                                            .radiusSmall,
+                                                                      ),
+                                                                  color: Colors
+                                                                      .white,
+                                                                ),
+                                                                child: Icon(
+                                                                  Icons
+                                                                      .my_location,
+                                                                  color: Theme.of(
+                                                                    context,
+                                                                  ).primaryColor,
+                                                                  size: 20,
+                                                                ),
+                                                              ),
+                                                            ),
                                                           ),
-                                                          child: Icon(
-                                                            Icons.fullscreen,
-                                                            color: Theme.of(
-                                                              context,
-                                                            ).primaryColor,
-                                                            size: 20,
+                                                          Positioned(
+                                                            top: 10,
+                                                            right: 0,
+                                                            child: InkWell(
+                                                              onTap: () {
+                                                                if (ResponsiveHelper.isDesktop(
+                                                                  Get.context,
+                                                                )) {
+                                                                  showGeneralDialog(
+                                                                    context:
+                                                                        context,
+                                                                    pageBuilder: (_, __, ___) {
+                                                                      return SizedBox(
+                                                                        height:
+                                                                            300,
+                                                                        width:
+                                                                            300,
+                                                                        child: PickMapScreen(
+                                                                          fromSignUp:
+                                                                              false,
+                                                                          canRoute:
+                                                                              false,
+                                                                          fromAddAddress:
+                                                                              true,
+                                                                          route:
+                                                                              null,
+                                                                          googleMapController:
+                                                                              locationController.mapController,
+                                                                        ),
+                                                                      );
+                                                                    },
+                                                                  );
+                                                                } else {
+                                                                  Get.toNamed(
+                                                                    RouteHelper.getPickMapRoute(
+                                                                      'add-address',
+                                                                      false,
+                                                                    ),
+                                                                    arguments: PickMapScreen(
+                                                                      fromAddAddress:
+                                                                          true,
+                                                                      fromSignUp:
+                                                                          false,
+                                                                      googleMapController:
+                                                                          locationController
+                                                                              .mapController,
+                                                                      route:
+                                                                          null,
+                                                                      canRoute:
+                                                                          false,
+                                                                    ),
+                                                                  );
+                                                                }
+                                                              },
+                                                              child: Container(
+                                                                width: 30,
+                                                                height: 30,
+                                                                margin: const EdgeInsets.only(
+                                                                  right: Dimensions
+                                                                      .paddingSizeLarge,
+                                                                ),
+                                                                decoration: BoxDecoration(
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        Dimensions
+                                                                            .radiusSmall,
+                                                                      ),
+                                                                  color: Colors
+                                                                      .white,
+                                                                ),
+                                                                child: Icon(
+                                                                  Icons
+                                                                      .fullscreen,
+                                                                  color: Theme.of(
+                                                                    context,
+                                                                  ).primaryColor,
+                                                                  size: 20,
+                                                                ),
+                                                              ),
+                                                            ),
                                                           ),
-                                                        ),
+                                                        ],
                                                       ),
-                                                    ),
-                                                  ],
-                                                ),
                                               ),
                                             ),
                                             const SizedBox(
@@ -554,7 +593,6 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                       ),
                                                   child: InkWell(
                                                     onTap: () {
-
                                                       locationController
                                                           .setAddressTypeIndex(
                                                             index,
@@ -877,7 +915,9 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: Colors.black.withValues(alpha: 0.08),
+                                              color: Colors.black.withValues(
+                                                alpha: 0.08,
+                                              ),
                                               blurRadius: 12,
                                               offset: const Offset(0, 4),
                                             ),
@@ -887,268 +927,312 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                           borderRadius: BorderRadius.circular(
                                             Dimensions.radiusDefault,
                                           ),
-                                          child: _isLoading ? const Center(child: CircularProgressIndicator()) : Stack(
-                                            clipBehavior: Clip.none,
-                                            children: [
-                                              GoogleMap(
-                                                initialCameraPosition:
-                                                    CameraPosition(
-                                                      target: _initialPosition,
-                                                      zoom: 16,
-                                                    ),
-                                                minMaxZoomPreference:
-                                                    const MinMaxZoomPreference(
-                                                      0,
-                                                      16,
-                                                    ),
-                                                onTap: (latLng) {
-                                                  if (ResponsiveHelper.isDesktop(
-                                                    Get.context,
-                                                  )) {
-                                                    showGeneralDialog(
-                                                      context: context,
-                                                      pageBuilder: (_, __, ___) {
-                                                        return SizedBox(
-                                                          height: 300,
-                                                          width: 300,
-                                                          child: PickMapScreen(
-                                                            fromSignUp: false,
-                                                            canRoute: false,
-                                                            fromAddAddress:
-                                                                true,
-                                                            route: null,
-                                                            googleMapController:
-                                                                locationController
-                                                                    .mapController,
+                                          child: _isLoading
+                                              ? const Center(
+                                                  child:
+                                                      CircularProgressIndicator(),
+                                                )
+                                              : Stack(
+                                                  clipBehavior: Clip.none,
+                                                  children: [
+                                                    GoogleMap(
+                                                      initialCameraPosition:
+                                                          CameraPosition(
+                                                            target:
+                                                                _initialPosition,
+                                                            zoom: 16,
                                                           ),
-                                                        );
+                                                      minMaxZoomPreference:
+                                                          const MinMaxZoomPreference(
+                                                            0,
+                                                            16,
+                                                          ),
+                                                      onTap: (latLng) {
+                                                        if (ResponsiveHelper.isDesktop(
+                                                          Get.context,
+                                                        )) {
+                                                          showGeneralDialog(
+                                                            context: context,
+                                                            pageBuilder: (_, __, ___) {
+                                                              return SizedBox(
+                                                                height: 300,
+                                                                width: 300,
+                                                                child: PickMapScreen(
+                                                                  fromSignUp:
+                                                                      false,
+                                                                  canRoute:
+                                                                      false,
+                                                                  fromAddAddress:
+                                                                      true,
+                                                                  route: null,
+                                                                  googleMapController:
+                                                                      locationController
+                                                                          .mapController,
+                                                                ),
+                                                              );
+                                                            },
+                                                          );
+                                                          // Get.dialog(PickMapScreen(fromSignUp: false, canRoute: false, fromAddAddress: true, route: null, googleMapController: locationController.mapController));
+                                                        } else {
+                                                          Get.toNamed(
+                                                            RouteHelper.getPickMapRoute(
+                                                              'add-address',
+                                                              false,
+                                                            ),
+                                                            arguments: PickMapScreen(
+                                                              fromAddAddress:
+                                                                  true,
+                                                              fromSignUp: false,
+                                                              googleMapController:
+                                                                  locationController
+                                                                      .mapController,
+                                                              route: null,
+                                                              canRoute: false,
+                                                            ),
+                                                          );
+                                                        }
                                                       },
-                                                    );
-                                                    // Get.dialog(PickMapScreen(fromSignUp: false, canRoute: false, fromAddAddress: true, route: null, googleMapController: locationController.mapController));
-                                                  } else {
-                                                    Get.toNamed(
-                                                      RouteHelper.getPickMapRoute(
-                                                        'add-address',
-                                                        false,
-                                                      ),
-                                                      arguments: PickMapScreen(
-                                                        fromAddAddress: true,
-                                                        fromSignUp: false,
-                                                        googleMapController:
-                                                            locationController
-                                                                .mapController,
-                                                        route: null,
-                                                        canRoute: false,
-                                                      ),
-                                                    );
-                                                  }
-                                                },
-                                                zoomControlsEnabled: false,
-                                                compassEnabled: false,
-                                                indoorViewEnabled: true,
-                                                mapToolbarEnabled: false,
-                                                onCameraIdle: () {
-                                                  locationController
-                                                      .updatePosition(
-                                                        _cameraPosition,
-                                                        true,
-                                                      );
-                                                },
-                                                onCameraMove: (position) {
-                                                  _cameraPosition = position;
-                                                },
-                                                onMapCreated:
-                                                    (
-                                                      GoogleMapController
-                                                      controller,
-                                                    ) {
-                                                      locationController
-                                                          .setMapController(
-                                                            controller,
-                                                          );
-                                                      if (widget.address ==
-                                                          null) {
+                                                      zoomControlsEnabled:
+                                                          false,
+                                                      compassEnabled: false,
+                                                      indoorViewEnabled: true,
+                                                      mapToolbarEnabled: false,
+                                                      onCameraIdle: () {
                                                         locationController
-                                                            .getCurrentLocation(
+                                                            .updatePosition(
+                                                              _cameraPosition,
                                                               true,
-                                                              mapController:
+                                                            );
+                                                      },
+                                                      onCameraMove: (position) {
+                                                        _cameraPosition =
+                                                            position;
+                                                      },
+                                                      onMapCreated:
+                                                          (
+                                                            GoogleMapController
+                                                            controller,
+                                                          ) {
+                                                            locationController
+                                                                .setMapController(
                                                                   controller,
-                                                            );
-                                                      }
-                                                    },
-                                                myLocationButtonEnabled: false,
-                                                style: Get.isDarkMode
-                                                    ? Get.find<
-                                                            ThemeController
-                                                          >()
-                                                          .darkMap
-                                                    : Get.find<
-                                                            ThemeController
-                                                          >()
-                                                          .lightMap,
-                                                gestureRecognizers:
-                                                    const <
-                                                      Factory<
-                                                        OneSequenceGestureRecognizer
-                                                      >
-                                                    >{
-                                                      Factory<
-                                                        OneSequenceGestureRecognizer
-                                                      >(
-                                                        EagerGestureRecognizer
-                                                            .new,
-                                                      ),
-                                                      Factory<
-                                                        PanGestureRecognizer
-                                                      >(
-                                                        PanGestureRecognizer
-                                                            .new,
-                                                      ),
-                                                      Factory<
-                                                        ScaleGestureRecognizer
-                                                      >(
-                                                        ScaleGestureRecognizer
-                                                            .new,
-                                                      ),
-                                                      Factory<
-                                                        TapGestureRecognizer
-                                                      >(
-                                                        TapGestureRecognizer
-                                                            .new,
-                                                      ),
-                                                      Factory<
-                                                        VerticalDragGestureRecognizer
-                                                      >(
-                                                        VerticalDragGestureRecognizer
-                                                            .new,
-                                                      ),
-                                                    },
-                                              ),
-                                              locationController.loading
-                                                  ? const Center(
-                                                      child:
-                                                          CircularProgressIndicator(),
-                                                    )
-                                                  : const SizedBox(),
-                                              Center(
-                                                child:
-                                                    !locationController.loading
-                                                    ? Stack(alignment: Alignment.topCenter, children: [
-                                                  Image.asset(
-                                                    Images.pickMarkerBack,
-                                                    height: 60,
-                                                    width: 60,
-                                                  ),
-                                                  Positioned(
-                                                    top: 05,
-                                                    child: Text(
-                                                      'pick'.tr,
-                                                      style: robotoBold.copyWith(color: Colors.white, fontSize: 13),
-                                                    ),
-                                                  ),
-                                                ])
-                                                    : const CircularProgressIndicator(),
-                                              ),
-                                              Positioned(
-                                                bottom: 10,
-                                                right: 10,
-                                                child: Material(
-                                                  color: Colors.white,
-                                                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                                  elevation: 3,
-                                                  clipBehavior: Clip.antiAlias,
-                                                  child: InkWell(
-                                                    onTap: () => _checkPermission(() {
-                                                      locationController
-                                                          .getCurrentLocation(
-                                                            true,
-                                                            mapController:
-                                                                locationController
-                                                                    .mapController,
-                                                          );
-                                                    }),
-                                                    child: Container(
-                                                      width: 36,
-                                                      height: 36,
-                                                      alignment: Alignment.center,
-                                                      child: Icon(
-                                                        Icons.my_location,
-                                                        color: Theme.of(
-                                                          context,
-                                                        ).primaryColor,
-                                                        size: 20,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              Positioned(
-                                                top: 10,
-                                                right: 10,
-                                                child: Material(
-                                                  color: Colors.white,
-                                                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                                  elevation: 3,
-                                                  clipBehavior: Clip.antiAlias,
-                                                  child: InkWell(
-                                                    onTap: () {
-                                                      if (ResponsiveHelper.isDesktop(
-                                                        Get.context,
-                                                      )) {
-                                                        showGeneralDialog(
-                                                          context: context,
-                                                          pageBuilder: (_, __, ___) {
-                                                            return SizedBox(
-                                                              height: 300,
-                                                              width: 300,
-                                                              child: PickMapScreen(
-                                                                fromSignUp: false,
-                                                                canRoute: false,
-                                                                fromAddAddress:
+                                                                );
+                                                            if (widget
+                                                                    .address ==
+                                                                null) {
+                                                              locationController
+                                                                  .getCurrentLocation(
                                                                     true,
-                                                                route: null,
-                                                                googleMapController:
-                                                                    locationController
-                                                                        .mapController,
-                                                              ),
-                                                            );
+                                                                    mapController:
+                                                                        controller,
+                                                                  );
+                                                            }
                                                           },
-                                                        );
-                                                      } else {
-                                                        Get.toNamed(
-                                                          RouteHelper.getPickMapRoute(
-                                                            'add-address',
-                                                            false,
+                                                      myLocationButtonEnabled:
+                                                          false,
+                                                      style: Get.isDarkMode
+                                                          ? Get.find<
+                                                                  ThemeController
+                                                                >()
+                                                                .darkMap
+                                                          : Get.find<
+                                                                  ThemeController
+                                                                >()
+                                                                .lightMap,
+                                                      gestureRecognizers:
+                                                          const <
+                                                            Factory<
+                                                              OneSequenceGestureRecognizer
+                                                            >
+                                                          >{
+                                                            Factory<
+                                                              OneSequenceGestureRecognizer
+                                                            >(
+                                                              EagerGestureRecognizer
+                                                                  .new,
+                                                            ),
+                                                            Factory<
+                                                              PanGestureRecognizer
+                                                            >(
+                                                              PanGestureRecognizer
+                                                                  .new,
+                                                            ),
+                                                            Factory<
+                                                              ScaleGestureRecognizer
+                                                            >(
+                                                              ScaleGestureRecognizer
+                                                                  .new,
+                                                            ),
+                                                            Factory<
+                                                              TapGestureRecognizer
+                                                            >(
+                                                              TapGestureRecognizer
+                                                                  .new,
+                                                            ),
+                                                            Factory<
+                                                              VerticalDragGestureRecognizer
+                                                            >(
+                                                              VerticalDragGestureRecognizer
+                                                                  .new,
+                                                            ),
+                                                          },
+                                                    ),
+                                                    locationController.loading
+                                                        ? const Center(
+                                                            child:
+                                                                CircularProgressIndicator(),
+                                                          )
+                                                        : const SizedBox(),
+                                                    Center(
+                                                      child:
+                                                          !locationController
+                                                              .loading
+                                                          ? Stack(
+                                                              alignment:
+                                                                  Alignment
+                                                                      .topCenter,
+                                                              children: [
+                                                                Image.asset(
+                                                                  Images
+                                                                      .pickMarkerBack,
+                                                                  height: 60,
+                                                                  width: 60,
+                                                                ),
+                                                                Positioned(
+                                                                  top: 05,
+                                                                  child: Text(
+                                                                    'pick'.tr,
+                                                                    style: robotoBold.copyWith(
+                                                                      color: Colors
+                                                                          .white,
+                                                                      fontSize:
+                                                                          13,
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            )
+                                                          : const CircularProgressIndicator(),
+                                                    ),
+                                                    Positioned(
+                                                      bottom: 10,
+                                                      right: 10,
+                                                      child: Material(
+                                                        color: Colors.white,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              Dimensions
+                                                                  .radiusDefault,
+                                                            ),
+                                                        elevation: 3,
+                                                        clipBehavior:
+                                                            Clip.antiAlias,
+                                                        child: InkWell(
+                                                          onTap: () => _checkPermission(() {
+                                                            locationController
+                                                                .getCurrentLocation(
+                                                                  true,
+                                                                  mapController:
+                                                                      locationController
+                                                                          .mapController,
+                                                                );
+                                                          }),
+                                                          child: Container(
+                                                            width: 36,
+                                                            height: 36,
+                                                            alignment: Alignment
+                                                                .center,
+                                                            child: Icon(
+                                                              Icons.my_location,
+                                                              color: Theme.of(
+                                                                context,
+                                                              ).primaryColor,
+                                                              size: 20,
+                                                            ),
                                                           ),
-                                                          arguments: PickMapScreen(
-                                                            fromAddAddress: true,
-                                                            fromSignUp: false,
-                                                            googleMapController:
-                                                                locationController
-                                                                    .mapController,
-                                                            route: null,
-                                                            canRoute: false,
-                                                          ),
-                                                        );
-                                                      }
-                                                    },
-                                                    child: Container(
-                                                      width: 36,
-                                                      height: 36,
-                                                      alignment: Alignment.center,
-                                                      child: Icon(
-                                                        Icons.fullscreen,
-                                                        color: Theme.of(
-                                                          context,
-                                                        ).primaryColor,
-                                                        size: 20,
+                                                        ),
                                                       ),
                                                     ),
-                                                  ),
+                                                    Positioned(
+                                                      top: 10,
+                                                      right: 10,
+                                                      child: Material(
+                                                        color: Colors.white,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              Dimensions
+                                                                  .radiusDefault,
+                                                            ),
+                                                        elevation: 3,
+                                                        clipBehavior:
+                                                            Clip.antiAlias,
+                                                        child: InkWell(
+                                                          onTap: () {
+                                                            if (ResponsiveHelper.isDesktop(
+                                                              Get.context,
+                                                            )) {
+                                                              showGeneralDialog(
+                                                                context:
+                                                                    context,
+                                                                pageBuilder: (_, __, ___) {
+                                                                  return SizedBox(
+                                                                    height: 300,
+                                                                    width: 300,
+                                                                    child: PickMapScreen(
+                                                                      fromSignUp:
+                                                                          false,
+                                                                      canRoute:
+                                                                          false,
+                                                                      fromAddAddress:
+                                                                          true,
+                                                                      route:
+                                                                          null,
+                                                                      googleMapController:
+                                                                          locationController
+                                                                              .mapController,
+                                                                    ),
+                                                                  );
+                                                                },
+                                                              );
+                                                            } else {
+                                                              Get.toNamed(
+                                                                RouteHelper.getPickMapRoute(
+                                                                  'add-address',
+                                                                  false,
+                                                                ),
+                                                                arguments: PickMapScreen(
+                                                                  fromAddAddress:
+                                                                      true,
+                                                                  fromSignUp:
+                                                                      false,
+                                                                  googleMapController:
+                                                                      locationController
+                                                                          .mapController,
+                                                                  route: null,
+                                                                  canRoute:
+                                                                      false,
+                                                                ),
+                                                              );
+                                                            }
+                                                          },
+                                                          child: Container(
+                                                            width: 36,
+                                                            height: 36,
+                                                            alignment: Alignment
+                                                                .center,
+                                                            child: Icon(
+                                                              Icons.fullscreen,
+                                                              color: Theme.of(
+                                                                context,
+                                                              ).primaryColor,
+                                                              size: 20,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
-                                              ),
-                                            ],
-                                          ),
                                         ),
                                       ),
                                       const SizedBox(
@@ -1172,17 +1256,27 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                             ),
                                           );
                                         },
-                                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                                        borderRadius: BorderRadius.circular(
+                                          Dimensions.radiusDefault,
+                                        ),
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: Dimensions.paddingSizeDefault,
-                                            vertical: Dimensions.paddingSizeSmall + 2,
+                                            horizontal:
+                                                Dimensions.paddingSizeDefault,
+                                            vertical:
+                                                Dimensions.paddingSizeSmall + 2,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: Theme.of(context).primaryColor.withValues(alpha: 0.06),
-                                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                                            color: Theme.of(context)
+                                                .primaryColor
+                                                .withValues(alpha: 0.06),
+                                            borderRadius: BorderRadius.circular(
+                                              Dimensions.radiusDefault,
+                                            ),
                                             border: Border.all(
-                                              color: Theme.of(context).primaryColor.withValues(alpha: 0.15),
+                                              color: Theme.of(context)
+                                                  .primaryColor
+                                                  .withValues(alpha: 0.15),
                                             ),
                                           ),
                                           child: Row(
@@ -1190,22 +1284,32 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                               Icon(
                                                 Icons.location_on_outlined,
                                                 size: 18,
-                                                color: Theme.of(context).primaryColor,
+                                                color: Theme.of(
+                                                  context,
+                                                ).primaryColor,
                                               ),
-                                              const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+                                              const SizedBox(
+                                                width: Dimensions
+                                                    .paddingSizeExtraSmall,
+                                              ),
                                               Expanded(
                                                 child: Text(
                                                   'set_location'.tr,
                                                   style: robotoMedium.copyWith(
-                                                    fontSize: Dimensions.fontSizeDefault,
-                                                    color: Theme.of(context).primaryColor,
+                                                    fontSize: Dimensions
+                                                        .fontSizeDefault,
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).primaryColor,
                                                   ),
                                                 ),
                                               ),
                                               Icon(
                                                 Icons.arrow_forward_ios,
                                                 size: 14,
-                                                color: Theme.of(context).primaryColor.withValues(alpha: 0.5),
+                                                color: Theme.of(context)
+                                                    .primaryColor
+                                                    .withValues(alpha: 0.5),
                                               ),
                                             ],
                                           ),
@@ -1219,21 +1323,34 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                           Container(
                                             padding: const EdgeInsets.all(6),
                                             decoration: BoxDecoration(
-                                              color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
-                                              borderRadius: BorderRadius.circular(6),
+                                              color: Theme.of(context)
+                                                  .primaryColor
+                                                  .withValues(alpha: 0.08),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
                                             ),
                                             child: Icon(
                                               Icons.label_outline,
                                               size: 16,
-                                              color: Theme.of(context).primaryColor,
+                                              color: Theme.of(
+                                                context,
+                                              ).primaryColor,
                                             ),
                                           ),
-                                          const SizedBox(width: Dimensions.paddingSizeExtraSmall + 2),
+                                          const SizedBox(
+                                            width:
+                                                Dimensions
+                                                    .paddingSizeExtraSmall +
+                                                2,
+                                          ),
                                           Text(
                                             'label_as'.tr,
                                             style: robotoBold.copyWith(
-                                              fontSize: Dimensions.fontSizeDefault,
-                                              color: Theme.of(context).textTheme.bodyLarge!.color,
+                                              fontSize:
+                                                  Dimensions.fontSizeDefault,
+                                              color: Theme.of(
+                                                context,
+                                              ).textTheme.bodyLarge!.color,
                                             ),
                                           ),
                                         ],
@@ -1258,15 +1375,19 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                               color: Colors.transparent,
                                               child: InkWell(
                                                 onTap: () {
-
                                                   locationController
-                                                      .setAddressTypeIndex(index);
+                                                      .setAddressTypeIndex(
+                                                        index,
+                                                      );
                                                 },
-                                                borderRadius: BorderRadius.circular(
-                                                  Dimensions.radiusDefault,
-                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                      Dimensions.radiusDefault,
+                                                    ),
                                                 child: AnimatedContainer(
-                                                  duration: const Duration(milliseconds: 200),
+                                                  duration: const Duration(
+                                                    milliseconds: 200,
+                                                  ),
                                                   padding:
                                                       const EdgeInsets.symmetric(
                                                         horizontal: Dimensions
@@ -1300,10 +1421,13 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                           ? Theme.of(
                                                               context,
                                                             ).primaryColor
-                                                          : Theme.of(
-                                                              context,
-                                                            ).disabledColor.withValues(alpha: 0.3),
-                                                      width: locationController
+                                                          : Theme.of(context)
+                                                                .disabledColor
+                                                                .withValues(
+                                                                  alpha: 0.3,
+                                                                ),
+                                                      width:
+                                                          locationController
                                                                   .addressTypeIndex ==
                                                               index
                                                           ? 1.5
@@ -1320,7 +1444,8 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                               ? Images.homeIcon
                                                               : index == 1
                                                               ? Images.workIcon
-                                                              : Images.otherIcon,
+                                                              : Images
+                                                                    .otherIcon,
                                                           color:
                                                               locationController
                                                                       .addressTypeIndex ==
@@ -1333,7 +1458,10 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                                 ).disabledColor,
                                                         ),
                                                       ),
-                                                      const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+                                                      const SizedBox(
+                                                        width: Dimensions
+                                                            .paddingSizeExtraSmall,
+                                                      ),
                                                       Text(
                                                         index == 0
                                                             ? 'homes'.tr
@@ -1341,7 +1469,8 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                             ? 'office'.tr
                                                             : 'others'.tr,
                                                         style: robotoMedium.copyWith(
-                                                          fontSize: Dimensions.fontSizeSmall,
+                                                          fontSize: Dimensions
+                                                              .fontSizeSmall,
                                                           color:
                                                               locationController
                                                                       .addressTypeIndex ==
@@ -1370,21 +1499,34 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                           Container(
                                             padding: const EdgeInsets.all(6),
                                             decoration: BoxDecoration(
-                                              color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
-                                              borderRadius: BorderRadius.circular(6),
+                                              color: Theme.of(context)
+                                                  .primaryColor
+                                                  .withValues(alpha: 0.08),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
                                             ),
                                             child: Icon(
                                               Icons.location_on_outlined,
                                               size: 16,
-                                              color: Theme.of(context).primaryColor,
+                                              color: Theme.of(
+                                                context,
+                                              ).primaryColor,
                                             ),
                                           ),
-                                          const SizedBox(width: Dimensions.paddingSizeExtraSmall + 2),
+                                          const SizedBox(
+                                            width:
+                                                Dimensions
+                                                    .paddingSizeExtraSmall +
+                                                2,
+                                          ),
                                           Text(
                                             'delivery_address'.tr,
                                             style: robotoBold.copyWith(
-                                              fontSize: Dimensions.fontSizeDefault,
-                                              color: Theme.of(context).textTheme.bodyLarge!.color,
+                                              fontSize:
+                                                  Dimensions.fontSizeDefault,
+                                              color: Theme.of(
+                                                context,
+                                              ).textTheme.bodyLarge!.color,
                                             ),
                                           ),
                                         ],
@@ -1415,45 +1557,69 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                       ),
 
                                       // Contact Details Section
-                                      const SizedBox(height: Dimensions.paddingSizeLarge + 4),
+                                      const SizedBox(
+                                        height: Dimensions.paddingSizeLarge + 4,
+                                      ),
                                       Row(
                                         children: [
                                           Container(
                                             padding: const EdgeInsets.all(6),
                                             decoration: BoxDecoration(
-                                              color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
-                                              borderRadius: BorderRadius.circular(6),
+                                              color: Theme.of(context)
+                                                  .primaryColor
+                                                  .withValues(alpha: 0.08),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
                                             ),
                                             child: Icon(
                                               Icons.person_outline,
                                               size: 16,
-                                              color: Theme.of(context).primaryColor,
+                                              color: Theme.of(
+                                                context,
+                                              ).primaryColor,
                                             ),
                                           ),
-                                          const SizedBox(width: Dimensions.paddingSizeExtraSmall + 2),
+                                          const SizedBox(
+                                            width:
+                                                Dimensions
+                                                    .paddingSizeExtraSmall +
+                                                2,
+                                          ),
                                           Text(
                                             'contact_person_name'.tr,
                                             style: robotoBold.copyWith(
-                                              fontSize: Dimensions.fontSizeDefault,
-                                              color: Theme.of(context).textTheme.bodyLarge!.color,
+                                              fontSize:
+                                                  Dimensions.fontSizeDefault,
+                                              color: Theme.of(
+                                                context,
+                                              ).textTheme.bodyLarge!.color,
                                             ),
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: Dimensions.paddingSizeSmall),
+                                      const SizedBox(
+                                        height: Dimensions.paddingSizeSmall,
+                                      ),
                                       Container(
-                                        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                                        padding: const EdgeInsets.all(
+                                          Dimensions.paddingSizeDefault,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: Theme.of(context).cardColor,
-                                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                                          borderRadius: BorderRadius.circular(
+                                            Dimensions.radiusDefault,
+                                          ),
                                           border: Border.all(
-                                            color: Theme.of(context).disabledColor.withValues(alpha: 0.15),
+                                            color: Theme.of(context)
+                                                .disabledColor
+                                                .withValues(alpha: 0.15),
                                           ),
                                         ),
                                         child: Column(
                                           children: [
                                             CustomTextField(
-                                              labelText: 'contact_person_name'.tr,
+                                              labelText:
+                                                  'contact_person_name'.tr,
                                               titleText: 'write_name'.tr,
                                               inputType: TextInputType.name,
                                               controller:
@@ -1464,10 +1630,12 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                   TextCapitalization.words,
                                             ),
                                             const SizedBox(
-                                              height: Dimensions.paddingSizeLarge,
+                                              height:
+                                                  Dimensions.paddingSizeLarge,
                                             ),
                                             CustomTextField(
-                                              labelText: 'contact_person_number'.tr,
+                                              labelText:
+                                                  'contact_person_number'.tr,
                                               titleText: 'write_number'.tr,
                                               controller:
                                                   _contactPersonNumberController,
@@ -1484,13 +1652,16 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                   },
                                               countryDialCode:
                                                   _countryDialCode ??
-                                                  Get.find<LocalizationController>()
+                                                  Get.find<
+                                                        LocalizationController
+                                                      >()
                                                       .locale
                                                       .countryCode,
                                             ),
                                             if (widget.forGuest) ...[
                                               const SizedBox(
-                                                height: Dimensions.paddingSizeLarge,
+                                                height:
+                                                    Dimensions.paddingSizeLarge,
                                               ),
                                               CustomTextField(
                                                 labelText: 'email'.tr,
@@ -1508,47 +1679,76 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                       ),
 
                                       // Additional Details Section
-                                      const SizedBox(height: Dimensions.paddingSizeLarge + 4),
+                                      const SizedBox(
+                                        height: Dimensions.paddingSizeLarge + 4,
+                                      ),
                                       Row(
                                         children: [
                                           Container(
                                             padding: const EdgeInsets.all(6),
                                             decoration: BoxDecoration(
-                                              color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
-                                              borderRadius: BorderRadius.circular(6),
+                                              color: Theme.of(context)
+                                                  .primaryColor
+                                                  .withValues(alpha: 0.08),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
                                             ),
                                             child: Icon(
                                               Icons.home_outlined,
                                               size: 16,
-                                              color: Theme.of(context).primaryColor,
+                                              color: Theme.of(
+                                                context,
+                                              ).primaryColor,
                                             ),
                                           ),
-                                          const SizedBox(width: Dimensions.paddingSizeExtraSmall + 2),
+                                          const SizedBox(
+                                            width:
+                                                Dimensions
+                                                    .paddingSizeExtraSmall +
+                                                2,
+                                          ),
                                           Text(
                                             '${'street_number'.tr} & ${'house'.tr}',
                                             style: robotoBold.copyWith(
-                                              fontSize: Dimensions.fontSizeDefault,
-                                              color: Theme.of(context).textTheme.bodyLarge!.color,
+                                              fontSize:
+                                                  Dimensions.fontSizeDefault,
+                                              color: Theme.of(
+                                                context,
+                                              ).textTheme.bodyLarge!.color,
                                             ),
                                           ),
-                                          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+                                          const SizedBox(
+                                            width: Dimensions
+                                                .paddingSizeExtraSmall,
+                                          ),
                                           Text(
                                             '(${'optional'.tr})',
                                             style: robotoRegular.copyWith(
-                                              fontSize: Dimensions.fontSizeSmall,
-                                              color: Theme.of(context).disabledColor,
+                                              fontSize:
+                                                  Dimensions.fontSizeSmall,
+                                              color: Theme.of(
+                                                context,
+                                              ).disabledColor,
                                             ),
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: Dimensions.paddingSizeSmall),
+                                      const SizedBox(
+                                        height: Dimensions.paddingSizeSmall,
+                                      ),
                                       Container(
-                                        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                                        padding: const EdgeInsets.all(
+                                          Dimensions.paddingSizeDefault,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: Theme.of(context).cardColor,
-                                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                                          borderRadius: BorderRadius.circular(
+                                            Dimensions.radiusDefault,
+                                          ),
                                           border: Border.all(
-                                            color: Theme.of(context).disabledColor.withValues(alpha: 0.15),
+                                            color: Theme.of(context)
+                                                .disabledColor
+                                                .withValues(alpha: 0.15),
                                           ),
                                         ),
                                         child: Column(
@@ -1556,14 +1756,18 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                             CustomTextField(
                                               labelText:
                                                   '${'street_number'.tr} (${'optional'.tr})',
-                                              titleText: 'write_street_number'.tr,
-                                              inputType: TextInputType.streetAddress,
+                                              titleText:
+                                                  'write_street_number'.tr,
+                                              inputType:
+                                                  TextInputType.streetAddress,
                                               focusNode: _streetNode,
                                               nextFocus: _houseNode,
-                                              controller: _streetNumberController,
+                                              controller:
+                                                  _streetNumberController,
                                             ),
                                             const SizedBox(
-                                              height: Dimensions.paddingSizeLarge,
+                                              height:
+                                                  Dimensions.paddingSizeLarge,
                                             ),
                                             Row(
                                               children: [
@@ -1573,14 +1777,17 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                         '${'house'.tr} (${'optional'.tr})',
                                                     titleText:
                                                         'write_house_number'.tr,
-                                                    inputType: TextInputType.text,
+                                                    inputType:
+                                                        TextInputType.text,
                                                     focusNode: _houseNode,
                                                     nextFocus: _floorNode,
-                                                    controller: _houseController,
+                                                    controller:
+                                                        _houseController,
                                                   ),
                                                 ),
                                                 const SizedBox(
-                                                  width: Dimensions.paddingSizeDefault,
+                                                  width: Dimensions
+                                                      .paddingSizeDefault,
                                                 ),
                                                 Expanded(
                                                   child: CustomTextField(
@@ -1588,10 +1795,13 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                                                         "${'floor'.tr} (${'optional'.tr})",
                                                     titleText:
                                                         'write_floor_number'.tr,
-                                                    inputType: TextInputType.text,
+                                                    inputType:
+                                                        TextInputType.text,
                                                     focusNode: _floorNode,
-                                                    inputAction: TextInputAction.done,
-                                                    controller: _floorController,
+                                                    inputAction:
+                                                        TextInputAction.done,
+                                                    controller:
+                                                        _floorController,
                                                   ),
                                                 ),
                                               ],
@@ -1660,7 +1870,8 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
               : widget.address == null
               ? 'save_location'.tr
               : 'update_address'.tr,
-          onPressed: () async => _onSaveOrUpdateButtonPressed(locationController),
+          onPressed: () async =>
+              _onSaveOrUpdateButtonPressed(locationController),
         ),
       ),
     );
@@ -1689,7 +1900,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
       addressModel.email = _emailController.text;
       Get.back(result: addressModel);
     } else {
-      if (widget.address == null) {
+      if (widget.address == null || widget.address?.id == null) {
         _addAddress(addressModel);
       } else {
         _updateAddress(addressModel);
@@ -1762,6 +1973,10 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
   }
 
   void _updateAddress(AddressModel addressModel) {
+    if (widget.address?.id == null) {
+      _addAddress(addressModel);
+      return;
+    }
     Get.find<AddressController>()
         .updateAddress(addressModel, widget.address!.id)
         .then((response) {

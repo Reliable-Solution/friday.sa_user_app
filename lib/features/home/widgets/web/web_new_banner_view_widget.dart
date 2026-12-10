@@ -106,7 +106,8 @@ class WebNewBannerViewWidget extends StatelessWidget {
                                           campaign,
                                         ),
                                       );
-                                    } else {
+                                    } else if (bannerDataList[index] != null &&
+                                        bannerDataList[index] is String) {
                                       String url = bannerDataList[index];
                                       if (await canLaunchUrlString(url)) {
                                         await launchUrlString(

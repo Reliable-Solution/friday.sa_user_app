@@ -25,13 +25,17 @@ class FavItemViewWidget extends StatelessWidget {
               await favouriteController.getFavouriteList();
             },
             child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
               child: FooterView(
                 child: SizedBox(
                   width: Dimensions.webMaxWidth,
                   child: Padding(
                     padding: EdgeInsets.only(
-                      bottom: ResponsiveHelper.isDesktop(context) ? 0 : 80.0,
+                      bottom: ResponsiveHelper.isDesktop(context)
+                          ? 0
+                          : (GetPlatform.isIOS ? 100 : 88),
                     ),
                     child: ItemsView(
                       isStore: isStore,
@@ -40,6 +44,7 @@ class FavItemViewWidget extends StatelessWidget {
                       noDataText: 'no_wish_data_found'.tr,
                       isFeatured: true,
                       isFavourite: true,
+                      shimmerLength: isStore ? 5 : 6,
                     ),
                   ),
                 ),

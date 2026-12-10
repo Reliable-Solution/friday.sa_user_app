@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui';
 import 'package:flutter/services.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:friday_sa/features/auth/controllers/auth_controller.dart';
@@ -13,6 +12,7 @@ import 'package:friday_sa/helper/address_helper.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/notification_helper.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
+import 'package:friday_sa/helper/custom_scroll_behavior.dart';
 import 'package:friday_sa/helper/route_helper.dart';
 import 'package:friday_sa/theme/dark_theme.dart';
 import 'package:friday_sa/theme/light_theme.dart';
@@ -25,6 +25,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/features/home/widgets/cookies_view.dart';
 import 'package:url_strategy/url_strategy.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:friday_sa/api/api_checker.dart';
 import 'helper/get_di.dart' as di;
 
 final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
@@ -32,6 +34,8 @@ final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   if (ResponsiveHelper.isMobilePhone()) {
     HttpOverrides.global = MyHttpOverrides();
@@ -113,11 +117,50 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  bool _firstConnectivityCheck = true;
+
   @override
   void initState() {
     super.initState();
 
+    _initConnectivityListener();
     _route();
+  }
+
+  void _initConnectivityListener() {
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
+      results,
+    ) async {
+      if (_firstConnectivityCheck) {
+        _firstConnectivityCheck = false;
+        return;
+      }
+      bool hasNoInterface = results.isEmpty ||
+          (results.length == 1 && results.contains(ConnectivityResult.none));
+
+      if (hasNoInterface) {
+        // 2.5s debounce to allow cell-tower/wifi-to-cellular handoff without false alerts
+        await Future.delayed(const Duration(milliseconds: 2500));
+        final currentResults = await Connectivity().checkConnectivity();
+        bool stillNoInterface = currentResults.isEmpty ||
+            (currentResults.length == 1 && currentResults.contains(ConnectivityResult.none));
+        if (stillNoInterface) {
+          bool reallyConnected = await ApiChecker.isReallyConnected();
+          if (!reallyConnected) {
+            ApiChecker.showNetworkDialog(isSlowInternet: false);
+          }
+        }
+      } else {
+        ApiChecker.closeNetworkDialog();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _connectivitySubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _route() async {
@@ -171,12 +214,7 @@ class _MyAppState extends State<MyApp> {
                     : GetMaterialApp(
                         title: AppConstants.appName,
                         navigatorKey: Get.key,
-                        scrollBehavior: const MaterialScrollBehavior().copyWith(
-                          dragDevices: {
-                            PointerDeviceKind.mouse,
-                            PointerDeviceKind.touch,
-                          },
-                        ),
+                        scrollBehavior: const CustomScrollBehavior(),
                         theme: themeController.darkTheme ? dark() : light(),
                         locale: localizeController.locale,
                         translations: Messages(languages: widget.languages),
@@ -198,7 +236,26 @@ class _MyAppState extends State<MyApp> {
                             child: Material(
                               child: Stack(
                                 children: [
-                                  widget!,
+                                  NotificationListener<ScrollNotification>(
+                                    onNotification: (scrollNotification) {
+                                      if (scrollNotification
+                                              is ScrollStartNotification &&
+                                          scrollNotification.dragDetails !=
+                                              null) {
+                                        FocusManager.instance.primaryFocus
+                                            ?.unfocus();
+                                      }
+                                      return false;
+                                    },
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.translucent,
+                                      onTap: () {
+                                        FocusManager.instance.primaryFocus
+                                            ?.unfocus();
+                                      },
+                                      child: widget!,
+                                    ),
+                                  ),
                                   GetBuilder<SplashController>(
                                     builder: (splashController) {
                                       if (!splashController.savedCookiesData &&

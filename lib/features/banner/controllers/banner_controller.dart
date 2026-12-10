@@ -167,6 +167,9 @@ class BannerController extends GetxController implements GetxService {
           }
         }
       }
+    } else {
+      _bannerImageList ??= [];
+      _bannerDataList ??= [];
     }
     update();
   }

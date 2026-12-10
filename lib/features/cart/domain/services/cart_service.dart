@@ -404,6 +404,7 @@ class CartService implements CartServiceInterface {
             : '';
         for (item_variation.Variation variation in cart.item!.variations!) {
           if (variation.type == variationType) {
+            price = variation.price ?? price;
             discountedPrice =
                 PriceConverter.convertWithDiscount(
                   variation.price,

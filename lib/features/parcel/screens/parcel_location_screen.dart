@@ -161,7 +161,6 @@ class _ParcelLocationScreenState extends State<ParcelLocationScreen>
 
   @override
   void dispose() {
-    super.dispose();
     _senderNameController.dispose();
     _senderPhoneController.dispose();
     _receiverNameController.dispose();
@@ -175,6 +174,7 @@ class _ParcelLocationScreenState extends State<ParcelLocationScreen>
     _guestSenderEmailController.dispose();
     _guestReceiverEmailController.dispose();
     _tabController?.dispose();
+    super.dispose();
   }
 
   @override

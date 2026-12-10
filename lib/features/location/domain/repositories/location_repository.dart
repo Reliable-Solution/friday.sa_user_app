@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:friday_sa/api/api_client.dart';
@@ -22,8 +21,12 @@ class LocationRepository implements LocationRepositoryInterface {
     if (response.statusCode == 200 && response.body['status'] == 'OK') {
       address = response.body['results'][0]['formatted_address'].toString();
     } else {
-      String? rawError =
-          response.body is Map ? response.body['error_message'] : null;
+      if (response.statusCode == 1 || response.statusCode == 0) {
+        return address;
+      }
+      String? rawError = response.body is Map
+          ? response.body['error_message']
+          : null;
       if (rawError != null &&
           (rawError.contains('Billing') ||
               rawError.contains('Google Cloud') ||

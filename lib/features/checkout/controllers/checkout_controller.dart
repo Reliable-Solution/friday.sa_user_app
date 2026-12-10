@@ -28,12 +28,19 @@ import 'package:friday_sa/features/dashboard/screens/dashboard_screen.dart';
 import 'package:friday_sa/features/home/screens/home_screen.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/address_helper.dart';
+import 'package:friday_sa/helper/free_delivery_helper.dart';
 import 'package:friday_sa/features/location/controllers/location_controller.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/helper/route_helper.dart';
 import 'package:friday_sa/util/app_constants.dart';
+import 'package:friday_sa/util/dimensions.dart';
+import 'package:friday_sa/util/styles.dart';
+import 'package:friday_sa/api/api_checker.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
+import 'package:friday_sa/common/widgets/network_error_dialog.dart';
 import 'package:universal_html/html.dart' as html;
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 
 class CheckoutController extends GetxController implements GetxService {
   CheckoutController({required this.checkoutServiceInterface});
@@ -620,7 +627,7 @@ class CheckoutController extends GetxController implements GetxService {
           .timeout(const Duration(milliseconds: 1500));
     } catch (_) {
       // 2. Fallback to instant mathematical geolocator distance if network request times out or fails
-      response = Response(statusCode: 408, statusText: "Timeout");
+      response = const Response(statusCode: 408, statusText: "Timeout");
     }
 
     try {
@@ -678,6 +685,9 @@ class CheckoutController extends GetxController implements GetxService {
   Future<num?> _getExtraCharge(num? distance) async {
     _extraCharge = null;
     _extraCharge = await checkoutServiceInterface.getExtraCharge(distance);
+    if (distance != null && _extraCharge != null) {
+      FreeDeliveryHelper.setExtraVehicleCharge(distance, _extraCharge!);
+    }
     return _extraCharge;
   }
 
@@ -742,75 +752,99 @@ class CheckoutController extends GetxController implements GetxService {
     List<XFile>? orderAttachment, {
     bool isOfflinePay = false,
   }) async {
-    List<MultipartBody>? multiParts = [];
-    for (XFile file in orderAttachment!) {
-      multiParts.add(MultipartBody('order_attachment[]', file));
+    if (_isLoading) {
+      return '';
     }
     _isLoading = true;
     update();
     String orderID = '';
     String userID = '';
 
-    developer.log(
-      '📦 [PLACE_ORDER_REQUEST_BODY] => ${placeOrderBody.toJson()}',
-      name: 'PLACE_ORDER',
-    );
-
-    Response response = await checkoutServiceInterface.placeOrder(
-      placeOrderBody,
-      multiParts,
-    );
-
-    developer.log(
-      '📦 [PLACE_ORDER_RESPONSE] => status: ${response.statusCode}, body: ${response.body}',
-      name: 'PLACE_ORDER',
-    );
-    if (response.statusCode == 200) {
-      String? message = response.body['message'];
-      orderID = response.body['order_id'].toString();
-      if (response.body['user_id'] != null) {
-        userID = response.body['user_id'].toString();
+    try {
+      List<MultipartBody>? multiParts = [];
+      for (XFile file in orderAttachment!) {
+        multiParts.add(MultipartBody('order_attachment[]', file));
       }
 
-      if (!isOfflinePay) {
-        callback(
-          true,
-          message,
-          orderID,
-          zoneID,
-          amount,
-          maximumCodOrderAmount,
-          fromCart,
-          isCashOnDeliveryActive,
-          placeOrderBody.contactPersonNumber,
-          userID,
-        );
+      developer.log(
+        '📦 [PLACE_ORDER_REQUEST_BODY] => ${placeOrderBody.toJson()}',
+        name: 'PLACE_ORDER',
+      );
+      debugPrint('[PLACE_ORDER] 📦 [PLACE_ORDER_REQUEST_BODY] => ${placeOrderBody.toJson()}');
+
+      Response response = await checkoutServiceInterface.placeOrder(
+        placeOrderBody,
+        multiParts,
+      );
+
+      developer.log(
+        '📦 [PLACE_ORDER_RESPONSE] => status: ${response.statusCode}, body: ${response.body}',
+        name: 'PLACE_ORDER',
+      );
+      debugPrint('[PLACE_ORDER] 📦 [PLACE_ORDER_RESPONSE] => status: ${response.statusCode}, body: ${response.body}');
+      if (response.statusCode == 200) {
+        String? message = response.body['message'];
+        orderID = response.body['order_id'].toString();
+        if (response.body['user_id'] != null) {
+          userID = response.body['user_id'].toString();
+        }
+
+        if (!isOfflinePay) {
+          await callback(
+            true,
+            message,
+            orderID,
+            zoneID,
+            amount,
+            maximumCodOrderAmount,
+            fromCart,
+            isCashOnDeliveryActive,
+            placeOrderBody.contactPersonNumber,
+            userID,
+          );
+        } else {
+          stopLoader();
+          Get.find<CartController>().getCartDataOnline();
+        }
+        _orderAttachment = null;
+        _rawAttachment = null;
+        if (kDebugMode) {
+          debugPrint('-------- Order placed successfully $orderID ----------');
+        }
+      } else if (response.statusCode == 1 || response.statusCode == 0) {
+        stopLoader();
+        ApiChecker.showNetworkDialog(isSlowInternet: false);
       } else {
-        _isLoading = false;
-        Get.find<CartController>().getCartDataOnline();
+        stopLoader();
+        if (!isOfflinePay) {
+          await callback(
+            false,
+            response.statusText,
+            '-1',
+            zoneID,
+            amount,
+            maximumCodOrderAmount,
+            fromCart,
+            isCashOnDeliveryActive,
+            placeOrderBody.contactPersonNumber,
+            userID,
+          );
+        } else {
+          showCustomSnackBar(_getSanitizedErrorMessage(response.statusText));
+        }
       }
-      _orderAttachment = null;
-      _rawAttachment = null;
-      if (kDebugMode) {
-        debugPrint('-------- Order placed successfully $orderID ----------');
-      }
-    } else {
-      _isLoading = false;
-      if (!isOfflinePay) {
-        callback(
-          false,
-          response.statusText,
-          '-1',
-          zoneID,
-          amount,
-          maximumCodOrderAmount,
-          fromCart,
-          isCashOnDeliveryActive,
-          placeOrderBody.contactPersonNumber,
-          userID,
-        );
+    } catch (e) {
+      stopLoader();
+      debugPrint('🔴 [PLACE_ORDER] Error: $e');
+      final errorStr = e.toString().toLowerCase();
+      if (errorStr.contains('socket') ||
+          errorStr.contains('network') ||
+          errorStr.contains('connection') ||
+          errorStr.contains('handshake') ||
+          errorStr.contains('failed host lookup')) {
+        ApiChecker.showNetworkDialog(isSlowInternet: false);
       } else {
-        showCustomSnackBar(response.statusText);
+        showCustomSnackBar('something_went_wrong'.tr);
       }
     }
     update();
@@ -834,57 +868,67 @@ class CheckoutController extends GetxController implements GetxService {
     bool fromCart,
     bool isCashOnDeliveryActive,
   ) async {
-    List<MultipartBody> multiParts = [];
-    for (XFile file in orderAttachment) {
-      multiParts.add(MultipartBody('order_attachment[]', file));
+    if (_isLoading) {
+      return;
     }
     _isLoading = true;
     update();
-    Response response = await checkoutServiceInterface.placePrescriptionOrder(
-      storeId,
-      distance,
-      address,
-      longitude,
-      latitude,
-      note,
-      multiParts,
-      dmTips,
-      deliveryInstruction,
-    );
-    _isLoading = false;
-    if (response.statusCode == 200) {
-      String? message = response.body['message'];
-      String orderID = response.body['order_id'].toString();
-      callback(
-        true,
-        message,
-        orderID,
-        zoneID,
-        orderAmount,
-        maxCodAmount,
-        fromCart,
-        isCashOnDeliveryActive,
-        null,
-        '',
-      );
-      _orderAttachment = null;
-      _rawAttachment = null;
-      if (kDebugMode) {
-        debugPrint('-------- Order placed successfully $orderID ----------');
+
+    try {
+      List<MultipartBody> multiParts = [];
+      for (XFile file in orderAttachment) {
+        multiParts.add(MultipartBody('order_attachment[]', file));
       }
-    } else {
-      callback(
-        false,
-        response.statusText,
-        '-1',
-        zoneID,
-        orderAmount,
-        maxCodAmount,
-        fromCart,
-        isCashOnDeliveryActive,
-        null,
-        '',
+      Response response = await checkoutServiceInterface.placePrescriptionOrder(
+        storeId,
+        distance,
+        address,
+        longitude,
+        latitude,
+        note,
+        multiParts,
+        dmTips,
+        deliveryInstruction,
       );
+      if (response.statusCode == 200) {
+        String? message = response.body['message'];
+        String orderID = response.body['order_id'].toString();
+        await callback(
+          true,
+          message,
+          orderID,
+          zoneID,
+          orderAmount,
+          maxCodAmount,
+          fromCart,
+          isCashOnDeliveryActive,
+          null,
+          '',
+        );
+        _orderAttachment = null;
+        _rawAttachment = null;
+        if (kDebugMode) {
+          debugPrint('-------- Order placed successfully $orderID ----------');
+        }
+      } else {
+        stopLoader();
+        await callback(
+          false,
+          response.statusText,
+          '-1',
+          zoneID,
+          orderAmount,
+          maxCodAmount,
+          fromCart,
+          isCashOnDeliveryActive,
+          null,
+          '',
+        );
+      }
+    } catch (e) {
+      stopLoader();
+      debugPrint('🔴 [PLACE_PRESCRIPTION_ORDER] Error: $e');
+      showCustomSnackBar('something_went_wrong'.tr);
     }
     update();
   }
@@ -902,17 +946,6 @@ class CheckoutController extends GetxController implements GetxService {
     String userID,
   ) async {
     if (isSuccess) {
-      if (fromCart) {
-        Get.find<CartController>().clearCartList();
-      }
-      setGuestAddress(null);
-      if (!Get.find<OrderController>().showBottomSheet) {
-        Get.find<OrderController>().showRunningOrders(canUpdate: false);
-      }
-      if (isDmTipSave) {
-        saveSharedPrefDmTipIndex(selectedTips.toString());
-      }
-      HomeScreen.loadData(true);
       if (paymentMethodIndex == 2) {
         bool isElm =
             digitalPaymentName?.toLowerCase().contains('elm') == true ||
@@ -920,11 +953,16 @@ class CheckoutController extends GetxController implements GetxService {
             digitalPaymentName?.toLowerCase().contains('apple') == true;
 
         if (isElm) {
-          String? paymentMethod = 'card';
-          if (digitalPaymentName?.toLowerCase().contains('card') == true) {
+          String? paymentMethod;
+          if (digitalPaymentName?.toLowerCase().contains('apple') == true) {
+            paymentMethod = 'apple_pay';
+          } else if (digitalPaymentName?.toLowerCase().contains('card') == true) {
             paymentMethod = 'card';
+          } else {
+            paymentMethod = null;
           }
-          handleNativeElmFlow(orderID, contactNumber, userID, fromCart, paymentMethod: paymentMethod);
+          await handleNativeElmFlow(orderID, contactNumber, userID, fromCart, paymentMethod: paymentMethod);
+          return;
         } else if (GetPlatform.isWeb) {
           stopLoader(canUpdate: false);
           // Get.back();
@@ -936,6 +974,17 @@ class CheckoutController extends GetxController implements GetxService {
               '${AppConstants.baseUrl}/payment-mobile?order_id=$orderID&&customer_id=${Get.find<ProfileController>().userInfoModel?.id ?? (userID.isNotEmpty ? userID : AuthHelper.getGuestId())}'
               '&payment_method=$digitalPaymentName&payment_platform=web&&callback=$protocol//$hostname${RouteHelper.orderSuccess}?id=$orderID&status=';
 
+          if (fromCart) {
+            Get.find<CartController>().clearCartList();
+          }
+          setGuestAddress(null);
+          if (!Get.find<OrderController>().showBottomSheet) {
+            Get.find<OrderController>().showRunningOrders(canUpdate: false);
+          }
+          if (isDmTipSave) {
+            saveSharedPrefDmTipIndex(selectedTips.toString());
+          }
+          HomeScreen.loadData(true);
           html.window.open(selectedUrl, "_self");
         } else {
           stopLoader(canUpdate: false);
@@ -952,8 +1001,30 @@ class CheckoutController extends GetxController implements GetxService {
               contactNumber: contactNumber,
             ),
           );
+          if (fromCart) {
+            Get.find<CartController>().clearCartList();
+          }
+          setGuestAddress(null);
+          if (!Get.find<OrderController>().showBottomSheet) {
+            Get.find<OrderController>().showRunningOrders(canUpdate: false);
+          }
+          if (isDmTipSave) {
+            saveSharedPrefDmTipIndex(selectedTips.toString());
+          }
+          HomeScreen.loadData(true);
         }
       } else {
+        if (fromCart) {
+          Get.find<CartController>().clearCartList();
+        }
+        setGuestAddress(null);
+        if (!Get.find<OrderController>().showBottomSheet) {
+          Get.find<OrderController>().showRunningOrders(canUpdate: false);
+        }
+        if (isDmTipSave) {
+          saveSharedPrefDmTipIndex(selectedTips.toString());
+        }
+        HomeScreen.loadData(true);
         num total =
             (amount / 100) *
             Get.find<SplashController>()
@@ -989,6 +1060,7 @@ class CheckoutController extends GetxController implements GetxService {
         }
       }
       clearPrevData();
+      stopLoader(canUpdate: false);
       Get.find<CouponController>().removeCouponData(false);
       updateTips(
         getSharedPrefDmTipIndex().isNotEmpty
@@ -997,8 +1069,107 @@ class CheckoutController extends GetxController implements GetxService {
         notify: false,
       );
     } else {
-      showCustomSnackBar(message);
+      showCustomSnackBar(_getSanitizedErrorMessage(message));
     }
+  }
+
+  String _getSanitizedErrorMessage(String? rawMessage) {
+    if (rawMessage == null || rawMessage.trim().isEmpty) {
+      return 'something_went_wrong_while_processing_payment'.tr;
+    }
+    final lower = rawMessage.toLowerCase();
+    if (lower.contains('socket') ||
+        lower.contains('network') ||
+        lower.contains('connection') ||
+        lower.contains('internet') ||
+        lower.contains('failed host lookup') ||
+        lower.contains('handshake') ||
+        lower.contains('unreachable')) {
+      return 'no_internet_connection_description'.tr;
+    }
+    if (lower.contains('supplier') ||
+        lower.contains('sql') ||
+        lower.contains('database') ||
+        lower.contains('id not returned') ||
+        lower.contains('internal server') ||
+        lower.contains('exception') ||
+        lower.contains('failed to create')) {
+      return 'something_went_wrong_while_processing_payment'.tr;
+    }
+    return rawMessage.tr;
+  }
+
+  bool _isPaymentVerifySuccess(dynamic body) {
+    if (body == null) return false;
+    if (body is! Map) return false;
+
+    // Check direct boolean / numeric flags
+    if (body['success'] == true ||
+        body['success'] == 1 ||
+        body['success'] == '1' ||
+        body['success'] == 'true') {
+      return true;
+    }
+    if (body['is_success'] == true ||
+        body['is_success'] == 1 ||
+        body['is_success'] == '1' ||
+        body['is_success'] == 'true') {
+      return true;
+    }
+    if (body['is_paid'] == true ||
+        body['is_paid'] == 1 ||
+        body['is_paid'] == '1' ||
+        body['is_paid'] == 'true') {
+      return true;
+    }
+    if (body['isPaid'] == true ||
+        body['isPaid'] == 1 ||
+        body['isPaid'] == '1' ||
+        body['isPaid'] == 'true') {
+      return true;
+    }
+
+    // Status checks
+    final status = body['status'];
+    if (status == true || status == 1 || status == '1') return true;
+    if (status is String) {
+      final s = status.trim().toLowerCase();
+      if (s == 'success' ||
+          s == 'paid' ||
+          s == 'completed' ||
+          s == 'true' ||
+          s == '1') {
+        return true;
+      }
+    }
+
+    // Payment status checks
+    final paymentStatus = body['payment_status'] ?? body['paymentStatus'];
+    if (paymentStatus == 1 || paymentStatus == '1' || paymentStatus == true) {
+      return true;
+    }
+    if (paymentStatus is String) {
+      final ps = paymentStatus.trim().toLowerCase();
+      if (ps == 'paid' || ps == 'success' || ps == 'completed' || ps == '1') {
+        return true;
+      }
+    }
+
+    // Check nested in 'data'
+    if (body['data'] is Map) {
+      if (_isPaymentVerifySuccess(body['data'])) return true;
+    }
+
+    // Fallback check on message
+    final message = body['message']?.toString().toLowerCase() ?? '';
+    if (message.contains('verification completed successfully') ||
+        message.contains('payment completed successfully') ||
+        message.contains('payment successful') ||
+        message.contains('order placed successfully')) {
+      return true;
+    }
+
+    return false;
   }
 
   void toggleExpand() {
@@ -1070,7 +1241,7 @@ class CheckoutController extends GetxController implements GetxService {
   bool _isWaitingForDhamen = false;
   bool get isWaitingForDhamen => _isWaitingForDhamen;
 
-  void handleNativeElmFlow(
+  Future<void> handleNativeElmFlow(
     String orderID,
     String? contactNumber,
     String userID,
@@ -1078,10 +1249,28 @@ class CheckoutController extends GetxController implements GetxService {
     String? paymentMethod,
   }) async {
     final dhamenController = Get.find<DhamenController>();
-    int? customerId = Get.find<ProfileController>().userInfoModel?.id;
-    String? guestId = (customerId == null || customerId == 0)
-        ? (userID.isNotEmpty ? userID : AuthHelper.getGuestId())
-        : null;
+    int? customerId;
+    String? guestId;
+
+    if (AuthHelper.isLoggedIn()) {
+      customerId = Get.find<ProfileController>().userInfoModel?.id;
+      if (customerId == null || customerId == 0) {
+        if (userID.isNotEmpty && int.tryParse(userID) != null && int.parse(userID) > 0) {
+          customerId = int.parse(userID);
+        }
+      }
+      if (customerId == null || customerId == 0) {
+        await Get.find<ProfileController>().getUserInfo();
+        customerId = Get.find<ProfileController>().userInfoModel?.id;
+      }
+      guestId = null;
+    } else {
+      guestId = AuthHelper.getGuestId();
+      if (guestId.isEmpty && userID.isNotEmpty) {
+        guestId = userID;
+      }
+      customerId = null;
+    }
 
     _isLoading = true;
     update();
@@ -1105,16 +1294,13 @@ class CheckoutController extends GetxController implements GetxService {
             ?.toString();
 
         if (checkoutId != null && checkoutId.isNotEmpty) {
-          if (fromCart) {
-            Get.find<CartController>().clearCartList();
-          }
-
           // Step 2: Launch Native SDK (completes on SDK callback or onResume when user returns)
           _isWaitingForDhamen = true;
           _isLoading = true;
           update();
+          Map<String, dynamic>? sdkResult;
           try {
-            await dhamenController.launchDhamen(
+            sdkResult = await dhamenController.launchDhamen(
               checkoutId: checkoutId,
               paymentMethod: paymentMethod,
             );
@@ -1125,23 +1311,162 @@ class CheckoutController extends GetxController implements GetxService {
           _isLoading = true;
           update();
 
-          // Step 3: Verify Payment with Backend immediately upon return
-          Response verifyResponse = await dhamenController.verifyElmPayment(
-            checkoutId,
-            paymentId,
-            trxRef,
-            customerIdentifier,
-          );
+          if (fromCart) {
+            Get.find<CartController>().clearCartList();
+          }
+          if (!GetPlatform.isAndroid) {
+            HomeScreen.loadData(true);
+          }
 
-          stopLoader();
-          if (verifyResponse.statusCode == 200 &&
-              verifyResponse.body != null &&
-              (verifyResponse.body['status'] == 'success' ||
-                  verifyResponse.body['success'] == true)) {
+          final String sdkStatus = (sdkResult?['status'] ?? '').toString().toLowerCase();
+          final bool isUserCancelled = sdkStatus == 'cancelled' ||
+              (sdkResult?['code']?.toString() == 'PAYMENT_CANCELLED') ||
+              (sdkResult?['message']?.toString().toLowerCase().contains('cancel') ?? false);
+
+          // On Android, wait briefly so MainActivity resumes from PaymentActivity before opening dialog
+          if (GetPlatform.isAndroid) {
+            await Future.delayed(const Duration(milliseconds: 350));
+            if (Get.isDialogOpen == true) {
+              Get.back();
+              await Future.delayed(const Duration(milliseconds: 100));
+            }
+          }
+
+          // Show user-friendly Verifying Payment dialog
+          if (GetPlatform.isAndroid || Get.isDialogOpen != true) {
+            try {
+              Get.dialog(
+                PopScope(
+                  canPop: false,
+                  child: Builder(
+                    builder: (dialogContext) => Dialog(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const CircularProgressIndicator(),
+                            const SizedBox(height: 20),
+                            Text(
+                              'verifying_payment'.tr,
+                              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'please_wait_do_not_close_the_app'.tr,
+                              style: robotoRegular.copyWith(
+                                fontSize: Dimensions.fontSizeSmall,
+                                color: Theme.of(dialogContext).disabledColor,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                barrierDismissible: false,
+              );
+            } catch (e) {
+              debugPrint('⚠️ [ELM] Failed to open Verifying dialog: $e');
+            }
+          }
+
+          if (GetPlatform.isAndroid) {
+            HomeScreen.loadData(true);
+          }
+
+          Response? verifyResponse;
+          bool isSuccess = false;
+
+          if (isUserCancelled) {
+            // Cancel case: 2 to 3 seconds brief wait as requested
+            debugPrint('⏳ [ELM] User cancelled in SDK. Waiting 2.5 seconds before completing...');
+            for (int i = 1; i <= 2; i++) {
+              await Future.delayed(const Duration(seconds: 1));
+              debugPrint('⏳ [ELM] Cancel delay: $i / 2 seconds...');
+            }
+            await Future.delayed(const Duration(milliseconds: 500));
+            debugPrint('✅ [ELM] Cancel wait completed.');
+            isSuccess = false;
+          } else {
+            // Success or Failed case: 5 seconds wait, then verify call
+            debugPrint('⏳ [ELM] Starting 5 seconds countdown for Dhamen server settlement...');
+            for (int i = 1; i <= 5; i++) {
+              await Future.delayed(const Duration(seconds: 1));
+              debugPrint('⏳ [ELM] Verification countdown: $i / 5 seconds...');
+            }
+            debugPrint('✅ [ELM] 5 seconds completed! Now calling verifyElmPayment...');
+
+            try {
+              verifyResponse = await dhamenController.verifyElmPayment(
+                checkoutId,
+                paymentId,
+                trxRef,
+                customerIdentifier,
+              );
+              isSuccess = verifyResponse.statusCode == 200 &&
+                  verifyResponse.body != null &&
+                  _isPaymentVerifySuccess(verifyResponse.body);
+            } catch (e) {
+              debugPrint('⚠️ [ELM] Verification API error: $e');
+              isSuccess = false;
+            }
+          }
+
+          if (Get.isDialogOpen == true) {
+            Get.back();
+          }
+
+          try {
+            final logSummary = StringBuffer();
+            logSummary.writeln('💳 [ELM Payment] Order: #$orderID | Success: $isSuccess | Cancelled: $isUserCancelled');
+            logSummary.writeln('Customer ID: ${customerId ?? "Guest ($guestId)"} | Phone: ${contactNumber ?? "N/A"}');
+            logSummary.writeln('CheckoutId: $checkoutId');
+            logSummary.writeln('PaymentId: $paymentId | TrxRef: $trxRef');
+            logSummary.writeln('Response: ${verifyResponse?.body}');
+
+            // Firebase Crashlytics & Analytics Logging
+            FirebaseCrashlytics.instance.setCustomKey('last_order_id', orderID);
+            FirebaseCrashlytics.instance.setCustomKey('customer_id', (customerId ?? guestId ?? '').toString());
+            if (contactNumber != null) {
+              FirebaseCrashlytics.instance.setCustomKey('phone', contactNumber);
+            }
+            FirebaseCrashlytics.instance.setCustomKey('last_checkout_id', checkoutId);
+            FirebaseCrashlytics.instance.setCustomKey('payment_status', isSuccess ? 'success' : 'failed');
+            FirebaseCrashlytics.instance.log(logSummary.toString());
+
+            if (!isSuccess && !isUserCancelled) {
+              FirebaseCrashlytics.instance.recordError(
+                'ELM Payment Failed: Order #$orderID | ${verifyResponse?.body?['message'] ?? 'Not completed'}',
+                StackTrace.current,
+                reason: 'ELM Payment Verification Failed',
+                fatal: false,
+              );
+            }
+
+            FirebaseAnalytics.instance.logEvent(
+              name: 'elm_payment_result',
+              parameters: {
+                'order_id': orderID,
+                'customer_id': (customerId ?? guestId ?? '').toString(),
+                'status': isSuccess ? 'success' : (isUserCancelled ? 'cancelled' : 'failed'),
+                'checkout_id': checkoutId,
+              },
+            );
+          } catch (_) {}
+
+          if (isSuccess) {
             // ELM Payment SUCCESS: Open My Orders Screen on Running Tab with Success Message
             Get.offAll(
               () => const DashboardScreen(pageIndex: 3, orderTabIndex: 0),
             );
+            stopLoader(canUpdate: false);
             Future.delayed(const Duration(milliseconds: 500), () {
               showCustomSnackBar(
                 'order_placed_successfully'.tr,
@@ -1154,37 +1479,52 @@ class CheckoutController extends GetxController implements GetxService {
             Get.offAll(
               () => const DashboardScreen(pageIndex: 3, orderTabIndex: 0),
             );
+            stopLoader(canUpdate: false);
             Future.delayed(const Duration(milliseconds: 500), () {
               showCustomSnackBar(
-                'something_went_wrong'.tr,
+                isUserCancelled
+                    ? ('payment_cancelled'.tr.isNotEmpty && 'payment_cancelled'.tr != 'payment_cancelled'
+                        ? 'payment_cancelled'.tr
+                        : 'Payment was cancelled')
+                    : 'something_went_wrong_while_processing_payment'.tr,
                 isError: true,
                 getXSnackBar: true,
               );
             });
           }
         }
+      } else if (initiateResponse.statusCode == 1 || initiateResponse.statusCode == 0) {
+        stopLoader(canUpdate: false);
+        ApiChecker.showNetworkDialog(isSlowInternet: false);
       } else {
-        stopLoader();
         Get.offAll(() => const DashboardScreen(pageIndex: 3, orderTabIndex: 0));
+        stopLoader(canUpdate: false);
         Future.delayed(const Duration(milliseconds: 500), () {
           showCustomSnackBar(
-            initiateResponse.body?['message'] ?? 'something_went_wrong'.tr,
+            _getSanitizedErrorMessage(initiateResponse.body?['message']),
             isError: true,
             getXSnackBar: true,
           );
         });
       }
     } catch (e) {
-      stopLoader();
+      stopLoader(canUpdate: false);
       debugPrint('🔴 [ELM] Critical Error: $e');
-      Get.offAll(() => const DashboardScreen(pageIndex: 3, orderTabIndex: 0));
-      Future.delayed(const Duration(milliseconds: 500), () {
-        showCustomSnackBar(
-          'something_went_wrong'.tr,
-          isError: true,
-          getXSnackBar: true,
-        );
-      });
+      final errorStr = e.toString().toLowerCase();
+      if (errorStr.contains('socket') ||
+          errorStr.contains('network') ||
+          errorStr.contains('connection')) {
+        ApiChecker.showNetworkDialog(isSlowInternet: false);
+      } else {
+        Get.offAll(() => const DashboardScreen(pageIndex: 3, orderTabIndex: 0));
+        Future.delayed(const Duration(milliseconds: 500), () {
+          showCustomSnackBar(
+            'something_went_wrong_while_processing_payment'.tr,
+            isError: true,
+            getXSnackBar: true,
+          );
+        });
+      }
     }
   }
 }

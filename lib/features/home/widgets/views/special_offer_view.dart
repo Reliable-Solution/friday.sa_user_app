@@ -125,6 +125,7 @@ class SpecialOfferCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
     bool isLtr = Get.find<LocalizationController>().isLtr;
     num? discount = item.storeDiscount == 0
         ? item.discount
@@ -151,7 +152,23 @@ class SpecialOfferCard extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
                   child: Container(
-                    color: const Color(0xFFF9FAFB),
+                    decoration: BoxDecoration(
+                      color: isDarkMode ? Theme.of(context).cardColor : const Color(0xFFF9FAFB),
+                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                      border: Border.all(
+                        color: isDarkMode ? Colors.white.withValues(alpha: 0.08) : Colors.transparent,
+                        width: 1,
+                      ),
+                      boxShadow: isDarkMode
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.2),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
                     height: isCompact ? 90 : 125,
                     width: isCompact ? 110 : 145,
                     padding: EdgeInsets.fromLTRB(
@@ -246,15 +263,19 @@ class SpecialOfferCard extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.9),
+                        color: isDarkMode
+                            ? Colors.black54
+                            : Colors.white.withValues(alpha: 0.9),
                         borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(
+                          color: isDarkMode ? Colors.white24 : Colors.grey.shade200,
+                        ),
                       ),
                       child: Text(
                         'organic'.tr,
                         style: robotoRegular.copyWith(
                           fontSize: 10,
-                          color: Colors.black54,
+                          color: isDarkMode ? Colors.white70 : Colors.black54,
                         ),
                       ),
                     ),
@@ -278,7 +299,10 @@ class SpecialOfferCard extends StatelessWidget {
             // 1. Item Name
             Text(
               item.name ?? '',
-              style: robotoBold.copyWith(fontSize: isCompact ? 12 : 13, color: Colors.black87),
+              style: robotoBold.copyWith(
+                fontSize: isCompact ? 12 : 13,
+                color: isDarkMode ? Colors.white : Colors.black87,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -289,7 +313,7 @@ class SpecialOfferCard extends StatelessWidget {
               item.unitType ?? '1 kg',
               style: robotoRegular.copyWith(
                 fontSize: isCompact ? 10 : 11,
-                color: Colors.grey.shade600,
+                color: isDarkMode ? Colors.white60 : Colors.grey.shade600,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -305,7 +329,7 @@ class SpecialOfferCard extends StatelessWidget {
               ),
               style: robotoBold.copyWith(
                 fontSize: isCompact ? 13 : 14.5,
-                color: const Color(0xFF1B8A29),
+                color: isDarkMode ? const Color(0xFF4CAF50) : const Color(0xFF1B8A29),
               ),
             ),
 
@@ -315,9 +339,9 @@ class SpecialOfferCard extends StatelessWidget {
                 PriceConverter.convertPrice(item.price ?? 0),
                 style: robotoRegular.copyWith(
                   fontSize: isCompact ? 10 : 11,
-                  color: Colors.grey.shade500,
+                  color: isDarkMode ? Colors.white38 : Colors.grey.shade500,
                   decoration: TextDecoration.lineThrough,
-                  decorationColor: Colors.grey.shade400,
+                  decorationColor: isDarkMode ? Colors.white38 : Colors.grey.shade400,
                   decorationThickness: 1.5,
                 ),
               ),

@@ -9,6 +9,7 @@ import 'package:friday_sa/features/home/widgets/cashback_logo_widget.dart';
 import 'package:friday_sa/features/home/widgets/cashback_dialog_widget.dart';
 import 'package:friday_sa/features/home/widgets/refer_bottom_sheet_widget.dart';
 import 'package:friday_sa/features/item/controllers/campaign_controller.dart';
+import 'package:friday_sa/features/cart/controllers/cart_controller.dart';
 import 'package:friday_sa/features/category/controllers/category_controller.dart';
 import 'package:friday_sa/features/coupon/controllers/coupon_controller.dart';
 import 'package:friday_sa/features/flash_sale/controllers/flash_sale_controller.dart';
@@ -53,13 +54,12 @@ class HomeScreen extends StatefulWidget {
   static Future<void> loadData(bool reload, {bool fromModule = false}) async {
     Get.find<LocationController>().syncZoneData();
     Get.find<FlashSaleController>().setEmptyFlashSale(fromModule: fromModule);
-    //debugPrint('------------call from home');
-    // await Get.find<CartController>().getCartDataOnline();
+    Get.find<CartController>().getCartDataOnline();
     if (AuthHelper.isLoggedIn()) {
       Get.find<StoreController>().getVisitAgainStoreList(
         fromModule: fromModule,
       );
-     }
+        }
     if (Get.find<SplashController>().module != null &&
         !Get.find<SplashController>()
             .configModel!
@@ -798,9 +798,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                                     : const SizedBox(),
                                               ],
                                             )
-                                          : ModuleView(
-                                              splashController:
-                                                  splashController,
+                                          : Padding(
+                                              padding: EdgeInsets.only(
+                                                bottom: ResponsiveHelper.isDesktop(context)
+                                                    ? 0
+                                                    : (GetPlatform.isIOS ? 100 : 88),
+                                              ),
+                                              child: ModuleView(
+                                                splashController:
+                                                    splashController,
+                                              ),
                                             ),
                                     ),
                                   ),
@@ -810,9 +817,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ? SliverPersistentHeader(
                                         key: _headerKey,
                                         pinned: true,
-                                        delegate: SliverDelegate(
-                                          height: 66,
-                                          callback: (val) {
+                                          delegate: SliverDelegate(
+                                            height: ResponsiveHelper.isDesktop(context) ? 86 : 74,
+                                            callback: (val) {
                                             searchBgShow = val;
                                           },
                                           child: const AllStoreFilterWidget(),
@@ -833,7 +840,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                                         context,
                                                       )
                                                       ? 0
-                                                      : 75,
+                                                      : (GetPlatform.isIOS ? 100 : 88),
                                                 ),
                                                 child: PaginatedListView(
                                                   scrollController:

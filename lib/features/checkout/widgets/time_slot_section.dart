@@ -32,13 +32,15 @@ class TimeSlotSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     bool isGuestLoggedIn = AuthHelper.isGuestLoggedIn();
+    bool showTimeSlot = !isGuestLoggedIn &&
+        storeId == null &&
+        (checkoutController.store?.scheduleOrder ?? false) &&
+        (cartList?.isNotEmpty ?? false) &&
+        (cartList![0]?.item?.availableDateStarts == null);
+
     return Column(
       children: [
-        !isGuestLoggedIn &&
-                storeId == null &&
-                checkoutController.store!.scheduleOrder! &&
-                cartList!.isNotEmpty &&
-                cartList![0]!.item!.availableDateStarts == null
+        showTimeSlot
             ? Container(
                 decoration: BoxDecoration(
                   color: Theme.of(context).cardColor,
@@ -126,7 +128,7 @@ class TimeSlotSection extends StatelessWidget {
                                           tomorrowClosed))
                                   ? Center(
                                       child: Text(
-                                        module!.showRestaurantText!
+                                        module?.showRestaurantText == true
                                             ? 'restaurant_is_closed'.tr
                                             : 'store_is_closed'.tr,
                                       ),
@@ -157,14 +159,7 @@ class TimeSlotSection extends StatelessWidget {
               )
             : const SizedBox(),
         SizedBox(
-          height:
-              !isGuestLoggedIn &&
-                  storeId == null &&
-                  checkoutController.store!.scheduleOrder! &&
-                  cartList!.isNotEmpty &&
-                  cartList![0]!.item!.availableDateStarts == null
-              ? Dimensions.paddingSizeSmall
-              : 0,
+          height: showTimeSlot ? Dimensions.paddingSizeSmall : 0,
         ),
       ],
     );

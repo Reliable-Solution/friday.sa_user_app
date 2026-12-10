@@ -10,7 +10,6 @@ import 'package:friday_sa/features/location/domain/models/zone_response_model.da
 import 'package:friday_sa/helper/address_helper.dart';
 import 'package:friday_sa/helper/route_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
-import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
 import 'package:friday_sa/features/store/screens/store_screen.dart';
@@ -41,6 +40,7 @@ class BannerView extends StatelessWidget {
                 height: GetPlatform.isDesktop
                     ? 500
                     : MediaQuery.of(context).size.width * 0.42,
+                color: Theme.of(context).cardColor,
                 padding: const EdgeInsets.only(
                   top: Dimensions.paddingSizeExtraSmall,
                 ),
@@ -132,7 +132,8 @@ class BannerView extends StatelessWidget {
                                           campaign,
                                         ),
                                       );
-                                    } else {
+                                    } else if (bannerDataList[index] != null &&
+                                        bannerDataList[index] is String) {
                                       String url = bannerDataList[index];
                                       if (await canLaunchUrlString(url)) {
                                         await launchUrlString(
@@ -152,16 +153,6 @@ class BannerView extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(
                                         Dimensions.radiusLarge,
                                       ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(
-                                            alpha: 0.08,
-                                          ),
-                                          blurRadius: 10,
-                                          spreadRadius: 0,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
                                     ),
                                     margin: const EdgeInsets.symmetric(
                                       vertical:
@@ -190,22 +181,37 @@ class BannerView extends StatelessWidget {
                           ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: (isFeatured ? bannerController.featuredBannerList! : bannerController.bannerImageList!).asMap().entries.map((entry) {
-                              int index = entry.key;
-                              bool isSelected = index == bannerController.currentIndex;
-                              return AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                margin: const EdgeInsets.symmetric(horizontal: 3),
-                                height: 6,
-                                width: isSelected ? 20 : 6,
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? Theme.of(context).primaryColor
-                                      : Colors.grey.shade300,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              );
-                            }).toList(),
+                            children:
+                                (isFeatured
+                                        ? bannerController.featuredBannerList!
+                                        : bannerController.bannerImageList!)
+                                    .asMap()
+                                    .entries
+                                    .map((entry) {
+                                      int index = entry.key;
+                                      bool isSelected =
+                                          index ==
+                                          bannerController.currentIndex;
+                                      return AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 300,
+                                        ),
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 3,
+                                        ),
+                                        height: 6,
+                                        width: isSelected ? 20 : 6,
+                                        decoration: BoxDecoration(
+                                          color: isSelected
+                                              ? Theme.of(context).primaryColor
+                                              : Colors.grey.shade300,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                      );
+                                    })
+                                    .toList(),
                           ),
                         ],
                       )

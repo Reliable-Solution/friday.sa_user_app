@@ -373,7 +373,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                         : '0.0',
                     style: robotoBold.copyWith(
                       fontSize: 12,
-                      color: Colors.black87,
+                      color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Colors.black87,
                     ),
                   ),
                   const SizedBox(width: 3),
@@ -386,7 +386,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                     ' (${store!.ratingCount ?? 0})',
                     style: robotoMedium.copyWith(
                       fontSize: 11,
-                      color: Colors.black87,
+                      color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black87,
                     ),
                   ),
                 ],
@@ -396,6 +396,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
               // Badges Row: [ Same store prices (Blue) ]
               Builder(
                 builder: (context) {
+                  final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
                   final bool isTakeAway = store?.takeAway ?? false;
 
                   if (!isTakeAway) {
@@ -409,14 +410,16 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          // 1. Same store prices Tag (Blue)
+                          // 1. Same store prices Tag
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
                               vertical: 1.5,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEEF4FF),
+                              color: isDarkMode
+                                  ? const Color(0xFF2563EB).withValues(alpha: 0.18)
+                                  : const Color(0xFFEEF4FF),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(
@@ -425,13 +428,17 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                 Text(
                                   'same_store_prices'.tr,
                                   style: robotoMedium.copyWith(
-                                    color: const Color(0xFF2563EB),
+                                    color: isDarkMode
+                                        ? const Color(0xFF60A5FA)
+                                        : const Color(0xFF2563EB),
                                     fontSize: 9.5,
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                const SameStorePriceTagIcon(
-                                  color: Color(0xFF2563EB),
+                                SameStorePriceTagIcon(
+                                  color: isDarkMode
+                                      ? const Color(0xFF60A5FA)
+                                      : const Color(0xFF2563EB),
                                   size: 10,
                                 ),
                               ],
@@ -448,6 +455,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
               // Option Cards (Left: Schedule Order, Middle: Store Pickup, Right: Delivery)
               Builder(
                 builder: (context) {
+                  final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
                   final bool isScheduleOrder = store?.scheduleOrder ?? false;
                   final bool isTakeAway =
                       (store?.takeAway ?? false) &&
@@ -468,10 +476,14 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                               horizontal: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF5E1),
+                              color: isDarkMode
+                                  ? const Color(0xFFE88900).withValues(alpha: 0.18)
+                                  : const Color(0xFFFFF5E1),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFFFF5E1),
+                                color: isDarkMode
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : const Color(0xFFFFF5E1),
                                 width: 1,
                               ),
                             ),
@@ -486,7 +498,9 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                         'schedule_order'.tr,
                                         style: robotoBold.copyWith(
                                           fontSize: 10,
-                                          color: const Color(0xFFE88900),
+                                          color: isDarkMode
+                                              ? const Color(0xFFFFB74D)
+                                              : const Color(0xFFE88900),
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -494,9 +508,11 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(width: 2),
-                                    const Icon(
+                                    Icon(
                                       Icons.schedule_rounded,
-                                      color: Color(0xFFE88900),
+                                      color: isDarkMode
+                                          ? const Color(0xFFFFB74D)
+                                          : const Color(0xFFE88900),
                                       size: 12,
                                     ),
                                   ],
@@ -508,7 +524,9 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                       : 'active'.tr,
                                   style: robotoMedium.copyWith(
                                     fontSize: 8.5,
-                                    color: const Color(0xFF374151),
+                                    color: isDarkMode
+                                        ? Colors.white70
+                                        : const Color(0xFF374151),
                                     height: 1.0,
                                   ),
                                   textAlign: TextAlign.center,
@@ -531,10 +549,14 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                               horizontal: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEAF3FF),
+                              color: isDarkMode
+                                  ? const Color(0xFF1976D2).withValues(alpha: 0.18)
+                                  : const Color(0xFFEAF3FF),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFFEE6D0),
+                                color: isDarkMode
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : const Color(0xFFFEE6D0),
                                 width: 1,
                               ),
                             ),
@@ -549,7 +571,9 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                         'store_pickup'.tr,
                                         style: robotoBold.copyWith(
                                           fontSize: 10,
-                                          color: const Color(0xFF1976D2),
+                                          color: isDarkMode
+                                              ? const Color(0xFF64B5F6)
+                                              : const Color(0xFF1976D2),
                                         ),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -557,9 +581,11 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(width: 2),
-                                    const Icon(
+                                    Icon(
                                       Icons.shopping_bag_outlined,
-                                      color: Color(0xFF1976D2),
+                                      color: isDarkMode
+                                          ? const Color(0xFF64B5F6)
+                                          : const Color(0xFF1976D2),
                                       size: 12,
                                     ),
                                   ],
@@ -569,7 +595,9 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                   '${'ready_in'.tr} ${store!.pickupTime!.deliveryTimeTr}',
                                   style: robotoMedium.copyWith(
                                     fontSize: 8.5,
-                                    color: const Color(0xFF374151),
+                                    color: isDarkMode
+                                        ? Colors.white70
+                                        : const Color(0xFF374151),
                                     height: 1.0,
                                   ),
                                   textAlign: TextAlign.center,
@@ -594,10 +622,14 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                               horizontal: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEAF7ED),
+                              color: isDarkMode
+                                  ? Theme.of(context).primaryColor.withValues(alpha: 0.22)
+                                  : const Color(0xFFEAF7ED),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFFEAF7ED),
+                                color: isDarkMode
+                                    ? Colors.white.withValues(alpha: 0.08)
+                                    : const Color(0xFFEAF7ED),
                                 width: 1,
                               ),
                             ),
@@ -624,7 +656,7 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                             deliveryTitle,
                                             style: robotoBold.copyWith(
                                               fontSize: 10,
-                                              color: const Color(0xFF2E8B45),
+                                              color: Theme.of(context).primaryColor,
                                             ),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
@@ -632,9 +664,9 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                           ),
                                         ),
                                         const SizedBox(width: 2),
-                                        const Icon(
+                                        Icon(
                                           Icons.delivery_dining,
-                                          color: Color(0xFF2E8B45),
+                                          color: Theme.of(context).primaryColor,
                                           size: 13,
                                         ),
                                       ],
@@ -647,7 +679,9 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                       ),
                                       style: robotoMedium.copyWith(
                                         fontSize: 8.5,
-                                        color: const Color(0xFF374151),
+                                        color: isDarkMode
+                                            ? Colors.white70
+                                            : const Color(0xFF374151),
                                         height: 1.0,
                                       ),
                                       textAlign: TextAlign.center,
@@ -668,63 +702,233 @@ class StoreDescriptionViewWidget extends StatelessWidget {
               const SizedBox(height: 2),
 
               // Secondary Meta Info Card Box
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFAFAFA),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFECECEC), width: 1),
-                ),
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // 1. Open status & Dynamic Closing Time (flex: 10)
-                      Expanded(
-                        flex: 10,
-                        child: Builder(
-                          builder: (context) {
-                            String timeStatus = '';
-                            if (store!.schedules != null &&
-                                store!.schedules!.isNotEmpty) {
-                              int weekday = DateTime.now().weekday;
-                              if (weekday == 7) weekday = 0;
-                              for (var s in store!.schedules!) {
-                                if (s.day == weekday) {
-                                  if (isAvailable && s.closingTime != null) {
-                                    String formattedClose =
-                                        DateConverter.convertTimeToTime(
-                                          s.closingTime!,
-                                        );
-                                    timeStatus =
-                                        '${'until'.tr} $formattedClose';
-                                  } else if (!isAvailable &&
-                                      s.openingTime != null) {
-                                    String formattedOpen =
-                                        DateConverter.convertTimeToTime(
-                                          s.openingTime!,
-                                        );
-                                    timeStatus =
-                                        '${'opens_at'.tr} $formattedOpen';
+              Builder(
+                builder: (context) {
+                  final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: isDarkMode ? Theme.of(context).cardColor : const Color(0xFFFAFAFA),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isDarkMode ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFECECEC),
+                        width: 1,
+                      ),
+                      boxShadow: isDarkMode
+                          ? [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.2),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          // 1. Open status & Dynamic Closing Time (flex: 10)
+                          Expanded(
+                            flex: 10,
+                            child: Builder(
+                              builder: (context) {
+                                String timeStatus = '';
+                                if (store!.schedules != null &&
+                                    store!.schedules!.isNotEmpty) {
+                                  int weekday = DateTime.now().weekday;
+                                  if (weekday == 7) weekday = 0;
+                                  for (var s in store!.schedules!) {
+                                    if (s.day == weekday) {
+                                      if (isAvailable && s.closingTime != null) {
+                                        String formattedClose =
+                                            DateConverter.convertTimeToTime(
+                                              s.closingTime!,
+                                            );
+                                        timeStatus =
+                                            '${'until'.tr} $formattedClose';
+                                      } else if (!isAvailable &&
+                                          s.openingTime != null) {
+                                        String formattedOpen =
+                                            DateConverter.convertTimeToTime(
+                                              s.openingTime!,
+                                            );
+                                        timeStatus =
+                                            '${'opens_at'.tr} $formattedOpen';
+                                      }
+                                      break;
+                                    }
                                   }
-                                  break;
                                 }
-                              }
-                            }
-                            if (timeStatus.isEmpty) {
-                              timeStatus = isAvailable
-                                  ? '${'until'.tr} 12:00 AM'
-                                  : 'opens_tomorrow'.tr;
-                            }
+                                if (timeStatus.isEmpty) {
+                                  timeStatus = isAvailable
+                                      ? '${'until'.tr} 12:00 AM'
+                                      : 'opens_tomorrow'.tr;
+                                }
 
-                            return Row(
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.access_time_rounded,
+                                      color: isAvailable
+                                          ? (isDarkMode ? const Color(0xFF4CAF50) : const Color(0xFF1B8A29))
+                                          : (isDarkMode ? const Color(0xFFEF5350) : Colors.red),
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            isAvailable
+                                                ? 'open_now'.tr
+                                                : 'closed_now'.tr,
+                                            style: robotoBold.copyWith(
+                                              fontSize: 11,
+                                              color: isAvailable
+                                                  ? (isDarkMode ? const Color(0xFF4CAF50) : const Color(0xFF1B8A29))
+                                                  : (isDarkMode ? const Color(0xFFEF5350) : Colors.red),
+                                            ),
+                                            maxLines: 2,
+                                          ),
+                                          const SizedBox(height: 1),
+                                          Text(
+                                            timeStatus,
+                                            style: robotoRegular.copyWith(
+                                              fontSize: 9.5,
+                                              color: isDarkMode
+                                                  ? Colors.white60
+                                                  : const Color(0xFF4B5563),
+                                            ),
+                                            maxLines: 2,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            color: isDarkMode
+                                ? Colors.white.withValues(alpha: 0.1)
+                                : const Color(0xFFE5E7EB),
+                          ),
+
+                          // 2. Location / Address & Distance (km) (flex: 11)
+                          Expanded(
+                            flex: 11,
+                            child: InkWell(
+                              onTap: () {
+                                if (store!.latitude != null &&
+                                    store!.longitude != null) {
+                                  Get.toNamed(
+                                    RouteHelper.getMapRoute(
+                                      AddressModel(
+                                        id: store!.id,
+                                        address: store!.address,
+                                        latitude: store!.latitude,
+                                        longitude: store!.longitude,
+                                        contactPersonNumber: '',
+                                        contactPersonName: '',
+                                        addressType: '',
+                                      ),
+                                      'store',
+                                      Get.find<SplashController>()
+                                          .getModuleConfig(
+                                            Get.find<SplashController>()
+                                                .module!
+                                                .moduleType,
+                                          )
+                                          .newVariation!,
+                                      storeName: store!.name,
+                                    ),
+                                  );
+                                }
+                              },
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.location_on_outlined,
+                                    color: isDarkMode
+                                        ? Colors.white70
+                                        : Colors.black87,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          _formatCityCountry(
+                                            store!.address,
+                                            store!.name,
+                                          ),
+                                          style: robotoBold.copyWith(
+                                            fontSize: 11,
+                                            color: isDarkMode
+                                                ? Colors.white
+                                                : const Color(0xFF1F2937),
+                                          ),
+                                          maxLines: 2,
+                                        ),
+                                        const SizedBox(height: 1),
+                                        Text(
+                                          '${distance.toStringAsFixed(1)} ${'km'.tr}',
+                                          style: robotoRegular.copyWith(
+                                            fontSize: 9.5,
+                                            color: isDarkMode
+                                                ? Colors.white60
+                                                : const Color(0xFF4B5563),
+                                          ),
+                                          maxLines: 2,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Container(
+                            width: 1,
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            color: isDarkMode
+                                ? Colors.white.withValues(alpha: 0.1)
+                                : const Color(0xFFE5E7EB),
+                          ),
+
+                          // 3. Minimum Order (flex: 9)
+                          Expanded(
+                            flex: 9,
+                            child: Row(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.access_time_rounded,
-                                  color: isAvailable
-                                      ? const Color(0xFF1B8A29)
-                                      : Colors.red,
+                                MinimumOrderWalletIcon(
+                                  color: isDarkMode
+                                      ? Colors.white70
+                                      : Colors.black87,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 5),
@@ -736,23 +940,25 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        isAvailable
-                                            ? 'open_now'.tr
-                                            : 'closed_now'.tr,
-                                        style: robotoBold.copyWith(
-                                          fontSize: 11,
-                                          color: isAvailable
-                                              ? const Color(0xFF1B8A29)
-                                              : Colors.red,
+                                        'min_order'.tr,
+                                        style: robotoRegular.copyWith(
+                                          fontSize: 9.5,
+                                          color: isDarkMode
+                                              ? Colors.white60
+                                              : const Color(0xFF4B5563),
                                         ),
                                         maxLines: 2,
                                       ),
                                       const SizedBox(height: 1),
                                       Text(
-                                        timeStatus,
-                                        style: robotoRegular.copyWith(
-                                          fontSize: 9.5,
-                                          color: const Color(0xFF4B5563),
+                                        PriceConverter.convertPrice(
+                                          store!.minimumOrder,
+                                        ),
+                                        style: robotoBold.copyWith(
+                                          fontSize: 11,
+                                          color: isDarkMode
+                                              ? Colors.white
+                                              : const Color(0xFF1F2937),
                                         ),
                                         maxLines: 2,
                                       ),
@@ -760,146 +966,13 @@ class StoreDescriptionViewWidget extends StatelessWidget {
                                   ),
                                 ),
                               ],
-                            );
-                          },
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 2,
-                        ),
-                        color: const Color(0xFFE5E7EB),
-                      ),
-
-                      // 2. Location / Address & Distance (km) (flex: 11)
-                      Expanded(
-                        flex: 11,
-                        child: InkWell(
-                          onTap: () {
-                            if (store!.latitude != null &&
-                                store!.longitude != null) {
-                              Get.toNamed(
-                                RouteHelper.getMapRoute(
-                                  AddressModel(
-                                    id: store!.id,
-                                    address: store!.address,
-                                    latitude: store!.latitude,
-                                    longitude: store!.longitude,
-                                    contactPersonNumber: '',
-                                    contactPersonName: '',
-                                    addressType: '',
-                                  ),
-                                  'store',
-                                  Get.find<SplashController>()
-                                      .getModuleConfig(
-                                        Get.find<SplashController>()
-                                            .module!
-                                            .moduleType,
-                                      )
-                                      .newVariation!,
-                                  storeName: store!.name,
-                                ),
-                              );
-                            }
-                          },
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.location_on_outlined,
-                                color: Colors.black87,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 5),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      _formatCityCountry(
-                                        store!.address,
-                                        store!.name,
-                                      ),
-                                      style: robotoBold.copyWith(
-                                        fontSize: 11,
-                                        color: const Color(0xFF1F2937),
-                                      ),
-                                      maxLines: 2,
-                                    ),
-                                    const SizedBox(height: 1),
-                                    Text(
-                                      '${distance.toStringAsFixed(1)} ${'km'.tr}',
-                                      style: robotoRegular.copyWith(
-                                        fontSize: 9.5,
-                                        color: const Color(0xFF4B5563),
-                                      ),
-                                      maxLines: 2,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                      Container(
-                        width: 1,
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 2,
-                        ),
-                        color: const Color(0xFFE5E7EB),
-                      ),
-
-                      // 3. Minimum Order (flex: 9)
-                      Expanded(
-                        flex: 9,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const MinimumOrderWalletIcon(
-                              color: Colors.black87,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'min_order'.tr,
-                                    style: robotoRegular.copyWith(
-                                      fontSize: 9.5,
-                                      color: const Color(0xFF4B5563),
-                                    ),
-                                    maxLines: 2,
-                                  ),
-                                  const SizedBox(height: 1),
-                                  Text(
-                                    PriceConverter.convertPrice(
-                                      store!.minimumOrder,
-                                    ),
-                                    style: robotoBold.copyWith(
-                                      fontSize: 11,
-                                      color: const Color(0xFF1F2937),
-                                    ),
-                                    maxLines: 2,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               ),
             ],
           ),

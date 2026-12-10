@@ -20,7 +20,7 @@ class BrandsRepository implements BrandsRepositoryInterface {
   }) async {
     List<BrandModel>? brandList;
     String cacheId =
-        '${AppConstants.brandListUri}-${Get.find<SplashController>().module!.id!}';
+        '${AppConstants.brandListUri}-${Get.find<SplashController>().module?.id ?? 0}';
 
     switch (source) {
       case DataSourceEnum.client:

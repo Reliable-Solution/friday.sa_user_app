@@ -14,6 +14,7 @@ import 'package:friday_sa/helper/address_helper.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/notification_helper.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
+import 'package:friday_sa/helper/custom_scroll_behavior.dart';
 import 'package:friday_sa/helper/route_helper.dart';
 import 'package:friday_sa/theme/dark_theme.dart';
 import 'package:friday_sa/theme/light_theme.dart';
@@ -31,6 +32,8 @@ import 'package:url_strategy/url_strategy.dart';
 import 'helper/get_di.dart' as di;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:friday_sa/api/api_checker.dart';
 
 String currentAppVersion = '1.0.0';
 
@@ -50,6 +53,25 @@ Future<void> initAppVersion() async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
+  // Forward all Flutter terminal logs (debugPrint) to Firebase Crashlytics
+  final originalDebugPrint = debugPrint;
+  debugPrint = (String? message, {int? wrapWidth}) {
+    originalDebugPrint(message, wrapWidth: wrapWidth);
+    if (message != null && message.trim().isNotEmpty) {
+      final cleanMessage = message.replaceAll(
+        RegExp(r'\x1B\[[0-?]*[ -/]*[@-~]'),
+        '',
+      );
+      try {
+        if (Firebase.apps.isNotEmpty) {
+          FirebaseCrashlytics.instance.log(cleanMessage);
+        }
+      } catch (_) {}
+    }
+  };
+
   await initAppVersion();
   await initializeDateFormatting();
 
@@ -60,11 +82,21 @@ Future<void> main() async {
 
   ///Pass all uncaught "fatal" errors from the framework to Crashlytics
   FlutterError.onError = (errorDetails) {
+    // Ignore image loading errors (404/403/500, network failures) — these are non-fatal
+    final String exceptionStr = errorDetails.exception.toString();
+    if (_isNetworkImageError(exceptionStr)) {
+      return; // silently ignore image load failures
+    }
     FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
   };
 
   ///Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
   PlatformDispatcher.instance.onError = (error, stack) {
+    // Ignore image loading errors — non-fatal
+    final String errorStr = error.toString();
+    if (_isNetworkImageError(errorStr)) {
+      return true; // handled, don't crash
+    }
     FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
     return true;
   };
@@ -141,11 +173,50 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  bool _firstConnectivityCheck = true;
+
   @override
   void initState() {
     super.initState();
 
+    _initConnectivityListener();
     _route();
+  }
+
+  void _initConnectivityListener() {
+    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((
+      results,
+    ) async {
+      if (_firstConnectivityCheck) {
+        _firstConnectivityCheck = false;
+        return;
+      }
+      bool hasNoInterface = results.isEmpty ||
+          (results.length == 1 && results.contains(ConnectivityResult.none));
+
+      if (hasNoInterface) {
+        // 2.5s debounce to allow cell-tower/wifi-to-cellular handoff without false alerts
+        await Future.delayed(const Duration(milliseconds: 2500));
+        final currentResults = await Connectivity().checkConnectivity();
+        bool stillNoInterface = currentResults.isEmpty ||
+            (currentResults.length == 1 && currentResults.contains(ConnectivityResult.none));
+        if (stillNoInterface) {
+          bool reallyConnected = await ApiChecker.isReallyConnected();
+          if (!reallyConnected) {
+            ApiChecker.showNetworkDialog(isSlowInternet: false);
+          }
+        }
+      } else {
+        ApiChecker.closeNetworkDialog();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _connectivitySubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _route() async {
@@ -209,12 +280,7 @@ class _MyAppState extends State<MyApp> {
                             analytics: FirebaseAnalytics.instance,
                           ),
                         ],
-                        scrollBehavior: const MaterialScrollBehavior().copyWith(
-                          dragDevices: {
-                            PointerDeviceKind.mouse,
-                            PointerDeviceKind.touch,
-                          },
-                        ),
+                        scrollBehavior: const CustomScrollBehavior(),
                         theme: themeController.darkTheme ? dark() : light(),
                         locale: localizeController.locale,
                         translations: Messages(languages: widget.languages),
@@ -236,7 +302,39 @@ class _MyAppState extends State<MyApp> {
                             child: Material(
                               child: Stack(
                                 children: [
-                                  widget!,
+                                  SafeArea(
+                                    top: false,
+                                    bottom: true,
+                                    child:
+                                        NotificationListener<
+                                          ScrollNotification
+                                        >(
+                                          onNotification: (scrollNotification) {
+                                            if (scrollNotification
+                                                    is ScrollStartNotification &&
+                                                scrollNotification
+                                                        .dragDetails !=
+                                                    null) {
+                                              FocusManager
+                                                  .instance
+                                                  .primaryFocus
+                                                  ?.unfocus();
+                                            }
+                                            return false;
+                                          },
+                                          child: GestureDetector(
+                                            behavior:
+                                                HitTestBehavior.translucent,
+                                            onTap: () {
+                                              FocusManager
+                                                  .instance
+                                                  .primaryFocus
+                                                  ?.unfocus();
+                                            },
+                                            child: widget!,
+                                          ),
+                                        ),
+                                  ),
                                   GetBuilder<SplashController>(
                                     builder: (splashController) {
                                       if (!splashController.savedCookiesData &&
@@ -283,4 +381,22 @@ class MyHttpOverrides extends HttpOverrides {
       ..badCertificateCallback =
           (X509Certificate cert, String host, int port) => true;
   }
+}
+
+/// Returns true if the error is a non-fatal network/image loading failure
+/// or a Flutter framework internal race condition (e.g. deactivated widget ancestor lookup)
+/// that should be silently ignored in Firebase Crashlytics.
+bool _isNetworkImageError(String errorStr) {
+  return errorStr.contains('HTTP request failed') ||
+      errorStr.contains('HttpException') ||
+      errorStr.contains('Invalid statusCode') ||
+      errorStr.contains('NetworkImage') ||
+      errorStr.contains('statusCode: 404') ||
+      errorStr.contains('statusCode: 403') ||
+      errorStr.contains('statusCode: 500') ||
+      errorStr.contains('statusCode: 503') ||
+      errorStr.contains('ImageCodecException') ||
+      errorStr.contains('Failed to load network image') ||
+      errorStr.contains("Looking up a deactivated widget's ancestor is unsafe") ||
+      errorStr.contains('_HighlightModeManager');
 }

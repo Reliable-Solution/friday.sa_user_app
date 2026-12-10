@@ -213,7 +213,7 @@ class _AccessLocationScreenState extends State<AccessLocationScreen> {
                       )
                     : Center(
                         child: SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
+                          physics: const ClampingScrollPhysics(),
                           child: FooterView(
                             child: SizedBox(
                               width: 700,

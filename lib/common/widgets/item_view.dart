@@ -98,8 +98,8 @@ class _ItemsViewState extends State<ItemsView> {
                                         ? 118
                                         : 125)
                                     : (ResponsiveHelper.isMobile(context)
-                                        ? 180
-                                        : 200))
+                                        ? 168
+                                        : 188))
                                 : ResponsiveHelper.isDesktop(context) &&
                                       widget.isStore
                                 ? 225
@@ -179,35 +179,48 @@ class _ItemsViewState extends State<ItemsView> {
             : GridView.builder(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisSpacing: isGridMode
-                      ? Dimensions.paddingSizeDefault
+                      ? (widget.isStore
+                          ? Dimensions.paddingSizeExtraSmall
+                          : Dimensions.paddingSizeSmall)
                       : ResponsiveHelper.isDesktop(context)
                       ? Dimensions.paddingSizeExtremeLarge
-                      : widget.stores != null
+                      : widget.isStore
                       ? Dimensions.paddingSizeExtraSmall
                       : Dimensions.paddingSizeLarge,
                   mainAxisSpacing: isGridMode
-                      ? Dimensions.paddingSizeDefault
+                      ? (widget.isStore
+                          ? 2
+                          : Dimensions.paddingSizeSmall)
                       : ResponsiveHelper.isDesktop(context)
-                      ? Dimensions.paddingSizeLarge
-                      : widget.stores != null
+                      ? Dimensions.paddingSizeExtremeLarge
+                      : widget.isStore
                       ? 2
                       : Dimensions.paddingSizeSmall,
-                  mainAxisExtent: isGridMode
-                      ? (widget.isStore ? 122 : 220)
-                      : ResponsiveHelper.isDesktop(context) && widget.isStore
-                      ? 225
-                      : ResponsiveHelper.isMobile(context)
-                      ? widget.isStore
-                            ? 118
-                            : 125
-                      : 125,
+                  mainAxisExtent: widget.itemExtent ??
+                      (isGridMode
+                          ? (widget.isStore
+                              ? (ResponsiveHelper.isMobile(context)
+                                  ? 118
+                                  : 125)
+                              : (ResponsiveHelper.isMobile(context)
+                                  ? 168
+                                  : 188))
+                          : ResponsiveHelper.isDesktop(context) &&
+                                widget.isStore
+                          ? 225
+                          : ResponsiveHelper.isMobile(context)
+                          ? widget.isStore
+                                ? 118
+                                : 105
+                          : 118),
                   crossAxisCount: isGridMode
                       ? (ResponsiveHelper.isMobile(context)
                             ? (widget.isStore ? 1 : 2)
                             : 3)
                       : ResponsiveHelper.isMobile(context)
                       ? 1
-                      : ResponsiveHelper.isDesktop(context)
+                      : ResponsiveHelper.isDesktop(context) &&
+                            widget.isStore
                       ? 3
                       : 3,
                 ),
@@ -218,6 +231,11 @@ class _ItemsViewState extends State<ItemsView> {
                 itemCount: widget.shimmerLength,
                 padding: widget.padding,
                 itemBuilder: (context, index) {
+                  if (isGridMode) {
+                    return widget.isStore
+                        ? const StoreCardWithDistanceShimmer(fromAllStore: true)
+                        : FavItemCardShimmer(isCompact: isGridMode);
+                  }
                   return widget.isStore
                       ? const StoreCardWithDistanceShimmer(fromAllStore: true)
                       : ItemShimmer(

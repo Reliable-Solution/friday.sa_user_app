@@ -52,7 +52,8 @@ class OrderInfoWidget extends StatelessWidget {
     ExpansibleController controller = ExpansibleController();
     bool isDesktop = ResponsiveHelper.isDesktop(context);
     bool isGuestLoggedIn = AuthHelper.isGuestLoggedIn();
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         !isDesktop
             ? OrderBannerViewWidget(
@@ -63,47 +64,9 @@ class OrderInfoWidget extends StatelessWidget {
                 prescriptionOrder: prescriptionOrder,
               )
             : const SizedBox(),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // isDesktop ? const SizedBox(height: Dimensions.paddingSizeSmall) : const SizedBox(),
-            // isDesktop ? Text('general_info'.tr, style: robotoMedium) : const SizedBox(),
-            isDesktop
-                ? const SizedBox(height: Dimensions.paddingSizeExtraLarge)
-                : const SizedBox(),
-
-            !isDesktop
-                ? SizedBox(
-                    height:
-                        DateConverter.isBeforeTime(order.scheduleAt) &&
-                                Get.find<SplashController>()
-                                    .getModuleConfig(order.moduleType)
-                                    .newVariation!
-                            ? 130
-                            : parcel ||
-                                    prescriptionOrder ||
-                                    (orderController.orderDetails!.isNotEmpty &&
-                                        orderController
-                                                .orderDetails![0]
-                                                .itemDetails!
-                                                .moduleType ==
-                                            'grocery') ||
-                                    (orderController.orderDetails!.isNotEmpty &&
-                                        orderController
-                                                .orderDetails![0]
-                                                .itemDetails!
-                                                .moduleType ==
-                                            'ecommerce') ||
-                                    (orderController.orderDetails!.isNotEmpty &&
-                                        orderController
-                                                .orderDetails![0]
-                                                .itemDetails!
-                                                .moduleType ==
-                                            'pharmacy')
-                                ? 130
-                                : 0,
-                  )
-                : const SizedBox(),
+        isDesktop
+            ? const SizedBox(height: Dimensions.paddingSizeExtraLarge)
+            : const SizedBox(),
 
             Container(
               margin: const EdgeInsets.symmetric(
@@ -128,7 +91,7 @@ class OrderInfoWidget extends StatelessWidget {
               ),
               padding: const EdgeInsets.symmetric(
                 horizontal: Dimensions.paddingSizeDefault,
-                vertical: Dimensions.paddingSizeSmall,
+                vertical: 8,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,7 +116,7 @@ class OrderInfoWidget extends StatelessWidget {
                       Text('general_info'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
                     ],
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
+                  const SizedBox(height: Dimensions.paddingSizeSmall),
                   Row(
                     children: [
                       Text(
@@ -182,7 +145,7 @@ class OrderInfoWidget extends StatelessWidget {
                     ],
                   ),
                   Divider(
-                    height: Dimensions.paddingSizeLarge,
+                    height: Dimensions.paddingSizeSmall,
                     color: Theme.of(
                       context,
                     ).disabledColor.withValues(alpha: 0.30),
@@ -199,9 +162,46 @@ class OrderInfoWidget extends StatelessWidget {
                       ),
                     ],
                   ),
+                  (order.scheduled == 0 || order.scheduled == null)
+                      ? Divider(
+                          height: Dimensions.paddingSizeSmall,
+                          color: Theme.of(
+                            context,
+                          ).disabledColor.withValues(alpha: 0.30),
+                        )
+                      : const SizedBox(),
+                  (order.scheduled == 0 || order.scheduled == null)
+                      ? Row(
+                          children: [
+                            Text('delivery_type'.tr, style: robotoRegular),
+                            const Expanded(child: SizedBox()),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Dimensions.paddingSizeSmall,
+                                vertical: Dimensions.paddingSizeExtraSmall,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(
+                                  context,
+                                ).primaryColor.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(
+                                  Dimensions.radiusSmall,
+                                ),
+                              ),
+                              child: Text(
+                                'instant_order'.tr,
+                                style: robotoMedium.copyWith(
+                                  color: Theme.of(context).primaryColor,
+                                  fontSize: Dimensions.fontSizeExtraSmall,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : const SizedBox(),
                   order.scheduled == 1
                       ? Divider(
-                          height: Dimensions.paddingSizeLarge,
+                          height: Dimensions.paddingSizeSmall,
                           color: Theme.of(
                             context,
                           ).disabledColor.withValues(alpha: 0.30),
@@ -224,7 +224,7 @@ class OrderInfoWidget extends StatelessWidget {
                   Get.find<SplashController>()
                           .configModel!
                           .orderDeliveryVerification!
-                      ? const Divider(height: Dimensions.paddingSizeLarge)
+                      ? const Divider(height: Dimensions.paddingSizeSmall)
                       : const SizedBox(),
                   Get.find<SplashController>()
                           .configModel!
@@ -241,7 +241,7 @@ class OrderInfoWidget extends StatelessWidget {
                         )
                       : const SizedBox(),
                   Divider(
-                    height: Dimensions.paddingSizeLarge,
+                    height: Dimensions.paddingSizeSmall,
                     color: Theme.of(
                       context,
                     ).disabledColor.withValues(alpha: 0.30),
@@ -282,14 +282,14 @@ class OrderInfoWidget extends StatelessWidget {
                     ],
                   ),
                   Divider(
-                    height: Dimensions.paddingSizeLarge,
+                    height: Dimensions.paddingSizeSmall,
                     color: Theme.of(
                       context,
                     ).disabledColor.withValues(alpha: 0.30),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: Dimensions.paddingSizeExtraSmall,
+                    padding: const EdgeInsets.only(
+                      top: Dimensions.paddingSizeExtraSmall,
                     ),
                     child: Row(
                       children: [
@@ -376,7 +376,7 @@ class OrderInfoWidget extends StatelessWidget {
                       ? Column(
                           children: [
                             Divider(
-                              height: Dimensions.paddingSizeLarge,
+                              height: Dimensions.paddingSizeSmall,
                               color: Theme.of(
                                 context,
                               ).disabledColor.withValues(alpha: 0.30),
@@ -398,7 +398,7 @@ class OrderInfoWidget extends StatelessWidget {
                       ? Column(
                           children: [
                             Divider(
-                              height: Dimensions.paddingSizeLarge,
+                              height: Dimensions.paddingSizeSmall,
                               color: Theme.of(
                                 context,
                               ).disabledColor.withValues(alpha: 0.30),
@@ -423,7 +423,7 @@ class OrderInfoWidget extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Divider(
-                              height: Dimensions.paddingSizeLarge,
+                              height: Dimensions.paddingSizeSmall,
                               color: Theme.of(
                                 context,
                               ).disabledColor.withValues(alpha: 0.30),
@@ -457,7 +457,7 @@ class OrderInfoWidget extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Divider(
-                              height: Dimensions.paddingSizeLarge,
+                              height: Dimensions.paddingSizeSmall,
                               color: Theme.of(
                                 context,
                               ).disabledColor.withValues(alpha: 0.30),
@@ -494,7 +494,7 @@ class OrderInfoWidget extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Divider(
-                              height: Dimensions.paddingSizeLarge,
+                              height: Dimensions.paddingSizeSmall,
                               color: Theme.of(
                                 context,
                               ).disabledColor.withValues(alpha: 0.30),
@@ -647,9 +647,6 @@ class OrderInfoWidget extends StatelessWidget {
               ),
             ),
 
-            isDesktop
-                ? const SizedBox()
-                : const SizedBox(height: Dimensions.paddingSizeSmall),
             !isDesktop
                 ? (parcel || orderController.orderDetails!.isNotEmpty)
                       ? Container(
@@ -706,7 +703,7 @@ class OrderInfoWidget extends StatelessWidget {
                                       ],
                                     ),
                                     const SizedBox(
-                                      height: Dimensions.paddingSizeSmall,
+                                      height: 4,
                                     ),
                                     ListView.builder(
                                       shrinkWrap: true,
@@ -714,9 +711,7 @@ class OrderInfoWidget extends StatelessWidget {
                                           const NeverScrollableScrollPhysics(),
                                       itemCount:
                                           orderController.orderDetails!.length,
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: Dimensions.paddingSizeSmall,
-                                      ),
+                                      padding: EdgeInsets.zero,
                                       itemBuilder: (context, index) {
                                         return OrderItemWidget(
                                           order: order,
@@ -1151,7 +1146,7 @@ class OrderInfoWidget extends StatelessWidget {
                 : const SizedBox(),
             SizedBox(
               height: order.deliveryMan != null
-                  ? Dimensions.paddingSizeLarge
+                  ? Dimensions.paddingSizeExtraSmall
                   : 0,
             ),
 
@@ -1242,17 +1237,12 @@ class OrderInfoWidget extends StatelessWidget {
                                 ],
                               )
                             : const SizedBox(),
-                        !isDesktop
-                            ? const SizedBox(
-                                height: Dimensions.paddingSizeSmall,
-                              )
-                            : const SizedBox(),
                         const SizedBox(height: Dimensions.paddingSizeSmall),
                         DeliveryDetailsWidget(
                           from: true,
                           address: order.store!.address,
                         ),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
+                        const SizedBox(height: Dimensions.paddingSizeDefault),
                         DeliveryDetailsWidget(
                           from: false,
                           address: order.deliveryAddress?.address,
@@ -1261,7 +1251,7 @@ class OrderInfoWidget extends StatelessWidget {
                     ),
                   )
                 : const SizedBox(),
-            SizedBox(height: !parcel ? Dimensions.paddingSizeSmall : 0),
+            SizedBox(height: !parcel ? 2 : 0),
 
             isDesktop
                 ? const SizedBox(height: Dimensions.paddingSizeDefault)
@@ -1322,7 +1312,7 @@ class OrderInfoWidget extends StatelessWidget {
                         )
                       : const SizedBox(),
                   !isDesktop
-                      ? const SizedBox(height: Dimensions.paddingSizeSmall)
+                      ? const SizedBox(height: 4)
                       : const SizedBox(),
                   (parcel && order.parcelCategory == null)
                       ? Text(
@@ -1664,9 +1654,7 @@ class OrderInfoWidget extends StatelessWidget {
             ),
             SizedBox(height: isDesktop ? Dimensions.paddingSizeLarge : 0),
           ],
-        ),
-      ],
-    );
+        );
   }
 }
 

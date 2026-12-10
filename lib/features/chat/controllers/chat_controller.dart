@@ -322,17 +322,19 @@ class ChatController extends GetxController implements GetxService {
       List<XFile> imageFiles = await ImagePicker().pickMultiImage(
         imageQuality: 40,
       );
-      for (XFile xFile in imageFiles) {
-        if (_chatImage.length >= 5) {
-          showCustomSnackBar('can_not_add_more_than_3_image'.tr);
-          break;
-        } else {
-          // XFile file = await chatServiceInterface.compressImage(xFile);
-          _chatImage.add(xFile);
-          _chatRawImage.add(await xFile.readAsBytes());
+      if (imageFiles.isNotEmpty) {
+        for (XFile xFile in imageFiles) {
+          if (_chatImage.length >= 5) {
+            showCustomSnackBar('can_not_add_more_than_3_image'.tr);
+            break;
+          } else {
+            // XFile file = await chatServiceInterface.compressImage(xFile);
+            _chatImage.add(xFile);
+            _chatRawImage.add(await xFile.readAsBytes());
+          }
         }
+        _isSendButtonActive = true;
       }
-      _isSendButtonActive = true;
     }
     update();
   }
@@ -340,7 +342,7 @@ class ChatController extends GetxController implements GetxService {
   void removeImage(int index, String messageText) {
     _chatImage.removeAt(index);
     _chatRawImage.removeAt(index);
-    if (_chatImage.isEmpty && messageText.isEmpty) {
+    if (_chatImage.isEmpty && messageText.trim().isEmpty) {
       _isSendButtonActive = false;
     }
     update();
@@ -353,6 +355,11 @@ class ChatController extends GetxController implements GetxService {
     required int? index,
     String? orderId,
   }) async {
+    if (message.trim().isEmpty && _chatImage.isEmpty) {
+      showCustomSnackBar('write_something'.tr);
+      return null;
+    }
+
     Response? response;
     _isLoading = true;
     update();

@@ -66,7 +66,6 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
         Get.find<ProfileController>().userInfoModel == null) {
       Get.find<ProfileController>().getUserInfo();
     }
-    Get.find<ProfileController>().getUserInfo();
     Get.find<ProfileController>().initData();
   }
 
@@ -102,7 +101,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
       appBar: ResponsiveHelper.isDesktop(context) ? const WebMenuBar() : null,
       endDrawer: const MenuDrawer(),
       endDrawerEnableOpenDragGesture: false,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Theme.of(context).cardColor,
       body: GetBuilder<ProfileController>(
         builder: (profileController) {
           if (profileController.userInfoModel != null &&

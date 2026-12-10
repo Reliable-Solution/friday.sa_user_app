@@ -22,8 +22,8 @@ class FavouriteRepository
       null,
       handleError: false,
     );
-    if (response.statusCode == 200) {
-      responseModel = ResponseModel(true, response.body['message']);
+    if (response.statusCode == 200 || response.statusCode == 409) {
+      responseModel = ResponseModel(true, response.body != null && response.body['message'] != null ? response.body['message'] : 'success');
     } else {
       responseModel = ResponseModel(false, response.statusText);
     }

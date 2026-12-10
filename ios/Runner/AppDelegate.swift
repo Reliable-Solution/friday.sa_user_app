@@ -21,7 +21,7 @@ import SwiftUI
     application.registerForRemoteNotifications()
 
     let dhamenChannel = FlutterMethodChannel(
-      name: "com.scan.sa/dhamen",
+      name: "com.friday.sa/dhamen",
       binaryMessenger: (window?.rootViewController as? FlutterViewController)?.binaryMessenger ?? (window?.rootViewController as! FlutterViewController).binaryMessenger
     )
     dhamenChannel.setMethodCallHandler({
@@ -38,7 +38,11 @@ import SwiftUI
           return
         }
         let paymentMethodStr = args["paymentMethod"] as? String
-        print("🚀 [Dhamen iOS] launchDhamen called with checkoutId: \(checkoutId), paymentMethod: \(paymentMethodStr ?? "nil")")
+        let applePayMerchantId = (args["applePayMerchantId"] as? String) ?? "merchant.com.friday.sa.user.mobile"
+        let applePayCompanyName = (args["applePayCompanyName"] as? String) ?? "Friday"
+        let logMsg = "🚀 [Dhamen iOS] launchDhamen called with checkoutId: \(checkoutId), paymentMethod: \(paymentMethodStr ?? "nil"), merchantId: \(applePayMerchantId), companyName: \(applePayCompanyName) (Production/Live Environment)"
+        print(logMsg)
+        dhamenChannel.invokeMethod("onNativeLog", arguments: ["log": logMsg])
 
         if #available(iOS 15.0, *) {
           DispatchQueue.main.async {
@@ -46,7 +50,14 @@ import SwiftUI
             while let presented = topController.presentedViewController {
               topController = presented
             }
-            DhamenLauncher.launch(from: topController, checkoutId: checkoutId, paymentMethod: paymentMethodStr) { status in
+            DhamenLauncher.launch(
+              from: topController,
+              checkoutId: checkoutId,
+              paymentMethod: paymentMethodStr,
+              applePayMerchantId: applePayMerchantId,
+              applePayCompanyName: applePayCompanyName
+            ) { status in
+              dhamenChannel.invokeMethod("onNativeLog", arguments: ["log": "💠 [Dhamen iOS] Callback Status: \(status)"])
               switch status {
               case .success(let details):
                 if case .card(let amount) = details {
@@ -55,11 +66,11 @@ import SwiftUI
                   result(["status": "success"])
                 }
               case .failure:
-                result(FlutterError(code: "PAYMENT_ERROR", message: "Payment failed", details: nil))
+                result(["status": "failed", "message": "Payment failed"])
               case .canceled:
-                result(FlutterError(code: "PAYMENT_CANCELLED", message: "User cancelled", details: nil))
+                result(["status": "cancelled", "message": "User cancelled"])
               @unknown default:
-                result(FlutterError(code: "UNKNOWN_ERROR", message: "Unknown payment status", details: nil))
+                result(["status": "error", "message": "Unknown payment status"])
               }
             }
           }
@@ -97,11 +108,18 @@ public class DhamenLauncher {
     from viewController: UIViewController,
     checkoutId: String,
     paymentMethod: String? = nil,
+    applePayMerchantId: String = "merchant.com.friday.sa.user.mobile",
+    applePayCompanyName: String? = "Friday",
     completion: @escaping (DhamenSDKResult) -> Void
   ) {
     let scheme = "sa.elm.dhamen.payment"
 
-    guard let configuration = try? PaymentConfiguration(scheme: scheme, environment: .production) else {
+    guard let configuration = try? PaymentConfiguration(
+      scheme: scheme,
+      // environment: .qa, // --- Dhamen SDK QA / Demo / Staging Environment ---
+      environment: .production, // --- Dhamen SDK Production / Live Environment Active ---
+      primaryColorHex: "#2D286E"
+    ) else {
       print("❌ [Dhamen] PaymentConfiguration failed")
       completion(.failure)
       return
@@ -132,6 +150,8 @@ public class DhamenLauncher {
       model: model,
       checkoutId: checkoutId,
       paymentMethod: paymentMethod,
+      applePayMerchantId: applePayMerchantId,
+      applePayCompanyName: applePayCompanyName,
       scheme: scheme,
       completion: safeCompletion
     )
@@ -149,11 +169,14 @@ struct SDKWrapperView: View {
   @ObservedObject var model: DhamenSDKModel
   let checkoutId: String
   let paymentMethod: String?
+  let applePayMerchantId: String
+  let applePayCompanyName: String?
   let scheme: String
   let completion: (DhamenSDKResult) -> Void
   
   @State private var hasStarted = false
   @State private var wasPresented = false
+  @State private var sdkResult: DhamenSDKResult? = nil
 
   var body: some View {
     ZStack {
@@ -172,21 +195,40 @@ struct SDKWrapperView: View {
       if !hasStarted {
         hasStarted = true
         Task {
-          // Apple Pay disabled for now -> Default to card payment
-          let selectedMethod: SelectedPaymentMethod = .card
-          await model.start(paymentID: checkoutId, paymentMethod: selectedMethod)
+          var selectedMethod: SelectedPaymentMethod? = nil
+          if let pm = paymentMethod?.lowercased(), !pm.isEmpty {
+            if pm == "apple_pay" || pm == "applepay" {
+              selectedMethod = .applePay
+            } else if pm == "card" {
+              selectedMethod = .card
+            }
+          }
+          print("🚀 [Dhamen iOS] Starting SDK with selectedMethod: \(String(describing: selectedMethod))")
+          await model.start(
+            paymentID: checkoutId,
+            paymentMethod: selectedMethod,
+            applePayMerchantID: applePayMerchantId,
+            applePayCompanyName: applePayCompanyName,
+            preferredNetworks: [.mada, .visa, .mastercard]
+          )
         }
       }
     }
-    .dhamenSDK(model: model, completion: completion)
+    .dhamenSDK(model: model, completion: { result in
+      print("💠 [Dhamen] .dhamenSDK modifier callback: \(result)")
+      sdkResult = result
+      if case .success = result {
+        completion(result)
+      }
+    })
     .dhamenSDKHandleAsyncPayment(scheme: scheme)
     .onChange(of: model.dhamenSDKPresentationState) { state in
       print("💠 [Dhamen] Presentation state changed to: \(state)")
       if state == .presented {
         wasPresented = true
       } else if wasPresented && state == .notPresented {
-        print("💠 [Dhamen] SDK Sheet closed -> Dismissing hosting controller")
-        completion(.canceled)
+        print("💠 [Dhamen] SDK Sheet closed by user -> Calling completion with: \(String(describing: sdkResult))")
+        completion(sdkResult ?? .canceled)
       }
     }
   }

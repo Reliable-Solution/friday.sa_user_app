@@ -395,6 +395,36 @@ class _WebLandingPageState extends State<WebLandingPage> {
                                                       ),
                                                     );
                                                   },
+                                              noItemsFoundBuilder: (context) {
+                                                if (_controller.text.trim().isEmpty) {
+                                                  return const SizedBox();
+                                                }
+                                                return Padding(
+                                                  padding: const EdgeInsets.symmetric(
+                                                    vertical: Dimensions.paddingSizeDefault,
+                                                    horizontal: Dimensions.paddingSizeSmall,
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisAlignment: MainAxisAlignment.center,
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.location_off_outlined,
+                                                        color: Theme.of(context).disabledColor,
+                                                        size: 18,
+                                                      ),
+                                                      const SizedBox(width: Dimensions.paddingSizeSmall),
+                                                      Text(
+                                                        'no_address_found'.tr,
+                                                        style: robotoMedium.copyWith(
+                                                          color: Theme.of(context).disabledColor,
+                                                          fontSize: Dimensions.fontSizeDefault,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                );
+                                              },
                                               onSuggestionSelected:
                                                   (
                                                     PredictionModel suggestion,

@@ -4,7 +4,8 @@ import 'package:phone_numbers_parser/phone_numbers_parser.dart';
 
 class ValidateCheck {
   static String? validateEmail(String? value) {
-    const pattern = r"(?:[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'"
+    const pattern =
+        r"(?:[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'"
         r'*+/=?^_`{|}~-]+)*|"(?:[\x01-\x08\x0b\x0c\x0e-\x1f\x21\x23-\x5b\x5d-'
         r'\x7f]|\\[\x01-\x09\x0b\x0c\x0e-\x7f])*")@(?:(?:[a-z0-9](?:[a-z0-9-]*'
         r'[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?|\[(?:(?:(2(5[0-5]|[0-4]'
@@ -28,13 +29,22 @@ class ValidateCheck {
     return null;
   }
 
+  static String? validateName(String? value, String? message) {
+    if (value == null || value.trim().isEmpty) {
+      return message?.tr ?? 'this_field_is_required'.tr;
+    } else if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(value.trim())) {
+      return 'Numbers and special characters are not allowed';
+    }
+    return null;
+  }
+
   static String? ibanValidation(String? value) {
     if (value == null || value.isEmpty) {
       return 'pleaseEnterIban'.tr;
+    } else if (value.isNotEmpty && value.length < 15) {
+      // assuming some validation or just keeping it translated
+      return 'please_enter_valid_iban_number'.tr;
     }
-     else if (value.isNotEmpty && value.length < 15) { // assuming some validation or just keeping it translated
-       return 'please_enter_valid_iban_number'.tr;
-     }
     return null;
   }
 

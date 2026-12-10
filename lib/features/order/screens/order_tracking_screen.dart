@@ -75,7 +75,16 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> {
   void _startApiCall() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 10), (timer) {
-      Get.find<OrderController>().timerTrackOrder(
+      final orderController = Get.find<OrderController>();
+      final orderStatus = orderController.trackModel?.orderStatus;
+      if (orderStatus == 'delivered' ||
+          orderStatus == 'canceled' ||
+          orderStatus == 'failed' ||
+          orderStatus == 'refunded') {
+        _timer?.cancel();
+        return;
+      }
+      orderController.timerTrackOrder(
         widget.orderID.toString(),
         contactNumber: widget.contactNumber,
       );

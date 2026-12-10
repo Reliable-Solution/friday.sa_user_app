@@ -109,7 +109,7 @@ class OrderCalculationWidget extends StatelessWidget {
       padding: EdgeInsets.only(
         top: ResponsiveHelper.isDesktop(context)
             ? Dimensions.paddingSizeExtraLarge
-            : Dimensions.paddingSizeSmall,
+            : 0,
       ),
       child: Container(
         margin: const EdgeInsets.symmetric(
@@ -118,7 +118,7 @@ class OrderCalculationWidget extends StatelessWidget {
         ),
         padding: const EdgeInsets.symmetric(
           horizontal: Dimensions.paddingSizeDefault,
-          vertical: Dimensions.paddingSizeSmall,
+          vertical: 8,
         ),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
@@ -200,7 +200,7 @@ class OrderCalculationWidget extends StatelessWidget {
                 : const SizedBox(),
             SizedBox(
               height: parcel && orderController.orderDetails!.isNotEmpty
-                  ? Dimensions.paddingSizeLarge
+                  ? Dimensions.paddingSizeSmall
                   : 0,
             ),
 
@@ -208,213 +208,201 @@ class OrderCalculationWidget extends StatelessWidget {
               height:
                   (order.orderAttachmentFullUrl != null &&
                       order.orderAttachmentFullUrl!.isNotEmpty)
-                  ? Dimensions.paddingSizeLarge
+                  ? Dimensions.paddingSizeExtraSmall
                   : 0,
             ),
 
             
-            Align(
-              alignment: Alignment.topLeft,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Dimensions.paddingSizeDefault,
-                  vertical: Dimensions.paddingSizeSmall,
-                ),
-                child: Text(
+            Row(
+              children: [
+                Icon(Icons.receipt_outlined, size: 18, color: Theme.of(context).primaryColor),
+                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+                Text(
                   'order_summary'.tr,
                   style: robotoMedium.copyWith(
-                    fontSize: Dimensions.fontSizeDefault,
+                    fontSize: Dimensions.fontSizeLarge,
                   ),
                 ),
-              ),
+              ],
             ),
             const SizedBox(height: Dimensions.paddingSizeSmall),
 
             // Total
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Dimensions.paddingSizeLarge,
-              ),
-              child: Column(
-                children: [
-                  parcel
-                      ? Column(
-                          children: [
-                            _buildPriceRow('delivery_fee'.tr, order.deliveryCharge!, isCharge: true),
-                            (order.dmTips != null && order.dmTips! > 0)
-                                ? Column(
-                                    children: [
-                                      const SizedBox(height: 10),
-                                      _buildPriceRow('delivery_man_tips'.tr, order.dmTips!, isCharge: true),
-                                    ],
-                                  )
-                                : const SizedBox(),
-                            (order.additionalCharge != null &&
-                                    order.additionalCharge! > 0)
-                                ? Column(
-                                    children: [
-                                      const SizedBox(height: 10),
-                                      _buildPriceRow(
-                                        Get.find<SplashController>()
-                                            .configModel!
-                                            .additionalChargeName!,
-                                        order.additionalCharge!,
-                                        isCharge: true,
-                                      ),
-                                    ],
-                                  )
-                                : const SizedBox(),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            parcel
+                ? Column(
+                    children: [
+                      _buildPriceRow('delivery_fee'.tr, order.deliveryCharge!, isCharge: true),
+                      (order.dmTips != null && order.dmTips! > 0)
+                          ? Column(
                               children: [
-                                Text(
-                                  'item_price'.tr,
-                                  style: robotoRegular.copyWith(
-                                    fontSize: Dimensions.fontSizeSmall,
-                                  ),
-                                ),
-                                Text(
-                                  PriceConverter.convertPrice(itemsPrice),
-                                  style: robotoRegular.copyWith(
-                                    fontSize: Dimensions.fontSizeSmall,
-                                  ),
+                                const SizedBox(height: 8),
+                                _buildPriceRow('delivery_man_tips'.tr, order.dmTips!, isCharge: true),
+                              ],
+                            )
+                          : const SizedBox(),
+                      (order.additionalCharge != null &&
+                              order.additionalCharge! > 0)
+                          ? Column(
+                              children: [
+                                const SizedBox(height: 8),
+                                _buildPriceRow(
+                                  Get.find<SplashController>()
+                                      .configModel!
+                                      .additionalChargeName!,
+                                  order.additionalCharge!,
+                                  isCharge: true,
                                 ),
                               ],
+                            )
+                          : const SizedBox(),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'item_price'.tr,
+                            style: robotoRegular.copyWith(
+                              fontSize: Dimensions.fontSizeSmall,
                             ),
-                            const SizedBox(height: 10),
-                            (Get.find<SplashController>()
-                                        .getModuleConfig(order.moduleType)
-                                        .addOn! &&
-                                    addOns > 0)
-                                ? Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      _buildPriceRow('addons'.tr, addOns, isCharge: true),
-                                      const SizedBox(height: 10),
-                                      Divider(
-                                        thickness: 1,
-                                        color: Theme.of(
-                                          context,
-                                        ).hintColor.withValues(alpha: 0.5),
+                          ),
+                          Text(
+                            PriceConverter.convertPrice(itemsPrice),
+                            style: robotoRegular.copyWith(
+                              fontSize: Dimensions.fontSizeSmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      (Get.find<SplashController>()
+                                  .getModuleConfig(order.moduleType)
+                                  .addOn! &&
+                              addOns > 0)
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildPriceRow('addons'.tr, addOns, isCharge: true),
+                                const SizedBox(height: 8),
+                                Divider(
+                                  thickness: 1,
+                                  color: Theme.of(
+                                    context,
+                                  ).disabledColor.withValues(alpha: 0.2),
+                                ),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '${'subtotal'.tr} ${taxIncluded ? 'tax_included'.tr : ''}',
+                                      style: robotoRegular.copyWith(
+                                        fontSize: Dimensions.fontSizeSmall,
                                       ),
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            '${'subtotal'.tr} ${taxIncluded ? 'tax_included'.tr : ''}',
-                                            style: robotoRegular.copyWith(
-                                              fontSize: Dimensions.fontSizeSmall,
-                                            ),
-                                          ),
-                                          Text(
-                                            PriceConverter.convertPrice(subTotal),
-                                            style: robotoRegular.copyWith(
-                                              fontSize: Dimensions.fontSizeSmall,
-                                            ),
-                                          ),
-                                        ],
+                                    ),
+                                    Text(
+                                      PriceConverter.convertPrice(subTotal),
+                                      style: robotoRegular.copyWith(
+                                        fontSize: Dimensions.fontSizeSmall,
                                       ),
-                                      const SizedBox(height: 10),
-                                    ],
-                                  )
-                                : const SizedBox(),
-                            (discount > 0)
-                                ? Column(
-                                    children: [
-                                      _buildPriceRow('discount'.tr, discount, isCharge: false),
-                                      const SizedBox(height: 10),
-                                    ],
-                                  )
-                                : const SizedBox(),
-                            couponDiscount > 0
-                                ? Column(
-                                    children: [
-                                      _buildPriceRow('coupon_discount'.tr, couponDiscount, isCharge: false),
-                                      const SizedBox(height: 10),
-                                    ],
-                                  )
-                                : const SizedBox(),
-                            (referrerBonusAmount > 0)
-                                ? Column(
-                                    children: [
-                                      _buildPriceRow('referral_discount'.tr, referrerBonusAmount, isCharge: false),
-                                      const SizedBox(height: 10),
-                                    ],
-                                  )
-                                : const SizedBox(),
-                            (order.additionalCharge != null &&
-                                    order.additionalCharge! > 0)
-                                ? Column(
-                                    children: [
-                                      _buildPriceRow(
-                                        Get.find<SplashController>()
-                                            .configModel!
-                                            .additionalChargeName!,
-                                        order.additionalCharge!,
-                                        isCharge: true,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                            )
+                          : const SizedBox(),
+                      (discount > 0)
+                          ? Column(
+                              children: [
+                                _buildPriceRow('discount'.tr, discount, isCharge: false),
+                                const SizedBox(height: 8),
+                              ],
+                            )
+                          : const SizedBox(),
+                      couponDiscount > 0
+                          ? Column(
+                              children: [
+                                _buildPriceRow('coupon_discount'.tr, couponDiscount, isCharge: false),
+                                const SizedBox(height: 8),
+                              ],
+                            )
+                          : const SizedBox(),
+                      (referrerBonusAmount > 0)
+                          ? Column(
+                              children: [
+                                _buildPriceRow('referral_discount'.tr, referrerBonusAmount, isCharge: false),
+                                const SizedBox(height: 8),
+                              ],
+                            )
+                          : const SizedBox(),
+                      (order.additionalCharge != null &&
+                              order.additionalCharge! > 0)
+                          ? Column(
+                              children: [
+                                _buildPriceRow(
+                                  Get.find<SplashController>()
+                                      .configModel!
+                                      .additionalChargeName!,
+                                  order.additionalCharge!,
+                                  isCharge: true,
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                            )
+                          : const SizedBox(),
+                      (tax > 0 && !taxIncluded)
+                          ? Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '${'vat_tax'.tr} (${order.taxPercentage ?? 0}%)',
+                                      style: robotoRegular.copyWith(
+                                        fontSize: Dimensions.fontSizeSmall,
                                       ),
-                                      const SizedBox(height: 10),
-                                    ],
-                                  )
-                                : const SizedBox(),
-                            tax > 0
-                                ? Column(
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            '${'vat_tax'.tr} ${taxIncluded ? 'tax_included'.tr : ''} (${order.taxPercentage ?? 0}%)',
-                                            style: robotoRegular.copyWith(
-                                              fontSize: Dimensions.fontSizeSmall,
-                                            ),
-                                          ),
-                                          PriceConverter.convertAnimationPrice(
-                                            tax,
-                                            textStyle: robotoRegular.copyWith(
-                                              fontSize: Dimensions.fontSizeSmall,
-                                            ),
-                                          ),
-                                        ],
+                                    ),
+                                    PriceConverter.convertAnimationPrice(
+                                      tax,
+                                      textStyle: robotoRegular.copyWith(
+                                        fontSize: Dimensions.fontSizeSmall,
                                       ),
-                                      const SizedBox(height: 10),
-                                    ],
-                                  )
-                                : const SizedBox(),
-                            (dmTips > 0)
-                                ? Column(
-                                    children: [
-                                      _buildPriceRow('delivery_man_tips'.tr, dmTips, isCharge: true),
-                                      const SizedBox(height: 10),
-                                    ],
-                                  )
-                                : const SizedBox(),
-                            (extraPackagingAmount > 0)
-                                ? Column(
-                                    children: [
-                                      _buildPriceRow('extra_packaging'.tr, extraPackagingAmount, isCharge: true),
-                                      const SizedBox(height: 10),
-                                    ],
-                                  )
-                                : const SizedBox(),
-                            order.orderType != 'take_away'
-                                ? _buildPriceRow(
-                                    'delivery_fee'.tr,
-                                    deliveryCharge,
-                                    isCharge: deliveryCharge > 0,
-                                  )
-                                : const SizedBox(),
-                          ],
-                        ),
-                ],
-              ),
-            ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                            )
+                          : const SizedBox(),
+                      (dmTips > 0)
+                          ? Column(
+                              children: [
+                                _buildPriceRow('delivery_man_tips'.tr, dmTips, isCharge: true),
+                                const SizedBox(height: 8),
+                              ],
+                            )
+                          : const SizedBox(),
+                      (extraPackagingAmount > 0)
+                          ? Column(
+                              children: [
+                                _buildPriceRow('extra_packaging'.tr, extraPackagingAmount, isCharge: true),
+                                const SizedBox(height: 8),
+                              ],
+                            )
+                          : const SizedBox(),
+                      order.orderType != 'take_away'
+                          ? _buildPriceRow(
+                              'delivery_fee'.tr,
+                              deliveryCharge,
+                              isCharge: deliveryCharge > 0,
+                            )
+                          : const SizedBox(),
+                    ],
+                  ),
 
             Padding(
               padding: const EdgeInsets.symmetric(
@@ -422,7 +410,7 @@ class OrderCalculationWidget extends StatelessWidget {
               ),
               child: Divider(
                 thickness: 1,
-                color: Theme.of(context).hintColor.withValues(alpha: 0.5),
+                color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
               ),
             ),
 
@@ -453,15 +441,29 @@ class OrderCalculationWidget extends StatelessWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  'total_amount'.tr,
-                                  style: robotoMedium.copyWith(
-                                    fontSize:
-                                        ResponsiveHelper.isDesktop(context)
-                                        ? Dimensions.fontSizeSmall
-                                        : Dimensions.fontSizeDefault,
-                                    color: Theme.of(context).primaryColor,
-                                  ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'total_amount'.tr,
+                                      style: robotoMedium.copyWith(
+                                        fontSize:
+                                            ResponsiveHelper.isDesktop(context)
+                                            ? Dimensions.fontSizeSmall
+                                            : Dimensions.fontSizeDefault,
+                                        color: Theme.of(context).primaryColor,
+                                      ),
+                                    ),
+                                    if (taxIncluded && tax > 0)
+                                      Text(
+                                        '(${'vat_included'.tr})',
+                                        style: robotoRegular.copyWith(
+                                          fontSize: Dimensions.fontSizeExtraSmall,
+                                          color: Theme.of(context).primaryColor.withValues(alpha: 0.8),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                                 Text(
                                   PriceConverter.convertPrice(total),
@@ -529,11 +531,8 @@ class OrderCalculationWidget extends StatelessWidget {
                     ),
                   )
                 : Container(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeLarge,
-                    ),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.paddingSizeLarge,
+                      horizontal: Dimensions.paddingSizeDefault,
                       vertical: Dimensions.paddingSizeSmall,
                     ),
                     decoration: BoxDecoration(
@@ -549,14 +548,28 @@ class OrderCalculationWidget extends StatelessWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'total_amount'.tr,
-                          style: robotoBold.copyWith(
-                            fontSize: ResponsiveHelper.isDesktop(context)
-                                ? Dimensions.fontSizeSmall
-                                : Dimensions.fontSizeDefault,
-                            color: Theme.of(context).primaryColor,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'total_amount'.tr,
+                              style: robotoBold.copyWith(
+                                fontSize: ResponsiveHelper.isDesktop(context)
+                                    ? Dimensions.fontSizeSmall
+                                    : Dimensions.fontSizeDefault,
+                                color: Theme.of(context).primaryColor,
+                              ),
+                            ),
+                            if (taxIncluded && tax > 0)
+                              Text(
+                                '(${'vat_included'.tr})',
+                                style: robotoRegular.copyWith(
+                                  fontSize: Dimensions.fontSizeExtraSmall,
+                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.8),
+                                ),
+                              ),
+                          ],
                         ),
                         Text(
                           PriceConverter.convertPrice(total),
@@ -570,10 +583,15 @@ class OrderCalculationWidget extends StatelessWidget {
                       ],
                     ),
                   ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
+            const SizedBox(height: 4),
 
             AuthHelper.isLoggedIn()
                 ? TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 0),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: () async {
                       if (ResponsiveHelper.isDesktop(context)) {
                         await Get.dialog(

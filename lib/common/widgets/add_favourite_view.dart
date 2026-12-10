@@ -30,7 +30,8 @@ class AddFavouriteView extends StatelessWidget {
         } else {
           isWished = favouriteController.wishItemIdList.contains(item!.id);
         }
-        return InkWell(
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () {
             if (AuthHelper.isLoggedIn()) {
               if (storeId != null) {

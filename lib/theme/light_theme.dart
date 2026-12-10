@@ -7,22 +7,26 @@ ThemeData light({final Color color = const Color(0xFF1B8A29)}) => ThemeData(
   secondaryHeaderColor: const Color(0xFF1ED7AA),
   disabledColor: const Color(0xFFBABFC4),
   brightness: Brightness.light,
+  scaffoldBackgroundColor: Colors.white,
   hintColor: const Color(0xFF9F9F9F),
   cardColor: Colors.white,
   shadowColor: Colors.black.withValues(alpha: 0.05),
   textButtonTheme: TextButtonThemeData(
     style: TextButton.styleFrom(foregroundColor: color),
   ),
-  colorScheme: ColorScheme.light(primary: color, secondary: color)
-      .copyWith(surface: const Color(0xFFF8FAFC))
-      .copyWith(error: const Color(0xFFE84D4F)),
+  colorScheme: ColorScheme.light(
+    primary: color,
+    secondary: color,
+  ).copyWith(surface: Colors.white).copyWith(error: const Color(0xFFE84D4F)),
   popupMenuTheme: const PopupMenuThemeData(
     color: Colors.white,
     surfaceTintColor: Colors.white,
   ),
   dialogTheme: const DialogThemeData(
     surfaceTintColor: Colors.white,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(24))),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(24)),
+    ),
   ),
   floatingActionButtonTheme: FloatingActionButtonThemeData(
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -37,4 +41,8 @@ ThemeData light({final Color color = const Color(0xFF1B8A29)}) => ThemeData(
     color: Color(0xFFA0A4A8),
   ),
   tabBarTheme: const TabBarThemeData(dividerColor: Colors.transparent),
+  appBarTheme: const AppBarTheme(
+    surfaceTintColor: Colors.transparent,
+    scrolledUnderElevation: 0,
+  ),
 );

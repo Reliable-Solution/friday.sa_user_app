@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:flutter/foundation.dart';
 import 'package:friday_sa/features/auth/controllers/auth_controller.dart';
+import 'package:friday_sa/features/cart/controllers/cart_controller.dart';
 import 'package:friday_sa/features/favourite/controllers/favourite_controller.dart';
 import 'package:friday_sa/features/location/controllers/location_controller.dart';
 import 'package:friday_sa/features/notification/domain/models/notification_body_model.dart';
@@ -128,6 +129,7 @@ void _forNotificationRouteProcess(NotificationBodyModel? notificationBody) {
 Future<void> _forLoggedInUserRouteProcess() async {
   Get.find<AuthController>().updateToken();
   if (AddressHelper.getUserAddressFromSharedPref() != null) {
+    Get.find<CartController>().getCartDataOnline();
     if (Get.find<SplashController>().module != null) {
       await Get.find<FavouriteController>().getFavouriteList();
     }
@@ -150,6 +152,7 @@ void _newlyRegisteredRouteProcess() {
 
 void _forGuestUserRouteProcess() {
   if (AddressHelper.getUserAddressFromSharedPref() != null) {
+    Get.find<CartController>().getCartDataOnline();
     Get.offNamed(RouteHelper.getInitialRoute(fromSplash: true));
   } else {
     Get.find<LocationController>().navigateToLocationScreen(

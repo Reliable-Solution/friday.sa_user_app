@@ -63,6 +63,8 @@ class _CartScreenState extends State<CartScreen> {
 
   final GlobalKey _widgetKey = GlobalKey();
   double _height = 0;
+  double? _lastExpandableContentHeight;
+  bool _isHeightCheckScheduled = false;
   Position? _currentGpsPosition;
   bool _isFirstLoad = true;
 
@@ -73,6 +75,7 @@ class _CartScreenState extends State<CartScreen> {
     final checkout = Get.find<CheckoutController>();
     checkout.setAddressLoading(true, notify: false);
     _isFirstLoad = true;
+    Get.find<CartController>().setExpanded(false, canUpdate: false);
     initCall();
     _initLiveGpsLocation();
   }
@@ -100,7 +103,7 @@ class _CartScreenState extends State<CartScreen> {
             });
             _calculateDistanceIfPossible();
           }
-        });
+        }).catchError((_) {});
       }
     } catch (_) {}
   }
@@ -300,7 +303,8 @@ class _CartScreenState extends State<CartScreen> {
                   checkoutController: checkoutController,
                   store: store,
                 );
-                int selectedIndex = (checkoutController.addressIndex != null &&
+                int selectedIndex =
+                    (checkoutController.addressIndex != null &&
                         checkoutController.addressIndex! >= 0 &&
                         checkoutController.addressIndex! < address.length)
                     ? checkoutController.addressIndex!
@@ -557,15 +561,42 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   void _initialBottomSheetShowHide() {
-    Future.delayed(const Duration(milliseconds: 600), () {
+    Future.delayed(const Duration(milliseconds: 1000), () {
       if (!mounted) return;
+      Get.find<CartController>().setExpanded(true);
       key.currentState?.expand();
       Future.delayed(const Duration(seconds: 3), () {
         if (!mounted) return;
+        Get.find<CartController>().setExpanded(false);
         setState(() {
           key.currentState?.contract();
         });
       });
+    });
+  }
+
+  void _checkAndAdjustBottomSheetHeight() {
+    if (_isHeightCheckScheduled) return;
+    _isHeightCheckScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isHeightCheckScheduled = false;
+      if (!mounted) return;
+      final RenderBox? renderBox =
+          _widgetKey.currentContext?.findRenderObject() as RenderBox?;
+      if (renderBox != null && renderBox.hasSize) {
+        final currentHeight = renderBox.size.height;
+        if (_lastExpandableContentHeight != currentHeight) {
+          _lastExpandableContentHeight = currentHeight;
+          final cartController = Get.find<CartController>();
+          final isExpanded =
+              cartController.isExpanded ||
+              (key.currentState?.expansionStatus == ExpansionStatus.expanded);
+          if (isExpanded) {
+            _height = currentHeight;
+            key.currentState?.expand();
+          }
+        }
+      }
     });
   }
 
@@ -586,6 +617,9 @@ class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     bool isDesktop = ResponsiveHelper.isDesktop(context);
+    if (!isDesktop) {
+      _checkAndAdjustBottomSheetHeight();
+    }
 
     return Scaffold(
       appBar: CustomAppBar(
@@ -652,268 +686,246 @@ class _CartScreenState extends State<CartScreen> {
                               children: [
                                 WebScreenTitleWidget(title: 'cart_list'.tr),
                                 Expanded(
-                                  child: RefreshIndicator(
-                                    onRefresh: () async {
-                                      await Get.find<SplashController>()
-                                          .getConfigData(fromCountry: true);
-                                      await Get.find<CartController>()
-                                          .getCartDataOnline();
-                                      if (Get.find<CartController>()
-                                          .cartList
-                                          .isNotEmpty) {
-                                        await Get.find<StoreController>()
-                                            .getStoreDetails(
-                                              Store(
-                                                id: Get.find<CartController>()
-                                                    .cartList[0]
-                                                    .item
-                                                    ?.storeId,
-                                                name: null,
-                                              ),
-                                              false,
-                                              fromCart: true,
-                                            );
-                                        await _calculateDistanceIfPossible();
-                                        Get.find<CartController>()
-                                            .calculationCart();
-                                      }
-                                    },
-                                    child: SingleChildScrollView(
-                                      controller: scrollController,
-                                      physics:
-                                          const AlwaysScrollableScrollPhysics(),
-                                      padding:
-                                          ResponsiveHelper.isDesktop(context)
-                                          ? const EdgeInsets.only(
-                                              top: Dimensions.paddingSizeSmall,
-                                            )
-                                          : EdgeInsets.zero,
-                                      child: FooterView(
-                                        child: SizedBox(
-                                          width: Dimensions.webMaxWidth,
-                                          child: Column(
-                                            children: [
-                                              Row(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  ResponsiveHelper.isDesktop(
-                                                        context,
+                                  child: SingleChildScrollView(
+                                    controller: scrollController,
+                                    physics: const ClampingScrollPhysics(),
+                                    padding: ResponsiveHelper.isDesktop(context)
+                                        ? const EdgeInsets.only(
+                                            top: Dimensions.paddingSizeSmall,
+                                          )
+                                        : EdgeInsets.zero,
+                                    child: FooterView(
+                                      child: SizedBox(
+                                        width: Dimensions.webMaxWidth,
+                                        child: Column(
+                                          children: [
+                                            Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                ResponsiveHelper.isDesktop(
+                                                      context,
+                                                    )
+                                                    ? WebCardItemsWidget(
+                                                        cartList: cartController
+                                                            .cartList,
                                                       )
-                                                      ? WebCardItemsWidget(
-                                                          cartList:
-                                                              cartController
-                                                                  .cartList,
-                                                        )
-                                                      : Expanded(
-                                                          flex: 7,
-                                                          child: Column(
-                                                            crossAxisAlignment:
-                                                                CrossAxisAlignment
-                                                                    .start,
-                                                            children: [
-                                                              WebConstrainedBox(
-                                                                dataLength:
-                                                                    cartController
+                                                    : Expanded(
+                                                        flex: 7,
+                                                        child: Column(
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
+                                                          children: [
+                                                            WebConstrainedBox(
+                                                              dataLength:
+                                                                  cartController
+                                                                      .cartList
+                                                                      .length,
+                                                              minLength: 5,
+                                                              minHeight: 0.6,
+                                                              child: Column(
+                                                                crossAxisAlignment:
+                                                                    CrossAxisAlignment
+                                                                        .start,
+                                                                children: [
+                                                                  ListView.separated(
+                                                                    physics:
+                                                                        const NeverScrollableScrollPhysics(),
+                                                                    shrinkWrap:
+                                                                        true,
+                                                                    itemCount: cartController
                                                                         .cartList
                                                                         .length,
-                                                                minLength: 5,
-                                                                minHeight: 0.6,
-                                                                child: Column(
-                                                                  crossAxisAlignment:
-                                                                      CrossAxisAlignment
-                                                                          .start,
-                                                                  children: [
-                                                                    ListView.separated(
-                                                                      physics:
-                                                                          const NeverScrollableScrollPhysics(),
-                                                                      shrinkWrap:
-                                                                          true,
-                                                                      itemCount: cartController
-                                                                          .cartList
-                                                                          .length,
-                                                                      padding: const EdgeInsets.all(
-                                                                        Dimensions
-                                                                            .paddingSizeSmall,
-                                                                      ),
-                                                                      itemBuilder:
-                                                                          (
-                                                                            context,
-                                                                            index,
-                                                                          ) {
-                                                                            return CartItemWidget(
-                                                                              cart: cartController.cartList[index],
-                                                                              cartIndex: index,
-                                                                              addOns: cartController.addOnsList[index],
-                                                                              isAvailable: cartController.availableList[index],
-                                                                            );
-                                                                          },
-                                                                      separatorBuilder:
-                                                                          (
-                                                                            context,
-                                                                            index,
-                                                                          ) => Divider(
-                                                                            color:
-                                                                                Theme.of(
-                                                                                  context,
-                                                                                ).disabledColor.withValues(
-                                                                                  alpha: 0.3,
-                                                                                ),
-                                                                            thickness:
-                                                                                0.5,
-                                                                            height:
-                                                                                1,
-                                                                          ),
+                                                                    padding: const EdgeInsets.all(
+                                                                      Dimensions
+                                                                          .paddingSizeSmall,
                                                                     ),
-                                                                    const Divider(
-                                                                      thickness:
-                                                                          0.5,
-                                                                      height: 5,
-                                                                    ),
-                                                                    Padding(
-                                                                      padding: const EdgeInsets.only(
-                                                                        left: Dimensions
-                                                                            .paddingSizeExtraSmall,
-                                                                      ),
-                                                                      child: TextButton.icon(
-                                                                        onPressed: () {
-                                                                          final storeId = cartController
-                                                                              .cartList[0]
-                                                                              .item
-                                                                              ?.storeId;
-                                                                          final moduleId = cartController
-                                                                              .cartList[0]
-                                                                              .item
-                                                                              ?.moduleId;
-                                                                          final cachedStore =
-                                                                              Get.find<
-                                                                                    StoreController
-                                                                                  >()
-                                                                                  .cartStore;
-                                                                          print(
-                                                                            "🛒 [CART SCREEN] 👉 'ADD MORE ITEMS' TAPPED! StoreID: $storeId, ModuleID: $moduleId, CachedStore: ${cachedStore?.name} (ID: ${cachedStore?.id})",
-                                                                          );
-
-                                                                          // If coming directly from store screen, simply pop back to it
-                                                                          if (Get.previousRoute.contains(
-                                                                                '/store',
-                                                                              ) &&
-                                                                              Get.find<
-                                                                                        StoreController
-                                                                                      >()
-                                                                                      .store
-                                                                                      ?.id ==
-                                                                                  storeId) {
-                                                                            Get.back();
-                                                                            return;
-                                                                          }
-
-                                                                          cartController.forcefullySetModule(
-                                                                            cartController.cartList[0].item!.moduleId!,
-                                                                          );
-                                                                          Get.toNamed(
-                                                                            RouteHelper.getStoreRoute(
-                                                                              id: storeId,
-                                                                              page: 'item',
-                                                                            ),
-                                                                            arguments: StoreScreen(
-                                                                              store:
-                                                                                  cachedStore ??
-                                                                                  Store(
-                                                                                    id: storeId,
-                                                                                  ),
-                                                                              fromModule: false,
-                                                                            ),
+                                                                    itemBuilder:
+                                                                        (
+                                                                          context,
+                                                                          index,
+                                                                        ) {
+                                                                          return CartItemWidget(
+                                                                            cart:
+                                                                                cartController.cartList[index],
+                                                                            cartIndex:
+                                                                                index,
+                                                                            addOns:
+                                                                                cartController.addOnsList[index],
+                                                                            isAvailable:
+                                                                                cartController.availableList[index],
                                                                           );
                                                                         },
-                                                                        icon: Icon(
-                                                                          Icons
-                                                                              .add_circle_outline_sharp,
+                                                                    separatorBuilder:
+                                                                        (
+                                                                          context,
+                                                                          index,
+                                                                        ) => Divider(
+                                                                          color:
+                                                                              Theme.of(
+                                                                                context,
+                                                                              ).disabledColor.withValues(
+                                                                                alpha: 0.3,
+                                                                              ),
+                                                                          thickness:
+                                                                              0.5,
+                                                                          height:
+                                                                              1,
+                                                                        ),
+                                                                  ),
+                                                                  const Divider(
+                                                                    thickness:
+                                                                        0.5,
+                                                                    height: 5,
+                                                                  ),
+                                                                  Padding(
+                                                                    padding: const EdgeInsets.only(
+                                                                      left: Dimensions
+                                                                          .paddingSizeExtraSmall,
+                                                                    ),
+                                                                    child: TextButton.icon(
+                                                                      onPressed: () {
+                                                                        final storeId = cartController
+                                                                            .cartList[0]
+                                                                            .item
+                                                                            ?.storeId;
+                                                                        final moduleId = cartController
+                                                                            .cartList[0]
+                                                                            .item
+                                                                            ?.moduleId;
+                                                                        final cachedStore =
+                                                                            Get.find<
+                                                                                  StoreController
+                                                                                >()
+                                                                                .cartStore;
+                                                                        print(
+                                                                          "🛒 [CART SCREEN] 👉 'ADD MORE ITEMS' TAPPED! StoreID: $storeId, ModuleID: $moduleId, CachedStore: ${cachedStore?.name} (ID: ${cachedStore?.id})",
+                                                                        );
+
+                                                                        // If coming directly from store screen, simply pop back to it
+                                                                        if (Get.previousRoute.contains(
+                                                                              '/store',
+                                                                            ) &&
+                                                                            Get.find<
+                                                                                      StoreController
+                                                                                    >()
+                                                                                    .store
+                                                                                    ?.id ==
+                                                                                storeId) {
+                                                                          Get.back();
+                                                                          return;
+                                                                        }
+
+                                                                        cartController.forcefullySetModule(
+                                                                          cartController
+                                                                              .cartList[0]
+                                                                              .item!
+                                                                              .moduleId!,
+                                                                        );
+                                                                        Get.toNamed(
+                                                                          RouteHelper.getStoreRoute(
+                                                                            id: storeId,
+                                                                            page:
+                                                                                'item',
+                                                                          ),
+                                                                          arguments: StoreScreen(
+                                                                            store:
+                                                                                cachedStore ??
+                                                                                Store(
+                                                                                  id: storeId,
+                                                                                ),
+                                                                            fromModule:
+                                                                                false,
+                                                                          ),
+                                                                        );
+                                                                      },
+                                                                      icon: Icon(
+                                                                        Icons
+                                                                            .add_circle_outline_sharp,
+                                                                        color: Theme.of(
+                                                                          context,
+                                                                        ).primaryColor,
+                                                                      ),
+                                                                      label: Text(
+                                                                        'add_more_items'
+                                                                            .tr,
+                                                                        style: robotoMedium.copyWith(
                                                                           color: Theme.of(
                                                                             context,
                                                                           ).primaryColor,
-                                                                        ),
-                                                                        label: Text(
-                                                                          'add_more_items'
-                                                                              .tr,
-                                                                          style: robotoMedium.copyWith(
-                                                                            color: Theme.of(
-                                                                              context,
-                                                                            ).primaryColor,
-                                                                            fontSize:
-                                                                                Dimensions.fontSizeDefault,
-                                                                          ),
+                                                                          fontSize:
+                                                                              Dimensions.fontSizeDefault,
                                                                         ),
                                                                       ),
                                                                     ),
-                                                                    ExtraPackagingWidget(
-                                                                      cartController:
-                                                                          cartController,
-                                                                    ),
-                                                                    !ResponsiveHelper.isDesktop(
-                                                                          context,
+                                                                  ),
+                                                                  ExtraPackagingWidget(
+                                                                    cartController:
+                                                                        cartController,
+                                                                  ),
+                                                                  !ResponsiveHelper.isDesktop(
+                                                                        context,
+                                                                      )
+                                                                      ? suggestedItemView(
+                                                                          cartController
+                                                                              .cartList,
                                                                         )
-                                                                        ? suggestedItemView(
-                                                                            cartController.cartList,
-                                                                          )
-                                                                        : const SizedBox(),
-                                                                  ],
-                                                                ),
+                                                                      : const SizedBox(),
+                                                                ],
                                                               ),
-                                                              const SizedBox(
-                                                                height: Dimensions
-                                                                    .paddingSizeSmall,
-                                                              ),
-                                                              !ResponsiveHelper.isDesktop(
-                                                                    context,
+                                                            ),
+                                                            const SizedBox(
+                                                              height: Dimensions
+                                                                  .paddingSizeSmall,
+                                                            ),
+                                                            !ResponsiveHelper.isDesktop(
+                                                                  context,
+                                                                )
+                                                                ? pricingView(
+                                                                    cartController,
+                                                                    cartController
+                                                                        .cartList[0]
+                                                                        .item!,
                                                                   )
-                                                                  ? pricingView(
-                                                                      cartController,
-                                                                      cartController
-                                                                          .cartList[0]
-                                                                          .item!,
-                                                                    )
-                                                                  : const SizedBox(),
-                                                            ],
-                                                          ),
+                                                                : const SizedBox(),
+                                                          ],
                                                         ),
-                                                  ResponsiveHelper.isDesktop(
-                                                        context,
-                                                      )
-                                                      ? const SizedBox(
-                                                          width: Dimensions
-                                                              .paddingSizeSmall,
-                                                        )
-                                                      : const SizedBox(),
-                                                  ResponsiveHelper.isDesktop(
-                                                        context,
-                                                      )
-                                                      ? Expanded(
-                                                          flex: 4,
-                                                          child: pricingView(
-                                                            cartController,
-                                                            cartController
-                                                                .cartList[0]
-                                                                .item!,
-                                                          ),
-                                                        )
-                                                      : const SizedBox(),
-                                                ],
-                                              ),
-                                              ResponsiveHelper.isDesktop(
-                                                    context,
-                                                  )
-                                                  ? WebSuggestedItemViewWidget(
-                                                      cartList: cartController
-                                                          .cartList,
+                                                      ),
+                                                ResponsiveHelper.isDesktop(
+                                                      context,
                                                     )
-                                                  : const SizedBox(),
-                                              const SizedBox(
-                                                height: Dimensions
-                                                    .paddingSizeExtraOverLarge,
-                                              ),
-                                            ],
-                                          ),
+                                                    ? const SizedBox(
+                                                        width: Dimensions
+                                                            .paddingSizeSmall,
+                                                      )
+                                                    : const SizedBox(),
+                                                ResponsiveHelper.isDesktop(
+                                                      context,
+                                                    )
+                                                    ? Expanded(
+                                                        flex: 4,
+                                                        child: pricingView(
+                                                          cartController,
+                                                          cartController
+                                                              .cartList[0]
+                                                              .item!,
+                                                        ),
+                                                      )
+                                                    : const SizedBox(),
+                                              ],
+                                            ),
+                                            ResponsiveHelper.isDesktop(context)
+                                                ? WebSuggestedItemViewWidget(
+                                                    cartList:
+                                                        cartController.cartList,
+                                                  )
+                                                : const SizedBox(),
+                                            const SizedBox(
+                                              height: Dimensions
+                                                  .paddingSizeExtraOverLarge,
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
@@ -923,9 +935,11 @@ class _CartScreenState extends State<CartScreen> {
                               ],
                             ),
                             onIsExtendedCallback: () {
+                              Get.find<CartController>().setExpanded(true);
                               _getExpandedBottomSheetHeight();
                             },
                             onIsContractedCallback: () {
+                              Get.find<CartController>().setExpanded(false);
                               setState(() {
                                 _height = 0;
                               });
@@ -949,10 +963,8 @@ class _CartScreenState extends State<CartScreen> {
                                     child: Column(
                                       children: [
                                         Container(
-                                          padding: const EdgeInsets.only(
-                                            left: Dimensions.paddingSizeSmall,
-                                            right: Dimensions.paddingSizeSmall,
-                                            top: Dimensions.paddingSizeSmall,
+                                          padding: const EdgeInsets.all(
+                                            Dimensions.paddingSizeSmall,
                                           ),
                                           decoration: BoxDecoration(
                                             color: Theme.of(context).cardColor,
@@ -1106,7 +1118,14 @@ class _CartScreenState extends State<CartScreen> {
                                                           .configModel
                                                           ?.taxIncluded ==
                                                       1;
-                                                  num orderAmount = (cartController.itemPrice - cartController.itemDiscountPrice) + cartController.variationPrice + cartController.addOns;
+                                                  num orderAmount =
+                                                      (cartController
+                                                              .itemPrice -
+                                                          cartController
+                                                              .itemDiscountPrice) +
+                                                      cartController
+                                                          .variationPrice +
+                                                      cartController.addOns;
                                                   num tax = 0;
                                                   if (taxPercent > 0) {
                                                     if (taxIncluded) {
@@ -1129,7 +1148,7 @@ class _CartScreenState extends State<CartScreen> {
                                                         );
                                                   }
 
-                                                  if (tax <= 0) {
+                                                  if (tax <= 0 || taxIncluded) {
                                                     return const SizedBox();
                                                   }
 
@@ -1145,7 +1164,7 @@ class _CartScreenState extends State<CartScreen> {
                                                               .spaceBetween,
                                                       children: [
                                                         Text(
-                                                          '${'vat_tax'.tr} ${taxIncluded ? 'tax_included'.tr : ''} ($taxPercent%)',
+                                                          '${taxIncluded ? 'vat_included'.tr : 'vat_tax'.tr} ($taxPercent%)',
                                                           style: robotoRegular,
                                                         ),
                                                         PriceConverter.convertAnimationPrice(
@@ -1181,12 +1200,22 @@ class _CartScreenState extends State<CartScreen> {
                                                         currentPosition:
                                                             _currentGpsPosition,
                                                       );
-                                                  final userAddress = _resolveSelectedAddress(
-                                                    addressList: addressList,
-                                                    checkoutController: checkoutController,
-                                                    store: store,
-                                                  );
-                                                  num orderAmount = (cartController.itemPrice - cartController.itemDiscountPrice) + cartController.variationPrice + cartController.addOns;
+                                                  final userAddress =
+                                                      _resolveSelectedAddress(
+                                                        addressList:
+                                                            addressList,
+                                                        checkoutController:
+                                                            checkoutController,
+                                                        store: store,
+                                                      );
+                                                  num orderAmount =
+                                                      (cartController
+                                                              .itemPrice -
+                                                          cartController
+                                                              .itemDiscountPrice) +
+                                                      cartController
+                                                          .variationPrice +
+                                                      cartController.addOns;
                                                   num rawDelivery =
                                                       _calculateOriginalDeliveryCharge(
                                                         store: store,
@@ -1195,134 +1224,139 @@ class _CartScreenState extends State<CartScreen> {
                                                         extraCharge:
                                                             extraCharge,
                                                       );
-                                                  final bool isCalculatingDelivery =
+                                                  final bool
+                                                  isCalculatingDelivery =
                                                       (distance == null ||
-                                                          distance == -1 ||
-                                                          checkoutController
-                                                              .isAddressLoading);
+                                                      distance == -1 ||
+                                                      checkoutController
+                                                          .isAddressLoading);
 
                                                   bool isFree =
                                                       !isCalculatingDelivery &&
-                                                          _checkIsFreeDelivery(
-                                                            store: store,
-                                                            distance: distance,
-                                                            orderAmount:
-                                                                orderAmount,
-                                                          );
+                                                      _checkIsFreeDelivery(
+                                                        store: store,
+                                                        distance: distance,
+                                                        orderAmount:
+                                                            orderAmount,
+                                                      );
                                                   num deliveryCharge = isFree
                                                       ? 0
                                                       : (rawDelivery >= 0
-                                                          ? rawDelivery
-                                                          : 0);
+                                                            ? rawDelivery
+                                                            : 0);
 
-                                                  return Column(
-                                                    children: [
-                                                      Row(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .spaceBetween,
-                                                        children: [
-                                                          Text(
-                                                            'delivery_fee'.tr,
-                                                            style:
-                                                                robotoRegular,
-                                                          ),
-                                                          isCalculatingDelivery
-                                                              ? Row(
-                                                                  mainAxisSize:
-                                                                      MainAxisSize
-                                                                          .min,
-                                                                  children: [
-                                                                    SizedBox(
-                                                                      width: 12,
-                                                                      height:
-                                                                          12,
-                                                                      child: CircularProgressIndicator(
-                                                                        strokeWidth:
-                                                                            1.5,
-                                                                        color: Theme.of(
-                                                                          context,
-                                                                        ).disabledColor,
-                                                                      ),
-                                                                    ),
-                                                                    const SizedBox(
-                                                                      width: 6,
-                                                                    ),
-                                                                    Text(
-                                                                      'calculating'
-                                                                          .tr,
-                                                                      style: robotoRegular.copyWith(
-                                                                        color: Theme.of(
-                                                                          context,
-                                                                        ).disabledColor,
-                                                                      ),
-                                                                    ),
-                                                                  ],
-                                                                )
-                                                              : (isFree ||
-                                                                      (rawDelivery ==
-                                                                              0 &&
-                                                                          !isCalculatingDelivery))
-                                                                  ? Text(
-                                                                      'free'.tr,
-                                                                      style: robotoRegular.copyWith(
-                                                                        color: Colors
-                                                                            .green,
-                                                                        fontWeight:
-                                                                            FontWeight
-                                                                                .w600,
-                                                                      ),
-                                                                    )
-                                                                  : PriceConverter.convertAnimationPrice(
-                                                                      deliveryCharge,
-                                                                      textStyle:
-                                                                          robotoRegular,
-                                                                    ),
-                                                        ],
-                                                      ),
-                                                      if ((splashController
-                                                                  .configModel
-                                                                  ?.additionalChargeStatus ??
-                                                              false) &&
-                                                          (splashController
-                                                                      .configModel
-                                                                      ?.additionCharge !=
-                                                                  null &&
-                                                              (splashController
-                                                                          .configModel
-                                                                          ?.additionCharge ??
-                                                                      0) >
-                                                                  0)) ...[
-                                                        const SizedBox(
-                                                          height: Dimensions
-                                                              .paddingSizeSmall,
-                                                        ),
+                                                  return const SizedBox();
+                                                  if (false)
+                                                    return Column(
+                                                      children: [
                                                         Row(
                                                           mainAxisAlignment:
                                                               MainAxisAlignment
                                                                   .spaceBetween,
                                                           children: [
                                                             Text(
-                                                              splashController
-                                                                      .configModel
-                                                                      ?.additionalChargeName ??
-                                                                  'additional_charge'
-                                                                      .tr,
+                                                              'delivery_fee'.tr,
                                                               style:
                                                                   robotoRegular,
                                                             ),
-                                                            PriceConverter.convertAnimationPrice(
-                                                              splashController
-                                                                  .configModel
-                                                                  ?.additionCharge,
-                                                              textStyle:
-                                                                  robotoRegular,
-                                                            ),
+                                                            isCalculatingDelivery
+                                                                ? Row(
+                                                                    mainAxisSize:
+                                                                        MainAxisSize
+                                                                            .min,
+                                                                    children: [
+                                                                      SizedBox(
+                                                                        width:
+                                                                            12,
+                                                                        height:
+                                                                            12,
+                                                                        child: CircularProgressIndicator(
+                                                                          strokeWidth:
+                                                                              1.5,
+                                                                          color: Theme.of(
+                                                                            context,
+                                                                          ).disabledColor,
+                                                                        ),
+                                                                      ),
+                                                                      const SizedBox(
+                                                                        width:
+                                                                            6,
+                                                                      ),
+                                                                      Text(
+                                                                        'calculating'
+                                                                            .tr,
+                                                                        style: robotoRegular.copyWith(
+                                                                          color: Theme.of(
+                                                                            context,
+                                                                          ).disabledColor,
+                                                                        ),
+                                                                      ),
+                                                                    ],
+                                                                  )
+                                                                : (isFree ||
+                                                                      (rawDelivery ==
+                                                                              0 &&
+                                                                          !isCalculatingDelivery))
+                                                                ? Text(
+                                                                    'free'.tr,
+                                                                    style: robotoRegular.copyWith(
+                                                                      color: Colors
+                                                                          .green,
+                                                                      fontWeight:
+                                                                          FontWeight
+                                                                              .w600,
+                                                                    ),
+                                                                  )
+                                                                : PriceConverter.convertAnimationPrice(
+                                                                    deliveryCharge,
+                                                                    textStyle:
+                                                                        robotoRegular,
+                                                                  ),
                                                           ],
                                                         ),
+                                                        if ((splashController
+                                                                    .configModel
+                                                                    ?.additionalChargeStatus ??
+                                                                false) &&
+                                                            (splashController
+                                                                        .configModel
+                                                                        ?.additionCharge !=
+                                                                    null &&
+                                                                (splashController
+                                                                            .configModel
+                                                                            ?.additionCharge ??
+                                                                        0) >
+                                                                    0)) ...[
+                                                          const SizedBox(
+                                                            height: Dimensions
+                                                                .paddingSizeSmall,
+                                                          ),
+                                                          Row(
+                                                            mainAxisAlignment:
+                                                                MainAxisAlignment
+                                                                    .spaceBetween,
+                                                            children: [
+                                                              Text(
+                                                                splashController
+                                                                        .configModel
+                                                                        ?.additionalChargeName ??
+                                                                    'additional_charge'
+                                                                        .tr,
+                                                                style:
+                                                                    robotoRegular,
+                                                              ),
+                                                              PriceConverter.convertAnimationPrice(
+                                                                splashController
+                                                                    .configModel
+                                                                    ?.additionCharge,
+                                                                textStyle:
+                                                                    robotoRegular,
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ],
                                                       ],
-                                                    ],
-                                                  );
+                                                    );
                                                 },
                                               ),
                                             ],
@@ -1342,22 +1376,14 @@ class _CartScreenState extends State<CartScreen> {
                               ),
                       ],
                     )
-                  : RefreshIndicator(
-                      onRefresh: () async {
-                        await Get.find<SplashController>().getConfigData(
-                          fromCountry: true,
-                        );
-                        await Get.find<CartController>().getCartDataOnline();
-                      },
-                      child: SingleChildScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        child: SizedBox(
-                          height: context.height * 0.8,
-                          child: const NoDataScreen(
-                            isCart: true,
-                            text: '',
-                            showFooter: true,
-                          ),
+                  : SingleChildScrollView(
+                      physics: const ClampingScrollPhysics(),
+                      child: SizedBox(
+                        height: context.height * 0.8,
+                        child: const NoDataScreen(
+                          isCart: true,
+                          text: '',
+                          showFooter: true,
                         ),
                       ),
                     );
@@ -1393,7 +1419,7 @@ class _CartScreenState extends State<CartScreen> {
         builder: (storeController) {
           return Column(
             children: [
-              _addressView(context),
+              const SizedBox(),
 
               ResponsiveHelper.isDesktop(context)
                   ? ExtraPackagingWidget(cartController: cartController)
@@ -1680,7 +1706,7 @@ class _CartScreenState extends State<CartScreen> {
                                 tax = PriceConverter.toFixed(tax);
                               }
 
-                              if (tax <= 0) {
+                              if (tax <= 0 || taxIncluded) {
                                 return const SizedBox();
                               }
 
@@ -1693,7 +1719,7 @@ class _CartScreenState extends State<CartScreen> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      '${'vat_tax'.tr} ${taxIncluded ? 'tax_included'.tr : ''} ($taxPercent%)',
+                                      '${taxIncluded ? 'vat_included'.tr : 'vat_tax'.tr} ($taxPercent%)',
                                       style: robotoRegular,
                                     ),
                                     PriceConverter.convertAnimationPrice(
@@ -1719,12 +1745,11 @@ class _CartScreenState extends State<CartScreen> {
                                 store: store,
                                 currentPosition: _currentGpsPosition,
                               );
-                              final userAddress =
-                                  _resolveSelectedAddress(
-                                    addressList: addressList,
-                                    checkoutController: checkoutController,
-                                    store: store,
-                                  );
+                              final userAddress = _resolveSelectedAddress(
+                                addressList: addressList,
+                                checkoutController: checkoutController,
+                                store: store,
+                              );
 
                               num orderAmount =
                                   (cartController.itemPrice -
@@ -1739,11 +1764,13 @@ class _CartScreenState extends State<CartScreen> {
                                     extraCharge: extraCharge,
                                   );
 
-                              final bool isCalculatingDelivery = (distance == null ||
+                              final bool isCalculatingDelivery =
+                                  (distance == null ||
                                   distance == -1 ||
                                   checkoutController.isAddressLoading);
 
-                              bool isFree = !isCalculatingDelivery &&
+                              bool isFree =
+                                  !isCalculatingDelivery &&
                                   _checkIsFreeDelivery(
                                     store: store,
                                     distance: distance,
@@ -1753,94 +1780,97 @@ class _CartScreenState extends State<CartScreen> {
                                   ? 0
                                   : (rawDelivery >= 0 ? rawDelivery : 0);
 
-                              return Column(
-                                children: [
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        'delivery_fee'.tr,
-                                        style: robotoRegular,
-                                      ),
-                                      isCalculatingDelivery
-                                          ? Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                SizedBox(
-                                                  width: 12,
-                                                  height: 12,
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                        strokeWidth: 1.5,
-                                                        color: Theme.of(
-                                                          context,
-                                                        ).disabledColor,
-                                                      ),
-                                                ),
-                                                const SizedBox(width: 6),
-                                                Text(
-                                                  'calculating'.tr,
-                                                  style: robotoRegular.copyWith(
-                                                    color: Theme.of(
-                                                      context,
-                                                    ).disabledColor,
-                                                  ),
-                                                ),
-                                              ],
-                                            )
-                                          : (isFree ||
-                                                  (rawDelivery == 0 &&
-                                                      !isCalculatingDelivery))
-                                          ? Text(
-                                              'free'.tr,
-                                              style: robotoRegular.copyWith(
-                                                color: Colors.green,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            )
-                                          : PriceConverter.convertAnimationPrice(
-                                              deliveryCharge,
-                                              textStyle: robotoRegular,
-                                            ),
-                                    ],
-                                  ),
-                                  if ((splashController
-                                              .configModel
-                                              ?.additionalChargeStatus ??
-                                          false) &&
-                                      (splashController
-                                                  .configModel
-                                                  ?.additionCharge !=
-                                              null &&
-                                          (splashController
-                                                      .configModel
-                                                      ?.additionCharge ??
-                                                  0) >
-                                              0)) ...[
-                                    const SizedBox(height: 10),
+                              return const SizedBox();
+                              if (false)
+                                return Column(
+                                  children: [
                                     Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
-                                          splashController
-                                                  .configModel
-                                                  ?.additionalChargeName ??
-                                              'additional_charge'.tr,
+                                          'delivery_fee'.tr,
                                           style: robotoRegular,
                                         ),
-                                        PriceConverter.convertAnimationPrice(
-                                          splashController
-                                              .configModel
-                                              ?.additionCharge,
-                                          textStyle: robotoRegular,
-                                        ),
+                                        isCalculatingDelivery
+                                            ? Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  SizedBox(
+                                                    width: 12,
+                                                    height: 12,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                          strokeWidth: 1.5,
+                                                          color: Theme.of(
+                                                            context,
+                                                          ).disabledColor,
+                                                        ),
+                                                  ),
+                                                  const SizedBox(width: 6),
+                                                  Text(
+                                                    'calculating'.tr,
+                                                    style: robotoRegular
+                                                        .copyWith(
+                                                          color: Theme.of(
+                                                            context,
+                                                          ).disabledColor,
+                                                        ),
+                                                  ),
+                                                ],
+                                              )
+                                            : (isFree ||
+                                                  (rawDelivery == 0 &&
+                                                      !isCalculatingDelivery))
+                                            ? Text(
+                                                'free'.tr,
+                                                style: robotoRegular.copyWith(
+                                                  color: Colors.green,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              )
+                                            : PriceConverter.convertAnimationPrice(
+                                                deliveryCharge,
+                                                textStyle: robotoRegular,
+                                              ),
                                       ],
                                     ),
+                                    if ((splashController
+                                                .configModel
+                                                ?.additionalChargeStatus ??
+                                            false) &&
+                                        (splashController
+                                                    .configModel
+                                                    ?.additionCharge !=
+                                                null &&
+                                            (splashController
+                                                        .configModel
+                                                        ?.additionCharge ??
+                                                    0) >
+                                                0)) ...[
+                                      const SizedBox(height: 10),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            splashController
+                                                    .configModel
+                                                    ?.additionalChargeName ??
+                                                'additional_charge'.tr,
+                                            style: robotoRegular,
+                                          ),
+                                          PriceConverter.convertAnimationPrice(
+                                            splashController
+                                                .configModel
+                                                ?.additionCharge,
+                                            textStyle: robotoRegular,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                   ],
-                                ],
-                              );
+                                );
                             },
                           ),
                         ],
@@ -1984,7 +2014,8 @@ AddressModel? _resolveSelectedAddress({
   }
 
   // 2. Check if user's saved/preferred address in sharedPref exists in addressList
-  AddressModel? currentPrefAddress = AddressHelper.getUserAddressFromSharedPref();
+  AddressModel? currentPrefAddress =
+      AddressHelper.getUserAddressFromSharedPref();
   if (currentPrefAddress != null) {
     int foundIdx = addressList.indexWhere(
       (element) =>
@@ -2047,11 +2078,15 @@ List<AddressModel> _getAddressList({
     address.sort((a, b) {
       // 1. Deliverable addresses in store zone come first
       if (store?.zoneId != null) {
-        bool aInZone = (a.zoneIds != null && a.zoneIds!.contains(store!.zoneId)) ||
-            (a.zoneData != null && a.zoneData!.any((z) => z.id == store!.zoneId)) ||
+        bool aInZone =
+            (a.zoneIds != null && a.zoneIds!.contains(store!.zoneId)) ||
+            (a.zoneData != null &&
+                a.zoneData!.any((z) => z.id == store!.zoneId)) ||
             (a.zoneId == store!.zoneId);
-        bool bInZone = (b.zoneIds != null && b.zoneIds!.contains(store!.zoneId)) ||
-            (b.zoneData != null && b.zoneData!.any((z) => z.id == store!.zoneId)) ||
+        bool bInZone =
+            (b.zoneIds != null && b.zoneIds!.contains(store!.zoneId)) ||
+            (b.zoneData != null &&
+                b.zoneData!.any((z) => z.id == store!.zoneId)) ||
             (b.zoneId == store!.zoneId);
         if (aInZone && !bInZone) return -1;
         if (!aInZone && bInZone) return 1;
@@ -2123,10 +2158,32 @@ num _calculateOriginalDeliveryCharge({
     perKmCharge = store.perKmShippingCharge ?? 0;
     minimumCharge = store.minimumShippingCharge ?? 0;
     maximumCharge = store.maximumShippingCharge;
-  } else if (distance != null && distance != -1 && moduleData != null) {
-    perKmCharge = moduleData.perKmShippingCharge ?? 0;
-    minimumCharge = moduleData.minimumShippingCharge ?? 0;
-    maximumCharge = moduleData.maximumShippingCharge;
+  } else {
+    if (distance != null && distance != -1) {
+      final configModel = Get.find<SplashController>().configModel;
+      if (configModel?.deliveryChargeDistance != null &&
+          configModel?.deliveryChargeAmount != null &&
+          distance <= configModel!.deliveryChargeDistance!) {
+        deliveryCharge = configModel.deliveryChargeAmount!;
+        if (store.selfDeliverySystem == 0 && extraCharge != null) {
+          deliveryCharge = deliveryCharge + extraCharge;
+        }
+        num finalFixedFee = PriceConverter.toFixed(deliveryCharge);
+        if (kDebugMode) {
+          debugPrint(
+            '🚚 [CART_DELIVERY_FEE_CALC] Config Fixed Delivery Charge: ${configModel.deliveryChargeAmount} ﷼ | '
+            'ExtraVehicleCharge: ${extraCharge ?? 0} ﷼ => '
+            'DeliveryFee: $finalFixedFee ﷼',
+          );
+        }
+        return finalFixedFee;
+      }
+    }
+    if (distance != null && distance != -1 && moduleData != null) {
+      perKmCharge = moduleData.perKmShippingCharge ?? 0;
+      minimumCharge = moduleData.minimumShippingCharge ?? 0;
+      maximumCharge = moduleData.maximumShippingCharge;
+    }
   }
 
   if (maximumCharge == null || maximumCharge == 0) {
@@ -2282,7 +2339,8 @@ class CheckoutButton extends StatelessWidget {
                   cartController.variationPrice +
                   cartController.addOns;
               bool isStoreFree = FreeDeliveryHelper.isFreeDelivery(store);
-              bool isFree = !isCalculating &&
+              bool isFree =
+                  !isCalculating &&
                   _checkIsFreeDelivery(
                     store: store,
                     distance: distance,
@@ -2315,9 +2373,11 @@ class CheckoutButton extends StatelessWidget {
                               0))
                   ? (splashController.configModel?.additionCharge ?? 0)
                   : 0;
-              num itemSubTotal = (cartController.itemPrice - cartController.itemDiscountPrice)
-                  + cartController.variationPrice
-                  + cartController.addOns;
+              num itemSubTotal =
+                  (cartController.itemPrice -
+                      cartController.itemDiscountPrice) +
+                  cartController.variationPrice +
+                  cartController.addOns;
 
               num finalTotal =
                   itemSubTotal +
@@ -2425,7 +2485,7 @@ class CheckoutButton extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'total_amount'.tr,
+                              'subtotal'.tr,
                               style: robotoBold.copyWith(
                                 color: ResponsiveHelper.isDesktop(context)
                                     ? Theme.of(
@@ -2435,6 +2495,14 @@ class CheckoutButton extends StatelessWidget {
                                 fontSize: Dimensions.fontSizeDefault,
                               ),
                             ),
+                            if (taxIncluded && tax > 0)
+                              Text(
+                                '(${'vat_included'.tr})',
+                                style: robotoRegular.copyWith(
+                                  fontSize: Dimensions.fontSizeExtraSmall,
+                                  color: Theme.of(context).primaryColor,
+                                ),
+                              ),
                             if (isFree && !isCalculating)
                               Text(
                                 'free_delivery'.tr,
@@ -2454,7 +2522,7 @@ class CheckoutButton extends StatelessWidget {
                                 ),
                               )
                             : PriceConverter.convertAnimationPrice(
-                                finalTotal,
+                                cartController.subTotal,
                                 textStyle: robotoBold.copyWith(
                                   color: Theme.of(context).primaryColor,
                                   fontSize: Dimensions.fontSizeLarge,
@@ -2623,7 +2691,7 @@ class CheckoutButton extends StatelessWidget {
                   // */
                   SafeArea(
                     child: CustomButton(
-                      buttonText: 'confirm_delivery_details'.tr,
+                      buttonText: 'proceed_to_checkout'.tr,
                       isLoading: isCalculating,
                       fontSize: ResponsiveHelper.isDesktop(context)
                           ? Dimensions.fontSizeSmall

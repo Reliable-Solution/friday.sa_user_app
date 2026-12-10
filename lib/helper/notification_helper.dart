@@ -294,52 +294,49 @@ class NotificationHelper {
     FlutterLocalNotificationsPlugin fln,
   ) async {
     if (!GetPlatform.isIOS) {
-      String? title;
-      String? body;
-      String? orderID;
-      String? image;
-      NotificationBodyModel notificationBody = convertNotification(
-        message.data,
-      );
+      try {
+        String? title = message.data['title'] ?? message.notification?.title;
+        String body = message.data['body'] ?? message.notification?.body ?? '';
+        String? orderID = message.data['order_id'];
+        String? image =
+            (message.data['image'] != null && message.data['image'].isNotEmpty)
+            ? message.data['image'].startsWith('http')
+                  ? message.data['image']
+                  : '${AppConstants.baseUrl}/storage/app/public/notification/${message.data['image']}'
+            : null;
+        NotificationBodyModel notificationBody = convertNotification(
+          message.data,
+        );
 
-      title = message.data['title'];
-      body = message.data['body'];
-      orderID = message.data['order_id'];
-      image =
-          (message.data['image'] != null && message.data['image'].isNotEmpty)
-          ? message.data['image'].startsWith('http')
-                ? message.data['image']
-                : '${AppConstants.baseUrl}/storage/app/public/notification/${message.data['image']}'
-          : null;
-
-      if (image != null && image.isNotEmpty) {
-        try {
-          await showBigPictureNotificationHiddenLargeIcon(
-            title,
-            body,
-            orderID,
-            notificationBody,
-            image,
-            fln,
-          );
-        } catch (e) {
+        if (image != null && image.isNotEmpty) {
+          try {
+            await showBigPictureNotificationHiddenLargeIcon(
+              title,
+              body,
+              orderID,
+              notificationBody,
+              image,
+              fln,
+            );
+          } catch (e) {
+            await showBigTextNotification(
+              title,
+              body,
+              orderID,
+              notificationBody,
+              fln,
+            );
+          }
+        } else {
           await showBigTextNotification(
             title,
-            body!,
+            body,
             orderID,
             notificationBody,
             fln,
           );
         }
-      } else {
-        await showBigTextNotification(
-          title,
-          body!,
-          orderID,
-          notificationBody,
-          fln,
-        );
-      }
+      } catch (_) {}
     }
   }
 
@@ -375,13 +372,13 @@ class NotificationHelper {
 
   static Future<void> showBigTextNotification(
     String? title,
-    String body,
+    String? body,
     String? orderID,
     NotificationBodyModel? notificationBody,
     FlutterLocalNotificationsPlugin fln,
   ) async {
     BigTextStyleInformation bigTextStyleInformation = BigTextStyleInformation(
-      body,
+      body ?? '',
       htmlFormatBigText: true,
       contentTitle: title,
       htmlFormatContentTitle: true,

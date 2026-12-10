@@ -19,6 +19,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onVegFilterTap,
     this.type,
     this.actionWidget,
+    this.centerTitle,
   });
   final String title;
   final bool backButton;
@@ -28,6 +29,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? type;
   final String? leadingIcon;
   final Widget? actionWidget;
+  final bool? centerTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +44,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                 color: Theme.of(context).textTheme.bodyLarge!.color,
               ),
             ),
-            centerTitle: true,
+            centerTitle: centerTitle ?? true,
             leading: backButton
                 ? Center(
                     child: InkWell(
@@ -58,7 +60,9 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                           color: Theme.of(context).primaryColor,
                           boxShadow: [
                             BoxShadow(
-                              color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                              color: Theme.of(
+                                context,
+                              ).primaryColor.withValues(alpha: 0.3),
                               blurRadius: 4,
                               offset: const Offset(0, 1.5),
                             ),
@@ -66,7 +70,12 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                         ),
                         alignment: Alignment.center,
                         child: leadingIcon != null
-                            ? Image.asset(leadingIcon!, height: 18, width: 18, color: Colors.white)
+                            ? Image.asset(
+                                leadingIcon!,
+                                height: 18,
+                                width: 18,
+                                color: Colors.white,
+                              )
                             : const Icon(
                                 Icons.arrow_back,
                                 color: Colors.white,

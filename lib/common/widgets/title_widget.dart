@@ -69,6 +69,7 @@ class TitleWidget extends StatelessWidget {
                         Icons.arrow_forward_ios,
                         size: 11,
                         color: Color(0xFF1B8A29),
+                        textDirection: TextDirection.ltr,
                       ),
                     ],
                   ),

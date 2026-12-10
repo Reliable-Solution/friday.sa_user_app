@@ -406,7 +406,7 @@ class TopSection extends StatelessWidget {
         ])) : const SizedBox(),
         SizedBox(height: !takeAway && !isGuestLoggedIn ? Dimensions.paddingSizeLarge : 0),*/
 
-          /*///delivery section
+          ///delivery section
           DeliverySection(
             checkoutController: checkoutController,
             address: address,
@@ -424,7 +424,7 @@ class TopSection extends StatelessWidget {
                       ? Dimensions.paddingSizeLarge
                       : Dimensions.paddingSizeSmall
                 : 0,
-          ),*/
+          ),
 
           ///delivery instruction
           !takeAway

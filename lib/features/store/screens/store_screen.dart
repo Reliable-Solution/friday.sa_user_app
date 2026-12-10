@@ -68,10 +68,7 @@ class _StoreScreenState extends State<StoreScreen> {
     super.initState();
     Get.find<StoreController>().mainScrollController = scrollController;
 
-    // Immediately clear previous store's data only if opening a DIFFERENT store
-    if (Get.find<StoreController>().store?.id != widget.store?.id) {
-      Get.find<StoreController>().clearStoreDetailData(newStore: widget.store);
-    }
+    Get.find<StoreController>().clearStoreDetailData(newStore: widget.store);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       initDataCall();
@@ -97,11 +94,28 @@ class _StoreScreenState extends State<StoreScreen> {
   void dispose() {
     super.dispose();
     scrollController.dispose();
+    Get.find<StoreController>().clearStoreDetailData();
   }
 
-  Future<void> initDataCall() async {
-    if (Get.find<StoreController>().isSearching) {
-      Get.find<StoreController>().changeSearchStatus(isUpdate: false);
+  Future<void> initDataCall({bool isRefresh = false}) async {
+    final storeController = Get.find<StoreController>();
+    int? currentCategoryId;
+    int? currentSubCategoryId;
+
+    if (isRefresh &&
+        storeController.categoryList.isNotEmpty &&
+        storeController.categoryIndex >= 0 &&
+        storeController.categoryIndex < storeController.categoryList.length) {
+      currentCategoryId = storeController.categoryList[storeController.categoryIndex].id;
+      if (storeController.subCategoryList.isNotEmpty &&
+          storeController.subCategoryIndex >= 0 &&
+          storeController.subCategoryIndex < storeController.subCategoryList.length) {
+        currentSubCategoryId = storeController.subCategoryList[storeController.subCategoryIndex].id;
+      }
+    }
+
+    if (storeController.isSearching) {
+      storeController.changeSearchStatus(isUpdate: false);
     }
 
     if (widget.store != null &&
@@ -129,35 +143,52 @@ class _StoreScreenState extends State<StoreScreen> {
         widget.store ?? Store(id: widget.store?.id),
         widget.fromModule,
         slug: widget.slug,
-      ).then((loadedStore) {
+      ).then((loadedStore) async {
         print("🏬 [STORE SCREEN] ✅ getStoreDetails finished: ${loadedStore?.name} (open: ${loadedStore?.open}, active: ${loadedStore?.active})");
         if (loadedStore != null &&
             (loadedStore.open == 0 || loadedStore.active == false)) {
           Get.back();
           showCustomSnackBar('this_store_is_closed_now'.tr);
+          return;
         }
         Get.find<StoreController>().showButtonAnimation();
-      }),
-    );
 
-    if (storeId != null && storeId > 0) {
-      futures.add(
-        Get.find<CategoryController>()
-            .getStoreCategoryList(true, storeId: storeId.toString())
-            .then((_) {
-          Get.find<StoreController>().setCategoryList();
-          Get.find<StoreController>().setCategoryIndex(0);
-          if (Get.find<StoreController>().categoryList.isEmpty) {
-            Get.find<StoreController>().getStoreItemList(
-              storeId,
+        int? currentStoreId = loadedStore?.id ?? storeId;
+        if (currentStoreId != null && currentStoreId > 0) {
+          await Get.find<CategoryController>()
+              .getStoreCategoryList(true, storeId: currentStoreId.toString());
+          storeController.setCategoryList();
+
+          int restoreIndex = 0;
+          if (isRefresh && currentCategoryId != null && storeController.categoryList.isNotEmpty) {
+            int foundIndex = storeController.categoryList.indexWhere((cat) => cat.id == currentCategoryId);
+            if (foundIndex != -1) {
+              restoreIndex = foundIndex;
+            }
+          }
+
+          storeController.setCategoryIndex(restoreIndex, animate: false);
+
+          if (isRefresh && currentSubCategoryId != null && storeController.subCategoryList.isNotEmpty) {
+            int foundSubIndex = storeController.subCategoryList.indexWhere((sub) => sub.id == currentSubCategoryId);
+            if (foundSubIndex > 0) {
+              storeController.setSubCategoryIndex(foundSubIndex);
+            }
+          }
+
+          if (storeController.categoryList.isEmpty) {
+            storeController.getStoreItemList(
+              currentStoreId,
               1,
               'all',
               false,
             );
           }
-        }),
-      );
+        }
+      }),
+    );
 
+    if (storeId != null && storeId > 0) {
       futures.add(
         Get.find<StoreController>().getStoreBannerList(storeId),
       );
@@ -224,7 +255,7 @@ class _StoreScreenState extends State<StoreScreen> {
                       children: [
                         RefreshIndicator(
                           onRefresh: () async {
-                            await initDataCall();
+                            await initDataCall(isRefresh: true);
                           },
                           child: CustomScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
@@ -256,27 +287,26 @@ class _StoreScreenState extends State<StoreScreen> {
                                            MainAxisAlignment.spaceBetween,
                                       children: [
                                         // Back Button
-                                        InkWell(
-                                          onTap: () => Get.back(),
-                                          child: Container(
-                                            height: 34,
-                                            width: 34,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: Theme.of(context).primaryColor,
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
-                                                  blurRadius: 4,
-                                                  offset: const Offset(0, 1.5),
+                                        ClipOval(
+                                          child: Material(
+                                            color: Colors.transparent,
+                                            child: InkWell(
+                                              customBorder: const CircleBorder(),
+                                              onTap: () => Get.back(),
+                                              child: Container(
+                                                height: 36,
+                                                width: 36,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: Theme.of(context).primaryColor,
                                                 ),
-                                              ],
-                                            ),
-                                            alignment: Alignment.center,
-                                            child: const Icon(
-                                              Icons.arrow_back,
-                                              color: Colors.white,
-                                              size: 18,
+                                                alignment: Alignment.center,
+                                                child: const Icon(
+                                                  Icons.arrow_back,
+                                                  color: Colors.white,
+                                                  size: 20,
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -288,55 +318,44 @@ class _StoreScreenState extends State<StoreScreen> {
                                                 favouriteController
                                                     .wishStoreIdList
                                                     .contains(store!.id);
-                                            return InkWell(
+                                            final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+                                            return GestureDetector(
+                                              behavior: HitTestBehavior.opaque,
                                               onTap: () {
-                                                if (store?.id != null) {
-                                                  if (AuthHelper.isLoggedIn()) {
-                                                    isWished
-                                                        ? favouriteController
-                                                              .removeFromFavouriteList(
-                                                                store!.id,
-                                                                true,
-                                                              )
-                                                        : favouriteController
-                                                              .addToFavouriteList(
-                                                                null,
-                                                                store!.id,
-                                                                true,
-                                                              );
-                                                  } else {
-                                                    showCustomSnackBar(
-                                                      'you_are_not_logged_in'.tr,
-                                                    );
-                                                  }
-                                                }
-                                              },
-                                              child: Container(
-                                                height: 38,
-                                                width: 38,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).cardColor,
-                                                  border: Border.all(
-                                                    color: Colors.grey.shade200,
-                                                  ),
-                                                ),
-                                                alignment: Alignment.center,
-                                                child: Icon(
-                                                  isWished
-                                                      ? Icons.favorite
-                                                      : Icons.favorite_border,
-                                                  color: isWished
-                                                      ? Theme.of(
-                                                          context,
-                                                        ).primaryColor
-                                                      : Colors.black87,
-                                                  size: 20,
-                                                ),
-                                              ),
-                                            );
+                                                 if (store?.id != null) {
+                                                   if (AuthHelper.isLoggedIn()) {
+                                                     isWished
+                                                         ? favouriteController
+                                                               .removeFromFavouriteList(
+                                                                 store!.id,
+                                                                 true,
+                                                               )
+                                                         : favouriteController
+                                                               .addToFavouriteList(
+                                                                 null,
+                                                                 store!.id,
+                                                                 true,
+                                                               );
+                                                   } else {
+                                                     showCustomSnackBar(
+                                                       'you_are_not_logged_in'.tr,
+                                                     );
+                                                   }
+                                                 }
+                                               },
+                                               child: Padding(
+                                                 padding: const EdgeInsets.all(6.0),
+                                                 child: Icon(
+                                                   isWished
+                                                       ? Icons.favorite
+                                                       : Icons.favorite_border,
+                                                   color: isWished
+                                                       ? Theme.of(context).primaryColor
+                                                       : (isDarkMode ? Colors.white : Colors.black87),
+                                                   size: 24,
+                                                 ),
+                                               ),
+                                             );
                                           },
                                         ),
                                       ],

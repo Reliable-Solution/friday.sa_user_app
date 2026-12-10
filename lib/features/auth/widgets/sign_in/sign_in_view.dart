@@ -232,6 +232,7 @@ class _SignInViewState extends State<SignInView> {
     String countryDialCode,
     CentralizeLoginType loginType,
   ) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     String phone = _phoneController.text.trim();
     String numberWithCountryCode = countryDialCode + phone;
     PhoneValid phoneValid = await CustomValidator.isPhoneValid(
@@ -273,6 +274,7 @@ class _SignInViewState extends State<SignInView> {
     AuthController authController,
     CentralizeLoginType loginType,
   ) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     String phone = _phoneController.text.trim();
     String password = _passwordController.text.trim();
     String numberWithCountryCode = authController.countryDialCode + phone;

@@ -210,6 +210,7 @@ class WebItemWidget extends StatelessWidget {
                                           item: item!,
                                           index: index,
                                           isCompact: true,
+                                          isOutOfStock: isOutOfStock || !isAvailable,
                                         ),
                                       ),
                                 (isAvailable && !isOutOfStock)

@@ -568,6 +568,8 @@ class LocationController extends GetxController implements GetxService {
   ) async {
     if (text.isNotEmpty) {
       _predictionList = await locationServiceInterface.searchLocation(text);
+    } else {
+      _predictionList = [];
     }
     return _predictionList;
   }
@@ -581,45 +583,50 @@ class LocationController extends GetxController implements GetxService {
   }
 
   Future<bool> checkLocationActive() async {
-    bool isActiveLocation = await Geolocator.isLocationServiceEnabled();
+    try {
+      bool isActiveLocation = await Geolocator.isLocationServiceEnabled();
 
-    if (isActiveLocation) {
-      Position myPosition = await locationServiceInterface.getPosition(
-        null,
-        LatLng(
-          double.parse(
-            Get.find<SplashController>().configModel!.defaultLocation!.lat ??
-                '0',
-          ),
-          double.parse(
-            Get.find<SplashController>().configModel!.defaultLocation!.lng ??
-                '0',
-          ),
-        ),
-      );
+      if (isActiveLocation) {
+        final config = Get.find<SplashController>().configModel;
+        double defaultLat =
+            double.tryParse(config?.defaultLocation?.lat ?? '0') ?? 0.0;
+        double defaultLng =
+            double.tryParse(config?.defaultLocation?.lng ?? '0') ?? 0.0;
 
-      double distance =
-          Geolocator.distanceBetween(
-            double.parse(
-              AddressHelper.getUserAddressFromSharedPref()!.latitude!,
-            ),
-            double.parse(
-              AddressHelper.getUserAddressFromSharedPref()!.longitude!,
-            ),
-            myPosition.latitude,
-            myPosition.longitude,
-          ) /
-          1000;
+        Position myPosition = await locationServiceInterface.getPosition(
+          null,
+          LatLng(defaultLat, defaultLng),
+        );
 
-      if (kDebugMode) {
-        print('======== distance is : $distance');
-      }
-      if (distance > 1) {
-        return true;
+        AddressModel? userAddress = AddressHelper.getUserAddressFromSharedPref();
+        double? lat = double.tryParse(userAddress?.latitude ?? '');
+        double? lng = double.tryParse(userAddress?.longitude ?? '');
+
+        if (lat == null || lng == null) {
+          return true;
+        }
+
+        double distance =
+            Geolocator.distanceBetween(
+              lat,
+              lng,
+              myPosition.latitude,
+              myPosition.longitude,
+            ) /
+            1000;
+
+        if (kDebugMode) {
+          print('======== distance is : $distance');
+        }
+        if (distance > 1) {
+          return true;
+        } else {
+          return false;
+        }
       } else {
         return false;
       }
-    } else {
+    } catch (_) {
       return false;
     }
   }
@@ -711,8 +718,9 @@ class LocationController extends GetxController implements GetxService {
           Get.toNamed(RouteHelper.getPickMapRoute(page, false));
         } else if (await _locationCheck()) {
           try {
-            AddressModel value = await getCurrentLocation(false)
-                .timeout(const Duration(seconds: 4));
+            AddressModel value = await getCurrentLocation(
+              false,
+            ).timeout(const Duration(seconds: 4));
             if (value.latitude != null &&
                 value.longitude != null &&
                 value.address != null &&

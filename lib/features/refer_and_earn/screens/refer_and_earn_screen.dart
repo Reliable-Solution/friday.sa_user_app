@@ -409,13 +409,9 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                   onTap: () {
                     if (key.currentState?.expansionStatus ==
                         ExpansionStatus.expanded) {
-                      setState(() {
-                        key.currentState!.contract();
-                      });
+                      key.currentState?.contract();
                     } else {
-                      setState(() {
-                        key.currentState!.expand();
-                      });
+                      key.currentState?.expand();
                     }
                   },
                   child: Container(

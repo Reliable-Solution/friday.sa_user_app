@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:just_the_tooltip/just_the_tooltip.dart';
@@ -5,12 +6,12 @@ import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/features/profile/controllers/profile_controller.dart';
 import 'package:friday_sa/features/checkout/controllers/checkout_controller.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
+import 'package:friday_sa/helper/price_converter.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/images.dart';
 import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/custom_button.dart';
-import 'package:friday_sa/common/widgets/custom_image.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
 import 'package:friday_sa/features/payment/widgets/offline_payment_button.dart';
 import 'package:friday_sa/features/checkout/widgets/payment_button_new.dart';
@@ -46,6 +47,7 @@ class _PaymentMethodBottomSheetState extends State<PaymentMethodBottomSheet> {
   bool notHideCod = true;
   bool notHideWallet = true;
   bool notHideDigital = true;
+  bool _isSubmitting = false;
   final JustTheController tooltipController = JustTheController();
 
   @override
@@ -473,7 +475,9 @@ class _PaymentMethodBottomSheetState extends State<PaymentMethodBottomSheet> {
                                         ),
                                         Expanded(
                                           child: Text(
-                                            paymentMethod.getWayTitle ?? '',
+                                            (paymentMethod.getWayTitle != null && paymentMethod.getWayTitle!.trim().isNotEmpty)
+                                                ? paymentMethod.getWayTitle!
+                                                : (paymentMethod.getWay ?? '').toUpperCase(),
                                             style: robotoMedium.copyWith(
                                               fontSize:
                                                   Dimensions.fontSizeDefault,
@@ -482,15 +486,27 @@ class _PaymentMethodBottomSheetState extends State<PaymentMethodBottomSheet> {
                                             maxLines: 1,
                                           ),
                                         ),
-                                        CustomImage(
-                                          height: 20,
-                                          fit: BoxFit.contain,
-                                          image: paymentMethod
-                                                  .getWayImageFullUrl ??
-                                              '',
-                                        ),
                                         const SizedBox(
                                           width: Dimensions.paddingSizeSmall,
+                                        ),
+                                        ConstrainedBox(
+                                          constraints: const BoxConstraints(
+                                            maxHeight: 24,
+                                            maxWidth: 80,
+                                          ),
+                                          child: (paymentMethod.getWayImageFullUrl ?? '').startsWith('http')
+                                              ? CachedNetworkImage(
+                                                  imageUrl: paymentMethod.getWayImageFullUrl!,
+                                                  height: 24,
+                                                  fit: BoxFit.contain,
+                                                  fadeInDuration: Duration.zero,
+                                                  fadeOutDuration: Duration.zero,
+                                                  useOldImageOnUrlChange: true,
+                                                  memCacheHeight: 48,
+                                                  placeholder: (context, url) => const SizedBox(height: 24, width: 40),
+                                                  errorWidget: (context, url, error) => const SizedBox(height: 24, width: 40),
+                                                )
+                                              : const SizedBox(height: 24, width: 40),
                                         ),
                                       ],
                                     ),
@@ -532,15 +548,35 @@ class _PaymentMethodBottomSheetState extends State<PaymentMethodBottomSheet> {
                   bool hasAnyPaymentMethod = hasCod || hasWallet || hasDigital || hasOffline;
 
                   return CustomButton(
+                    isLoading: checkoutController.isLoading,
                     buttonText: !hasAnyPaymentMethod
                         ? 'close'.tr
                         : (widget.buttonText ?? 'select'.tr),
                     onPressed: () {
+                      if (_isSubmitting || checkoutController.isLoading) {
+                        return;
+                      }
                       if (!hasAnyPaymentMethod) {
                         Get.back();
                       } else if (checkoutController.paymentMethodIndex == -1) {
-                        showCustomSnackBar('please_select_payment_method'.tr);
+                        showCustomSnackBar(
+                          'please_select_payment_method'.tr,
+                          getXSnackBar: true,
+                        );
                       } else {
+                        bool isElm = checkoutController.paymentMethodIndex == 2 &&
+                            (checkoutController.digitalPaymentName?.toLowerCase().contains('elm') == true ||
+                                checkoutController.digitalPaymentName?.toLowerCase().contains('dhamen') == true ||
+                                checkoutController.digitalPaymentName?.toLowerCase().contains('apple') == true);
+                        num minSdkAmt = Get.find<SplashController>().configModel?.minimumSdkAmt ?? 5;
+                        if (isElm && widget.totalPrice < minSdkAmt) {
+                          Get.back();
+                          showCustomSnackBar(
+                            '${'minimum_elm_amount_msg'.tr} ${PriceConverter.convertPrice(minSdkAmt)}',
+                          );
+                          return;
+                        }
+                        _isSubmitting = true;
                         Get.back();
                         if (widget.onSelectPayment != null) {
                           widget.onSelectPayment!();

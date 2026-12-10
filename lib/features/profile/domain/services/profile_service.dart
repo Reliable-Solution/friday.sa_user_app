@@ -43,12 +43,10 @@ class ProfileService implements ProfileServiceInterface {
   @override
   Future<XFile?> pickImage(ImageSource source) async {
     XFile? pickedFile;
-    XFile? pickLogo = await ImagePicker().pickImage(
-      source: source,
-    );
+    XFile? pickLogo = await ImagePicker().pickImage(source: source);
     if (pickLogo != null) {
       await pickLogo.length().then((value) {
-        if (value > 2000000) {
+        if (value > 5000000) {
           showCustomSnackBar('please_upload_lower_size_file'.tr);
         } else {
           pickedFile = pickLogo;
@@ -58,5 +56,3 @@ class ProfileService implements ProfileServiceInterface {
     return pickedFile;
   }
 }
-
-

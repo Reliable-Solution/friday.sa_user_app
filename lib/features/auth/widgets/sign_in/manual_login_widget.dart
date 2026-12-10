@@ -143,10 +143,10 @@ class ManualLoginWidget extends StatelessWidget {
                         height: 24,
                         width: 24,
                         child: Checkbox(
-                          side: BorderSide(color: Colors.black.withOpacity(0.4), width: 1.5),
+                          side: BorderSide(color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.35) : Colors.black.withValues(alpha: 0.3), width: 1.5),
                           materialTapTargetSize:
                               MaterialTapTargetSize.shrinkWrap,
-                          activeColor: Colors.black,
+                          activeColor: Theme.of(context).primaryColor,
                           checkColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
@@ -377,12 +377,12 @@ class ManualLoginWidget extends StatelessWidget {
                             width: 24,
                             child: Checkbox(
                                 side: BorderSide(
-                                  color: Colors.black.withOpacity(0.4),
+                                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.35) : Colors.black.withValues(alpha: 0.3),
                                   width: 1.5,
                                 ),
                               materialTapTargetSize:
                                   MaterialTapTargetSize.shrinkWrap,
-                              activeColor: Colors.black,
+                              activeColor: Theme.of(context).primaryColor,
                               checkColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(Dimensions.radiusSmall),

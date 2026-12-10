@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:friday_sa/features/store/controllers/store_controller.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
-import 'package:friday_sa/features/store/controllers/store_controller.dart';
 import 'package:friday_sa/common/models/config_model.dart';
 import 'package:friday_sa/features/checkout/controllers/checkout_controller.dart';
 import 'package:friday_sa/helper/date_converter.dart';
@@ -100,11 +99,10 @@ class _TimeSlotBottomSheetState extends State<TimeSlotBottomSheet> {
                                         checkoutController.selectedDateSlot ==
                                         0,
                                     onTap: () {
+                                      final currentStore = storeController.store ?? checkoutController.store;
                                       checkoutController.updateDateSlot(
                                         0,
-                                        Get.find<StoreController>()
-                                            .store!
-                                            .orderPlaceToScheduleInterval,
+                                        currentStore?.orderPlaceToScheduleInterval,
                                       );
                                     },
                                   ),
@@ -117,11 +115,10 @@ class _TimeSlotBottomSheetState extends State<TimeSlotBottomSheet> {
                                         checkoutController.selectedDateSlot ==
                                         1,
                                     onTap: () {
+                                      final currentStore = storeController.store ?? checkoutController.store;
                                       checkoutController.updateDateSlot(
                                         1,
-                                        Get.find<StoreController>()
-                                            .store!
-                                            .orderPlaceToScheduleInterval,
+                                        currentStore?.orderPlaceToScheduleInterval,
                                       );
                                     },
                                   ),
@@ -138,7 +135,7 @@ class _TimeSlotBottomSheetState extends State<TimeSlotBottomSheet> {
                                           widget.tomorrowClosed))
                                   ? Center(
                                       child: Text(
-                                        widget.module!.showRestaurantText!
+                                        widget.module?.showRestaurantText == true
                                             ? 'restaurant_is_closed'.tr
                                             : 'store_is_closed'.tr,
                                       ),
@@ -174,35 +171,30 @@ class _TimeSlotBottomSheetState extends State<TimeSlotBottomSheet> {
                                                 .timeSlots!
                                                 .length,
                                             itemBuilder: (context, index) {
-                                              String time =
-                                                  (index == 0 &&
-                                                      checkoutController
-                                                              .selectedDateSlot ==
-                                                          0 &&
-                                                      storeController
-                                                          .isStoreOpenNow(
-                                                            storeController
-                                                                .store!
-                                                                .active!,
-                                                            storeController
-                                                                .store!
-                                                                .schedules,
-                                                          ) &&
-                                                      (Get.find<
-                                                                SplashController
-                                                              >()
-                                                              .configModel!
-                                                              .moduleConfig!
-                                                              .module!
-                                                              .orderPlaceToScheduleInterval!
-                                                          ? storeController
-                                                                    .store!
-                                                                    .orderPlaceToScheduleInterval ==
-                                                                0
-                                                          : true))
+                                              final currentStore = storeController.store ?? checkoutController.store;
+                                              bool isStoreOpen = false;
+                                              if (currentStore != null && currentStore.active != null) {
+                                                isStoreOpen = storeController.isStoreOpenNow(
+                                                  currentStore.active ?? false,
+                                                  currentStore.schedules,
+                                                );
+                                              }
+                                              bool orderPlaceIntervalMatch = (Get.find<SplashController>().configModel?.moduleConfig?.module?.orderPlaceToScheduleInterval ?? false)
+                                                  ? (currentStore?.orderPlaceToScheduleInterval == 0)
+                                                  : true;
+
+                                              String time = (index == 0 &&
+                                                      checkoutController.selectedDateSlot == 0 &&
+                                                      isStoreOpen &&
+                                                      orderPlaceIntervalMatch)
                                                   ? 'instance'.tr
-                                                  : '${DateConverter.dateToTimeOnly(checkoutController.timeSlots![index].startTime!)} '
-                                                        '- ${DateConverter.dateToTimeOnly(checkoutController.timeSlots![index].endTime!)}';
+                                                  : (checkoutController.timeSlots != null &&
+                                                          index < checkoutController.timeSlots!.length &&
+                                                          checkoutController.timeSlots![index].startTime != null &&
+                                                          checkoutController.timeSlots![index].endTime != null)
+                                                      ? '${DateConverter.dateToTimeOnly(checkoutController.timeSlots![index].startTime!)} '
+                                                            '- ${DateConverter.dateToTimeOnly(checkoutController.timeSlots![index].endTime!)}'
+                                                      : '';
                                               return SlotWidget(
                                                 title: time,
                                                 isSelected:

@@ -29,12 +29,12 @@ class ConditionCheckBoxWidget extends StatelessWidget {
                   return GetBuilder<AuthController>(
                     builder: (authController) {
                       return Checkbox(
-                        activeColor: Colors.black,
+                        activeColor: Theme.of(context).primaryColor,
                         visualDensity: const VisualDensity(
                           horizontal: -4,
                           vertical: -4,
                         ),
-                        side: BorderSide(color: Colors.black.withOpacity(0.4), width: 1.5),
+                        side: BorderSide(color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.35) : Colors.black.withValues(alpha: 0.3), width: 1.5),
                         checkColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(Dimensions.radiusSmall),

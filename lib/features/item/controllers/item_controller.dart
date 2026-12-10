@@ -775,7 +775,12 @@ class ItemController extends GetxController implements GetxService {
     bool inStore = false,
     bool isCampaign = false,
   }) {
-    if (item!.storeOpen == 0 || item.storeActive == false) {
+    if (item == null || item.id == null) return;
+    CartController cartController = Get.find<CartController>();
+    if (cartController.isItemLoading(item.id!)) {
+      return;
+    }
+    if (item.storeOpen == 0 || item.storeActive == false) {
       showStoreClosedSnackbar();
     } else if (item.storeOpen == null) {
       Get.find<StoreController>()
@@ -785,9 +790,9 @@ class ItemController extends GetxController implements GetxService {
             fromCart: true,
           )
           .then((value) {
-            if (Get.find<StoreController>().store != null &&
-                (Get.find<StoreController>().store!.open == 0 ||
-                    Get.find<StoreController>().store!.active == false)) {
+            store_model.Store? store = value ?? Get.find<StoreController>().store;
+            if (store != null &&
+                (store.open == 0 || store.active == false)) {
               showStoreClosedSnackbar();
             } else {
               _executeAddToCart(item, context, inStore, isCampaign);
@@ -804,11 +809,15 @@ class ItemController extends GetxController implements GetxService {
     bool inStore,
     bool isCampaign,
   ) {
-    if (((item.foodVariations != null && item.foodVariations!.isEmpty) &&
-            item.moduleType == AppConstants.food) ||
-        (item.variations != null &&
-            item.variations!.isEmpty &&
-            item.moduleType != AppConstants.food)) {
+    String moduleType = item.moduleType ??
+        ModuleHelper.getModule()?.moduleType ??
+        ModuleHelper.getCacheModule()?.moduleType ??
+        '';
+    bool hasNoFoodVariations = (item.foodVariations == null || item.foodVariations!.isEmpty);
+    bool hasNoVariations = (item.variations == null || item.variations!.isEmpty);
+
+    if ((hasNoFoodVariations && moduleType == AppConstants.food) ||
+        (hasNoVariations && moduleType != AppConstants.food)) {
       num price = item.price!;
       num discount = item.discount!;
       num discountPrice = PriceConverter.convertWithDiscount(
@@ -840,7 +849,7 @@ class ItemController extends GetxController implements GetxService {
         price.toString(),
         '',
         null,
-        ModuleHelper.getModuleConfig(item.moduleType).newVariation! ? [] : null,
+        (ModuleHelper.getModuleConfig(moduleType).newVariation ?? false) ? [] : null,
         1,
         [],
         [],
@@ -897,7 +906,7 @@ class ItemController extends GetxController implements GetxService {
             .moduleConfig!
             .module!
             .showRestaurantText! ||
-        item.moduleType == AppConstants.food) {
+        moduleType == AppConstants.food) {
       ResponsiveHelper.isMobile(context)
           ? Get.bottomSheet(
               ItemBottomSheet(

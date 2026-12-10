@@ -89,6 +89,7 @@ dependencies:
   dio: ^5.9.0
   date_format: ^2.0.9
   flutter_native_splash: ^2.4.0
+  pinput: ^6.0.2
 
 dev_dependencies:
   flutter_test:

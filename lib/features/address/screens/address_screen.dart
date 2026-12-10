@@ -66,7 +66,9 @@ class _AddressScreenState extends State<AddressScreen> {
                     },
                     child: SingleChildScrollView(
                       controller: scrollController,
-                      physics: const AlwaysScrollableScrollPhysics(),
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: ClampingScrollPhysics(),
+                      ),
                       child: Column(
                         children: [
                           WebScreenTitleWidget(title: 'address'.tr),
@@ -92,194 +94,301 @@ class _AddressScreenState extends State<AddressScreen> {
                                                         context,
                                                       )
                                                       ? const EdgeInsets.symmetric(
-                                                          horizontal: Dimensions.paddingSizeDefault,
-                                                          vertical: Dimensions.paddingSizeSmall,
+                                                          horizontal: Dimensions
+                                                              .paddingSizeDefault,
+                                                          vertical: Dimensions
+                                                              .paddingSizeSmall,
                                                         )
                                                       : EdgeInsets.zero,
                                                   child: Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
                                                     children: [
                                                       // Section header (mobile only)
-                                                      if (!ResponsiveHelper.isDesktop(context)) ...[
+                                                      if (!ResponsiveHelper.isDesktop(
+                                                        context,
+                                                      )) ...[
                                                         Row(
                                                           children: [
                                                             Text(
-                                                              'saved_address'.tr,
+                                                              'saved_address'
+                                                                  .tr,
                                                               style: robotoBold.copyWith(
-                                                                fontSize: Dimensions.fontSizeLarge,
-                                                                color: Theme.of(context).textTheme.bodyLarge!.color,
+                                                                fontSize: Dimensions
+                                                                    .fontSizeLarge,
+                                                                color:
+                                                                    Theme.of(
+                                                                          context,
+                                                                        )
+                                                                        .textTheme
+                                                                        .bodyLarge!
+                                                                        .color,
                                                               ),
                                                             ),
-                                                            const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+                                                            const SizedBox(
+                                                              width: Dimensions
+                                                                  .paddingSizeExtraSmall,
+                                                            ),
                                                             Container(
-                                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                                              padding:
+                                                                  const EdgeInsets.symmetric(
+                                                                    horizontal:
+                                                                        8,
+                                                                    vertical: 3,
+                                                                  ),
                                                               decoration: BoxDecoration(
-                                                                color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                                                                borderRadius: BorderRadius.circular(100),
+                                                                color:
+                                                                    Theme.of(
+                                                                          context,
+                                                                        )
+                                                                        .primaryColor
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.1,
+                                                                        ),
+                                                                borderRadius:
+                                                                    BorderRadius.circular(
+                                                                      100,
+                                                                    ),
                                                               ),
                                                               child: Text(
                                                                 '${addressController.addressList!.length}',
                                                                 style: robotoBold.copyWith(
-                                                                  fontSize: Dimensions.fontSizeExtraSmall + 1,
-                                                                  color: Theme.of(context).primaryColor,
+                                                                  fontSize:
+                                                                      Dimensions
+                                                                          .fontSizeExtraSmall +
+                                                                      1,
+                                                                  color: Theme.of(
+                                                                    context,
+                                                                  ).primaryColor,
                                                                 ),
                                                               ),
                                                             ),
                                                           ],
                                                         ),
-                                                        const SizedBox(height: Dimensions.paddingSizeSmall),
+                                                        const SizedBox(
+                                                          height: Dimensions
+                                                              .paddingSizeSmall,
+                                                        ),
                                                       ],
                                                       // Address list
-                                                      ResponsiveHelper.isDesktop(context)
-                                                      ? GridView.builder(
-                                                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                                            crossAxisSpacing: Dimensions.paddingSizeLarge,
-                                                            mainAxisSpacing: Dimensions.paddingSizeLarge,
-                                                            childAspectRatio: 4,
-                                                            crossAxisCount: 3,
-                                                          ),
-                                                          physics: const NeverScrollableScrollPhysics(),
-                                                          shrinkWrap: true,
-                                                          itemCount: addressController.addressList!.length + 1,
-                                                          itemBuilder: (context, index) {
-                                                            return (index == addressController.addressList!.length)
-                                                                ? Container(
-                                                                    margin: const EdgeInsets.only(
-                                                                      bottom: Dimensions.paddingSizeSmall,
-                                                                    ),
-                                                                    decoration: BoxDecoration(
-                                                                      color: Theme.of(context).cardColor,
-                                                                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                                                      boxShadow: [
-                                                                        BoxShadow(
-                                                                          color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                                                                          blurRadius: 5,
-                                                                          spreadRadius: 1,
+                                                      ResponsiveHelper.isDesktop(
+                                                            context,
+                                                          )
+                                                          ? GridView.builder(
+                                                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                                                crossAxisSpacing:
+                                                                    Dimensions
+                                                                        .paddingSizeLarge,
+                                                                mainAxisSpacing:
+                                                                    Dimensions
+                                                                        .paddingSizeLarge,
+                                                                childAspectRatio:
+                                                                    4,
+                                                                crossAxisCount:
+                                                                    3,
+                                                              ),
+                                                              physics:
+                                                                  const NeverScrollableScrollPhysics(),
+                                                              shrinkWrap: true,
+                                                              itemCount:
+                                                                  addressController
+                                                                      .addressList!
+                                                                      .length +
+                                                                  1,
+                                                              itemBuilder: (context, index) {
+                                                                return (index ==
+                                                                        addressController
+                                                                            .addressList!
+                                                                            .length)
+                                                                    ? Container(
+                                                                        margin: const EdgeInsets.only(
+                                                                          bottom:
+                                                                              Dimensions.paddingSizeSmall,
                                                                         ),
-                                                                      ],
-                                                                    ),
-                                                                    child: CustomInkWell(
-                                                                      onTap: () => Get.toNamed(
-                                                                        RouteHelper.getAddAddressRoute(false, false, 0),
-                                                                      ),
-                                                                      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                                                                      radius: Dimensions.radiusDefault,
-                                                                      child: Column(
-                                                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                                                        children: [
-                                                                          Icon(
-                                                                            Icons.add_circle_outline,
-                                                                            color: Theme.of(context).primaryColor,
+                                                                        decoration: BoxDecoration(
+                                                                          color: Theme.of(
+                                                                            context,
+                                                                          ).cardColor,
+                                                                          borderRadius: BorderRadius.circular(
+                                                                            Dimensions.radiusDefault,
                                                                           ),
-                                                                          const SizedBox(height: Dimensions.paddingSizeSmall),
-                                                                          Text(
-                                                                            'add_new_address'.tr,
-                                                                            style: robotoRegular.copyWith(
-                                                                              color: Theme.of(context).primaryColor,
-                                                                              fontSize: Dimensions.fontSizeSmall,
+                                                                          boxShadow: [
+                                                                            BoxShadow(
+                                                                              color:
+                                                                                  Theme.of(
+                                                                                    context,
+                                                                                  ).primaryColor.withValues(
+                                                                                    alpha: 0.1,
+                                                                                  ),
+                                                                              blurRadius: 5,
+                                                                              spreadRadius: 1,
+                                                                            ),
+                                                                          ],
+                                                                        ),
+                                                                        child: CustomInkWell(
+                                                                          onTap: () => Get.toNamed(
+                                                                            RouteHelper.getAddAddressRoute(
+                                                                              false,
+                                                                              false,
+                                                                              0,
                                                                             ),
                                                                           ),
-                                                                        ],
+                                                                          padding: const EdgeInsets.all(
+                                                                            Dimensions.paddingSizeSmall,
+                                                                          ),
+                                                                          radius:
+                                                                              Dimensions.radiusDefault,
+                                                                          child: Column(
+                                                                            crossAxisAlignment:
+                                                                                CrossAxisAlignment.start,
+                                                                            children: [
+                                                                              Icon(
+                                                                                Icons.add_circle_outline,
+                                                                                color: Theme.of(
+                                                                                  context,
+                                                                                ).primaryColor,
+                                                                              ),
+                                                                              const SizedBox(
+                                                                                height: Dimensions.paddingSizeSmall,
+                                                                              ),
+                                                                              Text(
+                                                                                'add_new_address'.tr,
+                                                                                style: robotoRegular.copyWith(
+                                                                                  color: Theme.of(
+                                                                                    context,
+                                                                                  ).primaryColor,
+                                                                                  fontSize: Dimensions.fontSizeSmall,
+                                                                                ),
+                                                                              ),
+                                                                            ],
+                                                                          ),
+                                                                        ),
+                                                                      )
+                                                                    : AddressWidget(
+                                                                        address:
+                                                                            addressController.addressList![index],
+                                                                        fromAddress:
+                                                                            true,
+                                                                        onTap: () {
+                                                                          Get.toNamed(
+                                                                            RouteHelper.getMapRoute(
+                                                                              addressController.addressList![index],
+                                                                              'address',
+                                                                              false,
+                                                                            ),
+                                                                          );
+                                                                        },
+                                                                        onEditPressed: () {
+                                                                          Get.toNamed(
+                                                                            RouteHelper.getEditAddressRoute(
+                                                                              addressController.addressList![index],
+                                                                            ),
+                                                                          );
+                                                                        },
+                                                                        onRemovePressed: () {
+                                                                          if (Get
+                                                                              .isSnackbarOpen) {
+                                                                            Get.back();
+                                                                          }
+                                                                          Get.dialog(
+                                                                            AddressConfirmDialogue(
+                                                                              icon: Images.locationConfirm,
+                                                                              title: 'are_you_sure'.tr,
+                                                                              description: 'you_want_to_delete_this_location'.tr,
+                                                                              onYesPressed: () {
+                                                                                addressController
+                                                                                    .deleteUserAddressByID(
+                                                                                      addressController.addressList![index].id,
+                                                                                      index,
+                                                                                    )
+                                                                                    .then(
+                                                                                      (
+                                                                                        response,
+                                                                                      ) {
+                                                                                        Get.back();
+                                                                                        showCustomSnackBar(
+                                                                                          response.message,
+                                                                                          isError: !response.isSuccess,
+                                                                                        );
+                                                                                      },
+                                                                                    );
+                                                                              },
+                                                                            ),
+                                                                          );
+                                                                        },
+                                                                      );
+                                                              },
+                                                            )
+                                                          : ListView.builder(
+                                                              physics:
+                                                                  const NeverScrollableScrollPhysics(),
+                                                              shrinkWrap: true,
+                                                              itemCount:
+                                                                  addressController
+                                                                      .addressList!
+                                                                      .length,
+                                                              itemBuilder: (context, index) {
+                                                                return AddressWidget(
+                                                                  address:
+                                                                      addressController
+                                                                          .addressList![index],
+                                                                  fromAddress:
+                                                                      true,
+                                                                  onTap: () {
+                                                                    Get.toNamed(
+                                                                      RouteHelper.getMapRoute(
+                                                                        addressController
+                                                                            .addressList![index],
+                                                                        'address',
+                                                                        false,
                                                                       ),
-                                                                    ),
-                                                                  )
-                                                                : AddressWidget(
-                                                                    address: addressController.addressList![index],
-                                                                    fromAddress: true,
-                                                                    onTap: () {
-                                                                      Get.toNamed(
-                                                                        RouteHelper.getMapRoute(
-                                                                          addressController.addressList![index],
-                                                                          'address',
-                                                                          false,
-                                                                        ),
-                                                                      );
-                                                                    },
-                                                                    onEditPressed: () {
-                                                                      Get.toNamed(
-                                                                        RouteHelper.getEditAddressRoute(
-                                                                          addressController.addressList![index],
-                                                                        ),
-                                                                      );
-                                                                    },
-                                                                    onRemovePressed: () {
-                                                                      if (Get.isSnackbarOpen) {
-                                                                        Get.back();
-                                                                      }
-                                                                      Get.dialog(
-                                                                        AddressConfirmDialogue(
-                                                                          icon: Images.locationConfirm,
-                                                                          title: 'are_you_sure'.tr,
-                                                                          description: 'you_want_to_delete_this_location'.tr,
-                                                                          onYesPressed: () {
-                                                                            addressController.deleteUserAddressByID(
-                                                                              addressController.addressList![index].id,
-                                                                              index,
-                                                                            ).then((response) {
-                                                                              Get.back();
-                                                                              showCustomSnackBar(
-                                                                                response.message,
-                                                                                isError: !response.isSuccess,
-                                                                              );
-                                                                            });
-                                                                          },
-                                                                        ),
-                                                                      );
-                                                                    },
-                                                                  );
-                                                          },
-                                                        )
-                                                      : ListView.builder(
-                                                          physics: const NeverScrollableScrollPhysics(),
-                                                          shrinkWrap: true,
-                                                          itemCount: addressController.addressList!.length,
-                                                          itemBuilder: (context, index) {
-                                                            return AddressWidget(
-                                                              address: addressController.addressList![index],
-                                                              fromAddress: true,
-                                                              onTap: () {
-                                                                Get.toNamed(
-                                                                  RouteHelper.getMapRoute(
-                                                                    addressController.addressList![index],
-                                                                    'address',
-                                                                    false,
-                                                                  ),
+                                                                    );
+                                                                  },
+                                                                  onEditPressed: () {
+                                                                    Get.toNamed(
+                                                                      RouteHelper.getEditAddressRoute(
+                                                                        addressController
+                                                                            .addressList![index],
+                                                                      ),
+                                                                    );
+                                                                  },
+                                                                  onRemovePressed: () {
+                                                                    if (Get
+                                                                        .isSnackbarOpen) {
+                                                                      Get.back();
+                                                                    }
+                                                                    Get.dialog(
+                                                                      AddressConfirmDialogue(
+                                                                        icon: Images
+                                                                            .locationConfirm,
+                                                                        title: 'are_you_sure'
+                                                                            .tr,
+                                                                        description:
+                                                                            'you_want_to_delete_this_location'.tr,
+                                                                        onYesPressed: () {
+                                                                          addressController
+                                                                              .deleteUserAddressByID(
+                                                                                addressController.addressList![index].id,
+                                                                                index,
+                                                                              )
+                                                                              .then((
+                                                                                response,
+                                                                              ) {
+                                                                                Get.back();
+                                                                                showCustomSnackBar(
+                                                                                  response.message,
+                                                                                  isError: !response.isSuccess,
+                                                                                );
+                                                                              });
+                                                                        },
+                                                                      ),
+                                                                    );
+                                                                  },
                                                                 );
                                                               },
-                                                              onEditPressed: () {
-                                                                Get.toNamed(
-                                                                  RouteHelper.getEditAddressRoute(
-                                                                    addressController.addressList![index],
-                                                                  ),
-                                                                );
-                                                              },
-                                                              onRemovePressed: () {
-                                                                if (Get.isSnackbarOpen) {
-                                                                  Get.back();
-                                                                }
-                                                                Get.dialog(
-                                                                  AddressConfirmDialogue(
-                                                                    icon: Images.locationConfirm,
-                                                                    title: 'are_you_sure'.tr,
-                                                                    description: 'you_want_to_delete_this_location'.tr,
-                                                                    onYesPressed: () {
-                                                                      addressController.deleteUserAddressByID(
-                                                                        addressController.addressList![index].id,
-                                                                        index,
-                                                                      ).then((response) {
-                                                                        Get.back();
-                                                                        showCustomSnackBar(
-                                                                          response.message,
-                                                                          isError: !response.isSuccess,
-                                                                        );
-                                                                      });
-                                                                    },
-                                                                  ),
-                                                                );
-                                                              },
-                                                            );
-                                                          },
-                                                        ),
+                                                            ),
                                                     ],
                                                   ),
                                                 )
@@ -307,11 +416,17 @@ class _AddressScreenState extends State<AddressScreen> {
                     },
                   ),
           ),
-          bottomNavigationBar: (!ResponsiveHelper.isDesktop(context) && isLoggedIn && addressController.addressList != null && addressController.addressList!.isNotEmpty)
+          bottomNavigationBar:
+              (!ResponsiveHelper.isDesktop(context) &&
+                  isLoggedIn &&
+                  addressController.addressList != null &&
+                  addressController.addressList!.isNotEmpty)
               ? Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: Dimensions.paddingSizeDefault,
-                    vertical: GetPlatform.isIOS ? Dimensions.paddingSizeDefault + 10 : Dimensions.paddingSizeDefault,
+                    vertical: GetPlatform.isIOS
+                        ? Dimensions.paddingSizeDefault + 10
+                        : Dimensions.paddingSizeDefault,
                   ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).cardColor,
@@ -326,21 +441,34 @@ class _AddressScreenState extends State<AddressScreen> {
                   child: SafeArea(
                     child: ElevatedButton(
                       onPressed: () => Get.toNamed(
-                        RouteHelper.getAddAddressRoute(false, false, 0, isNavbar: true),
+                        RouteHelper.getAddAddressRoute(
+                          false,
+                          false,
+                          0,
+                          isNavbar: true,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Theme.of(context).primaryColor,
                         minimumSize: const Size(double.infinity, 50),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                          borderRadius: BorderRadius.circular(
+                            Dimensions.radiusDefault,
+                          ),
                         ),
                         elevation: 0,
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.add_location_alt_outlined, color: Theme.of(context).cardColor, size: 20),
-                          const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+                          Icon(
+                            Icons.add_location_alt_outlined,
+                            color: Theme.of(context).cardColor,
+                            size: 20,
+                          ),
+                          const SizedBox(
+                            width: Dimensions.paddingSizeExtraSmall,
+                          ),
                           Text(
                             'add_new_address'.tr,
                             style: robotoMedium.copyWith(
@@ -354,8 +482,8 @@ class _AddressScreenState extends State<AddressScreen> {
                   ),
                 )
               : widget.fromDashboard
-                  ? Container(height: GetPlatform.isIOS ? 80 : 65)
-                  : const SizedBox(),
+              ? Container(height: GetPlatform.isIOS ? 80 : 65)
+              : const SizedBox(),
         );
       },
     );
