@@ -50,7 +50,7 @@ class ParcelRepository implements ParcelRepositoryInterface {
   }) async {
     VideoContentModel? videoContentDetails;
     String cacheId =
-        '${AppConstants.videoContentUri}-${Get.find<SplashController>().module!.id!}';
+        '${AppConstants.videoContentUri}-${Get.find<SplashController>().module?.id ?? 0}';
 
     switch (source) {
       case DataSourceEnum.client:
@@ -88,7 +88,7 @@ class ParcelRepository implements ParcelRepositoryInterface {
   }) async {
     WhyChooseModel? whyChooseDetails;
     String cacheId =
-        '${AppConstants.whyChooseUri}-${Get.find<SplashController>().module!.id!}';
+        '${AppConstants.whyChooseUri}-${Get.find<SplashController>().module?.id ?? 0}';
 
     switch (source) {
       case DataSourceEnum.client:

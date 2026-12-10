@@ -86,6 +86,7 @@ class SearchResultWidgetState extends State<SearchResultWidget> {
                                     .take(6)
                                     .toList(),
                             stores: null,
+                            shimmerLength: 4,
                           )
                         : ItemsView(
                             isStore: false,
@@ -97,6 +98,7 @@ class SearchResultWidgetState extends State<SearchResultWidget> {
                             stores: null,
                             isScrollable: false,
                             isGrid: true,
+                            shimmerLength: 4,
                             padding: const EdgeInsets.fromLTRB(
                               Dimensions.paddingSizeDefault,
                               6,
@@ -137,6 +139,7 @@ class SearchResultWidgetState extends State<SearchResultWidget> {
                                 : searchController.searchStoreList!
                                     .take(6)
                                     .toList(),
+                            shimmerLength: 4,
                           )
                         : ItemsView(
                             isStore: true,
@@ -147,6 +150,7 @@ class SearchResultWidgetState extends State<SearchResultWidget> {
                                     .take(6)
                                     .toList(),
                             isScrollable: false,
+                            shimmerLength: 4,
                             padding: const EdgeInsets.fromLTRB(
                               Dimensions.paddingSizeDefault,
                               6,

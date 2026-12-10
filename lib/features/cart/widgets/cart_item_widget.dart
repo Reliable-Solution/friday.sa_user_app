@@ -32,22 +32,25 @@ class CartItemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    num? startingPrice = _calculatePriceWithVariation(item: cart.item);
-    num? endingPrice = _calculatePriceWithVariation(
-      item: cart.item,
-      isStartingPrice: false,
-    );
     String? variationText = _setupVariationText(cart: cart);
     String addOnText = _setupAddonsText(cart: cart) ?? '';
     bool isOutOfStock = Get.find<SplashController>().configModel!.moduleConfig!.module!.stock! && cart.item!.stock! <= 0;
-
-    num? discount = cart.item!.storeDiscount == 0
-        ? cart.item!.discount
-        : cart.item!.storeDiscount;
-    String? discountType = cart.item!.storeDiscount == 0
-        ? cart.item!.discountType
-        : 'percent';
     String genericName = '';
+
+    num unitPrice = _getCartItemUnitPrice(cart);
+    num? discount = (cart.item?.storeDiscount == 0)
+        ? cart.item?.discount
+        : cart.item?.storeDiscount;
+    String? discountType = (cart.item?.storeDiscount == 0)
+        ? cart.item?.discountType
+        : 'percent';
+
+    num unitDiscountedPrice = PriceConverter.convertWithDiscount(
+          unitPrice,
+          discount,
+          discountType,
+        ) ??
+        unitPrice;
 
     if (cart.item!.genericName != null && cart.item!.genericName!.isNotEmpty) {
       for (String name in cart.item!.genericName!) {
@@ -280,30 +283,25 @@ class CartItemWidget extends StatelessWidget {
                               : const SizedBox(),
                           const SizedBox(height: 2),
                           Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
-                                '${PriceConverter.convertPrice(startingPrice, discount: discount, discountType: discountType)}'
-                                '${endingPrice != null ? ' - ${PriceConverter.convertPrice(endingPrice, discount: discount, discountType: discountType)}' : ''}',
+                                PriceConverter.convertPrice(unitDiscountedPrice),
                                 style: robotoBold.copyWith(
                                   fontSize: Dimensions.fontSizeSmall,
                                 ),
                               ),
-                              SizedBox(
-                                width: discount! > 0
-                                    ? Dimensions.paddingSizeExtraSmall
-                                    : 0,
-                              ),
-                              discount > 0
-                                  ? Text(
-                                      '${PriceConverter.convertPrice(startingPrice)}'
-                                      '${endingPrice != null ? ' - ${PriceConverter.convertPrice(endingPrice)}' : ''}',
-                                      style: robotoRegular.copyWith(
-                                        color: Theme.of(context).disabledColor,
-                                        decoration: TextDecoration.lineThrough,
-                                        fontSize: Dimensions.fontSizeExtraSmall,
-                                      ),
-                                    )
-                                  : const SizedBox(),
+                              if (discount != null && discount > 0) ...[
+                                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+                                Text(
+                                  PriceConverter.convertPrice(unitPrice),
+                                  style: robotoRegular.copyWith(
+                                    color: Theme.of(context).disabledColor,
+                                    decoration: TextDecoration.lineThrough,
+                                    fontSize: Dimensions.fontSizeExtraSmall,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                           cart.item!.isPrescriptionRequired!
@@ -403,7 +401,7 @@ class CartItemWidget extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               QuantityButton(
-                                onTap: (cart.item != null && cartController.isItemLoading(cart.item!.id!))
+                                onTap: (cart.id != null && cartController.isCartItemLoading(cart.id!))
                                     ? null
                                     : () {
                                         if (cart.quantity! > 1) {
@@ -425,7 +423,7 @@ class CartItemWidget extends StatelessWidget {
                                 isIncrement: false,
                                 showRemoveIcon: cart.quantity! == 1,
                               ),
-                              (cart.item != null && cartController.isItemLoading(cart.item!.id!))
+                              (cart.id != null && cartController.isCartItemLoading(cart.id!))
                                   ? SizedBox(
                                       height: 18,
                                       width: 18,
@@ -441,7 +439,7 @@ class CartItemWidget extends StatelessWidget {
                                       ),
                                     ),
                               QuantityButton(
-                                onTap: (cart.item != null && cartController.isItemLoading(cart.item!.id!))
+                                onTap: (cart.id != null && cartController.isCartItemLoading(cart.id!))
                                     ? null
                                     : () {
                                         Get.find<CartController>()
@@ -459,7 +457,7 @@ class CartItemWidget extends StatelessWidget {
                                         );
                                       },
                                 isIncrement: true,
-                                color: (cart.item != null && cartController.isItemLoading(cart.item!.id!))
+                                color: (cart.id != null && cartController.isCartItemLoading(cart.id!))
                                     ? Theme.of(context).disabledColor
                                     : null,
                               ),
@@ -478,37 +476,7 @@ class CartItemWidget extends StatelessWidget {
     );
   }
 
-  num? _calculatePriceWithVariation({
-    required Item? item,
-    bool isStartingPrice = true,
-  }) {
-    num? startingPrice;
-    num? endingPrice;
-    bool newVariation =
-        Get.find<SplashController>()
-            .getModuleConfig(item!.moduleType)
-            .newVariation ??
-        false;
 
-    if (item.variations!.isNotEmpty && !newVariation) {
-      List<num?> priceList = [];
-      for (var variation in item.variations!) {
-        priceList.add(variation.price);
-      }
-      priceList.sort((a, b) => a!.compareTo(b!));
-      startingPrice = priceList[0];
-      if (priceList[0]! < priceList[priceList.length - 1]!) {
-        endingPrice = priceList[priceList.length - 1];
-      }
-    } else {
-      startingPrice = item.price;
-    }
-    if (isStartingPrice) {
-      return startingPrice;
-    } else {
-      return endingPrice;
-    }
-  }
 
   String? _setupVariationText({required CartModel cart}) {
     String? variationText = '';
@@ -566,5 +534,60 @@ class CartItemWidget extends StatelessWidget {
       }
     }
     return addOnText;
+  }
+
+  num _getCartItemUnitPrice(CartModel cart) {
+    num price = cart.item?.price ?? 0;
+
+    // 1. Non-food variations (e.g. 100g, 500g)
+    if (cart.variation != null && cart.variation!.isNotEmpty) {
+      if (cart.variation![0].price != null && cart.variation![0].price! > 0) {
+        return cart.variation![0].price!;
+      }
+      String? type = cart.variation![0].type;
+      if (type != null && cart.item?.variations != null) {
+        for (var v in cart.item!.variations!) {
+          if (v.type == type) {
+            return v.price ?? price;
+          }
+        }
+      }
+    }
+
+    // 2. Food variations
+    if (cart.foodVariations != null &&
+        cart.foodVariations!.isNotEmpty &&
+        cart.item?.foodVariations != null) {
+      for (int i = 0; i < cart.foodVariations!.length; i++) {
+        if (i < cart.item!.foodVariations!.length) {
+          for (int j = 0; j < cart.foodVariations![i].length; j++) {
+            if (cart.foodVariations![i][j] == true &&
+                j <
+                    (cart
+                            .item!
+                            .foodVariations![i]
+                            .variationValues
+                            ?.length ??
+                        0)) {
+              price +=
+                  (cart
+                          .item!
+                          .foodVariations![i]
+                          .variationValues![j]
+                          .optionPrice ??
+                      0);
+            }
+          }
+        }
+      }
+      return price;
+    }
+
+    // 3. Fallback to cart.price
+    if (cart.price != null && cart.price! > 0) {
+      return cart.price!;
+    }
+
+    return price;
   }
 }

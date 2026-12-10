@@ -76,8 +76,8 @@ class OrderItemWidget extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+      padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+      margin: const EdgeInsets.only(bottom: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

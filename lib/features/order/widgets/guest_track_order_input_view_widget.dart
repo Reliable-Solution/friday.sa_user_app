@@ -126,6 +126,7 @@ class _GuestTrackOrderInputViewWidgetState
             focusNode: _orderFocus,
             nextFocus: _phoneFocus,
             inputType: TextInputType.number,
+            inputAction: TextInputAction.next,
             showTitle: false,
             required: true,
             validator: (value) => ValidateCheck.validateEmptyText(value, null),
@@ -138,6 +139,7 @@ class _GuestTrackOrderInputViewWidgetState
             focusNode: _phoneFocus,
             inputType: TextInputType.phone,
             inputAction: TextInputAction.done,
+            onSubmit: (text) => FocusManager.instance.primaryFocus?.unfocus(),
             isPhone: true,
             showTitle: false,
             onCountryChanged: (CountryCode countryCode) {
@@ -161,6 +163,7 @@ class _GuestTrackOrderInputViewWidgetState
                         taxiOrderController.isLoading,
                     width: double.infinity,
                     onPressed: () async {
+                      FocusManager.instance.primaryFocus?.unfocus();
                       String phone = _phoneNumberController.text.trim();
                       String orderId = _orderIdController.text.trim();
                       String numberWithCountryCode = _countryDialCode! + phone;
@@ -231,24 +234,38 @@ class _GuestTrackOrderInputViewWidgetState
 
     return isDesktop
         ? Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: FooterView(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 50),
-                    child: Center(child: mainContent),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              child: Center(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  child: FooterView(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 50),
+                      child: Center(child: mainContent),
+                    ),
                   ),
                 ),
               ),
             ),
           )
-        : Center(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                child: mainContent,
+        : Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+              child: Center(
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  child: Padding(
+                    padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+                    child: mainContent,
+                  ),
+                ),
               ),
             ),
           );

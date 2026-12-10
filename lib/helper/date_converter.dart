@@ -3,28 +3,43 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 class DateConverter {
+  static String _toEnglishDigits(String input) {
+    const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    const english = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    for (int i = 0; i < arabic.length; i++) {
+      input = input.replaceAll(arabic[i], english[i]);
+    }
+    return input;
+  }
+
+  static String _formatWithLocale(String pattern, DateTime dateTime) {
+    return _toEnglishDigits(
+      DateFormat(pattern, Get.locale?.languageCode).format(dateTime),
+    );
+  }
+
   static String formatDate(DateTime dateTime) {
-    return DateFormat('yyyy-MM-dd hh:mm:ss a', Get.locale?.languageCode).format(dateTime);
+    return _formatWithLocale('yyyy-MM-dd hh:mm:ss a', dateTime);
   }
 
   static String dateToTimeOnly(DateTime dateTime) {
-    return DateFormat(_timeFormatter(), Get.locale?.languageCode).format(dateTime);
+    return _formatWithLocale(_timeFormatter(), dateTime);
   }
 
   static String dateToDateAndTime(DateTime dateTime) {
-    return DateFormat('yyyy-MM-dd HH:mm', Get.locale?.languageCode).format(dateTime);
+    return DateFormat('yyyy-MM-dd HH:mm', 'en').format(dateTime);
   }
 
   static String dateToDateAndTimeAm(DateTime dateTime) {
-    return DateFormat('yyyy-MM-dd ${_timeFormatter()}', Get.locale?.languageCode).format(dateTime);
+    return DateFormat('yyyy-MM-dd ${_timeFormatter()}', 'en').format(dateTime);
   }
 
   static String dateToDate(DateTime dateTime) {
-    return DateFormat('yyyy-MM-dd', Get.locale?.languageCode).format(dateTime);
+    return DateFormat('yyyy-MM-dd', 'en').format(dateTime);
   }
 
   static String dateToReadableDate(DateTime dateTime) {
-    return DateFormat('dd MMM, yyy', Get.locale?.languageCode).format(dateTime);
+    return _formatWithLocale('dd MMM, yyy', dateTime);
   }
 
   static String dateTimeStringToDateTime(String dateTime) {
@@ -34,23 +49,25 @@ class DateConverter {
     } catch (_) {
       d = isoStringToLocalDate(dateTime);
     }
-    return DateFormat('dd MMM yyyy,  ${_timeFormatter()}', Get.locale?.languageCode).format(d);
+    return _formatWithLocale('dd MMM yyyy,  ${_timeFormatter()}', d);
   }
 
   static String taxiDateTimeToString(DateTime dateTime) {
-    return DateFormat('dd MMM yyyy,  ${_timeFormatter()}', Get.locale?.languageCode).format(dateTime);
+    return _formatWithLocale('dd MMM yyyy,  ${_timeFormatter()}', dateTime);
   }
 
   static String dateTimeStringToUTCTime(String dateTime) {
-    return DateFormat(
-      'dd MMM yyyy  ${_timeFormatter()}', Get.locale?.languageCode
-    ).format(DateFormat('yyyy-MM-ddTHH:mm:ss.SSS').parse(dateTime));
+    return _formatWithLocale(
+      'dd MMM yyyy  ${_timeFormatter()}',
+      DateFormat('yyyy-MM-ddTHH:mm:ss.SSS').parse(dateTime),
+    );
   }
 
   static String dateTimeStringToDateOnly(String dateTime) {
-    return DateFormat(
-      'dd MMM yyyy', Get.locale?.languageCode
-    ).format(DateFormat('yyyy-MM-dd HH:mm:ss').parse(dateTime));
+    return _formatWithLocale(
+      'dd MMM yyyy',
+      DateFormat('yyyy-MM-dd HH:mm:ss').parse(dateTime),
+    );
   }
 
   static DateTime dateTimeStringToDate(String dateTime) {
@@ -62,37 +79,42 @@ class DateConverter {
   }
 
   static String isoStringToLocalString(String dateTime) {
-    return DateFormat(
-      'yyyy-MM-dd HH:mm:ss', Get.locale?.languageCode
-    ).format(DateTime.parse(dateTime).toLocal());
+    return _formatWithLocale(
+      'yyyy-MM-dd HH:mm:ss',
+      DateTime.parse(dateTime).toLocal(),
+    );
   }
 
   static String isoStringToReadableString(String dateTime) {
-    return DateFormat(
-      'dd MMMM, yyyy HH:mm a', Get.locale?.languageCode
-    ).format(DateTime.parse(dateTime).toLocal());
+    return _formatWithLocale(
+      'dd MMMM, yyyy HH:mm a',
+      DateTime.parse(dateTime).toLocal(),
+    );
   }
 
   static String stringToReadableString(String dateTime) {
-    return DateFormat(
-      'dd MMMM, yyyy', Get.locale?.languageCode
-    ).format(DateTime.parse(dateTime).toLocal());
+    return _formatWithLocale(
+      'dd MMMM, yyyy',
+      DateTime.parse(dateTime).toLocal(),
+    );
   }
 
   static String isoStringToDateTimeString(String dateTime) {
-    return DateFormat(
-      'dd MMM yyyy  ${_timeFormatter()}', Get.locale?.languageCode
-    ).format(isoStringToLocalDate(dateTime));
+    return _formatWithLocale(
+      'dd MMM yyyy  ${_timeFormatter()}',
+      isoStringToLocalDate(dateTime),
+    );
   }
 
   static String isoStringToLocalDateOnly(String dateTime) {
-    return DateFormat('dd MMM yyyy', Get.locale?.languageCode).format(isoStringToLocalDate(dateTime));
+    return _formatWithLocale('dd MMM yyyy', isoStringToLocalDate(dateTime));
   }
 
   static String stringToLocalDateOnly(String dateTime) {
-    return DateFormat(
-      'dd MMM yyyy', Get.locale?.languageCode
-    ).format(DateFormat('yyyy-MM-dd').parse(dateTime));
+    return _formatWithLocale(
+      'dd MMM yyyy',
+      DateFormat('yyyy-MM-dd').parse(dateTime),
+    );
   }
 
   static String localDateToIsoString(DateTime dateTime) {
@@ -100,7 +122,7 @@ class DateConverter {
   }
 
   static String convertTimeToTime(String time) {
-    return DateFormat(_timeFormatter(), Get.locale?.languageCode).format(DateFormat('HH:mm').parse(time));
+    return _formatWithLocale(_timeFormatter(), DateFormat('HH:mm').parse(time));
   }
 
   static DateTime convertStringTimeToDate(String time) {
@@ -108,7 +130,7 @@ class DateConverter {
   }
 
   static String convertTimeToTimeDate(DateTime time) {
-    return DateFormat('HH:mm', Get.locale?.languageCode).format(time);
+    return _formatWithLocale('HH:mm', time);
   }
 
   static bool isAvailable(String? start, String? end, {DateTime? time}) {
@@ -192,9 +214,10 @@ class DateConverter {
   }
 
   static String localDateToIsoStringAMPM(DateTime dateTime) {
-    return DateFormat(
-      '${_timeFormatter()} | d-MMM-yyyy ', Get.locale?.languageCode
-    ).format(dateTime.toLocal());
+    return _formatWithLocale(
+      '${_timeFormatter()} | d-MMM-yyyy ',
+      dateTime.toLocal(),
+    );
   }
 
   static bool isBeforeTime(String? dateTime) {
@@ -229,9 +252,10 @@ class DateConverter {
 
   static String containTAndZToUTCFormat(String time) {
     var newTime = '${time.substring(0, 10)} ${time.substring(11, 23)}';
-    return DateFormat(
-      'dd MMM, yyyy', Get.locale?.languageCode
-    ).format(DateFormat('yyyy-MM-dd HH:mm:ss').parse(newTime));
+    return _formatWithLocale(
+      'dd MMM, yyyy',
+      DateFormat('yyyy-MM-dd HH:mm:ss').parse(newTime),
+    );
 
     // return DateFormat('${_timeFormatter()} | d-MMM-yyyy ').format(dateTime.toLocal());
   }
@@ -243,11 +267,11 @@ class DateConverter {
     if (createdAtDate.year == now.year &&
         createdAtDate.month == now.month &&
         createdAtDate.day == now.day) {
-      return '${'today'.tr}, ${DateFormat.jm(Get.locale?.languageCode).format(createdAtDate)}';
+      return '${'today'.tr}, ${_toEnglishDigits(DateFormat.jm(Get.locale?.languageCode).format(createdAtDate))}';
     } else if (createdAtDate.year == now.year &&
         createdAtDate.month == now.month &&
         createdAtDate.day == now.day - 1) {
-      return '${'yesterday'.tr}, ${DateFormat.jm(Get.locale?.languageCode).format(createdAtDate)}';
+      return '${'yesterday'.tr}, ${_toEnglishDigits(DateFormat.jm(Get.locale?.languageCode).format(createdAtDate))}';
     } else {
       return DateConverter.localDateToIsoStringAMPM(createdAtDate);
     }
@@ -260,22 +284,24 @@ class DateConverter {
     if (createdAtDate.year == now.year &&
         createdAtDate.month == now.month &&
         createdAtDate.day == now.day) {
-      return DateFormat('h:mm a', Get.locale?.languageCode).format(createdAtDate);
+      return _formatWithLocale('h:mm a', createdAtDate);
     } else {
       return DateConverter.localDateToIsoStringAMPM(createdAtDate);
     }
   }
 
   static String convertRestaurantOpenTime(String time) {
-    return DateFormat(
-      'hh:mm a', Get.locale?.languageCode
-    ).format(DateFormat('HH:mm:ss').parse(time).toLocal());
+    return _formatWithLocale(
+      'hh:mm a',
+      DateFormat('HH:mm:ss').parse(time).toLocal(),
+    );
   }
 
   static String dateTimeStringToFormattedTime(String dateTime) {
-    return DateFormat(
-      _timeFormatter(), Get.locale?.languageCode
-    ).format(DateFormat('yyyy-MM-dd HH:mm:ss').parse(dateTime));
+    return _formatWithLocale(
+      _timeFormatter(),
+      DateFormat('yyyy-MM-dd HH:mm:ss').parse(dateTime),
+    );
   }
 
   static DateTime formattingTripDateTime(

@@ -20,6 +20,7 @@ import 'package:friday_sa/helper/address_helper.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/helper/route_helper.dart';
+import 'package:friday_sa/features/cart/controllers/cart_controller.dart';
 import 'package:friday_sa/helper/taxi_helper.dart';
 import 'package:friday_sa/util/app_constants.dart';
 import 'package:friday_sa/util/dimensions.dart';
@@ -59,6 +60,7 @@ class DashboardScreen extends StatefulWidget {
 class DashboardScreenState extends State<DashboardScreen> {
   PageController? _pageController;
   int _pageIndex = 0;
+  final Set<int> _activatedPages = {};
   late List<Widget> _screens;
   final GlobalKey<ScaffoldMessengerState> _scaffoldKey = GlobalKey();
   bool _canExit = GetPlatform.isWeb ? true : false;
@@ -70,12 +72,14 @@ class DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
 
+    Get.find<CartController>().getCartDataOnline();
+
     _isLogin = AuthHelper.isLoggedIn();
 
     _showRegistrationSuccessBottomSheet();
 
     if (_isLogin) {
-      if (Get.find<SplashController>().configModel!.loyaltyPointStatus == 1 &&
+      if (Get.find<SplashController>().configModel?.loyaltyPointStatus == 1 &&
           Get.find<AuthController>().getEarningPint().isNotEmpty &&
           !ResponsiveHelper.isDesktop(Get.context)) {
         Future.delayed(
@@ -89,6 +93,7 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
 
     _pageIndex = widget.pageIndex;
+    _activatedPages.add(widget.pageIndex);
 
     _pageController = PageController(initialPage: widget.pageIndex);
 
@@ -179,7 +184,7 @@ class DashboardScreenState extends State<DashboardScreen> {
             } else {
               if (!ResponsiveHelper.isDesktop(context) &&
                   Get.find<SplashController>().module != null &&
-                  Get.find<SplashController>().configModel!.module == null) {
+                  Get.find<SplashController>().configModel?.module == null) {
                 Get.find<SplashController>().setModule(null);
                 Get.find<StoreController>().resetStoreData();
               } else {
@@ -231,6 +236,9 @@ class DashboardScreenState extends State<DashboardScreen> {
                         itemCount: _screens.length,
                         physics: const NeverScrollableScrollPhysics(),
                         itemBuilder: (context, index) {
+                          if (!_activatedPages.contains(index)) {
+                            return const SizedBox();
+                          }
                           return _screens[index];
                         },
                       ),
@@ -238,7 +246,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                           ? const SizedBox()
                           : Align(
                               alignment: Alignment.bottomCenter,
-                              child: (_isLogin &&
+                              child: (AuthHelper.isLoggedIn() &&
                                       orderController.showBottomSheet &&
                                       orderController.runningOrderModel != null &&
                                       orderController.runningOrderModel!.orders != null &&
@@ -273,10 +281,11 @@ class DashboardScreenState extends State<DashboardScreen> {
                                       bool isParcel =
                                           splashController.module != null &&
                                           splashController
-                                              .configModel!
-                                              .moduleConfig!
-                                              .module!
-                                              .isParcel!;
+                                                  .configModel
+                                                  ?.moduleConfig
+                                                  ?.module
+                                                  ?.isParcel ==
+                                              true;
                                     bool isTaxiWithCache =
                                         ((splashController.module != null &&
                                                 splashController
@@ -329,21 +338,19 @@ class DashboardScreenState extends State<DashboardScreen> {
                                     ); // Extremely clean, thin soft grey border!
 
                                     if (Get.isDarkMode) {
-                                      barBgColor = const Color(0xFF141414);
-                                      barBorderColor = Colors.white.withValues(
-                                        alpha: 0.08,
-                                      );
+                                      barBgColor = const Color(0xFF14151B);
+                                      barBorderColor = const Color(0xFF262833);
                                     }
 
                                     return Container(
                                       width: size.width,
-                                      height: GetPlatform.isIOS ? 100 : 85,
+                                      height: 82,
                                       color: Colors.transparent,
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 16,
                                       ),
                                       margin: EdgeInsets.only(
-                                        bottom: GetPlatform.isIOS ? 18 : 10,
+                                        bottom: GetPlatform.isIOS ? 0 : 2,
                                       ),
                                       child: Stack(
                                         clipBehavior: Clip.none,
@@ -428,74 +435,80 @@ class DashboardScreenState extends State<DashboardScreen> {
                                             left:
                                                 (size.width - 32) / 2 -
                                                 27, // 32 is horizontal padding, 27 is button half-width
-                                            child: Container(
-                                              width: 54,
-                                              height: 54,
-                                              decoration: BoxDecoration(
-                                                color: Theme.of(
-                                                  context,
-                                                ).primaryColor, // Dynamic primary theme color!
-                                                shape: BoxShape.circle,
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color: Theme.of(context)
-                                                        .primaryColor
-                                                        .withValues(alpha: 0.4),
-                                                    blurRadius: 12,
-                                                    spreadRadius: 1,
-                                                    offset: const Offset(0, 4),
-                                                  ),
-                                                ],
-                                              ),
-                                              child: Material(
-                                                color: Colors.transparent,
-                                                child: InkWell(
-                                                  borderRadius:
-                                                      BorderRadius.circular(27),
-                                                  onTap: () {
-                                                    if (isParcel) {
-                                                      showModalBottomSheet(
-                                                        context: context,
-                                                        isScrollControlled:
-                                                            true,
-                                                        backgroundColor:
-                                                            Colors.transparent,
-                                                        builder: (con) =>
-                                                            ParcelBottomSheetWidget(
-                                                              parcelCategoryList:
-                                                                  Get.find<
-                                                                        ParcelController
-                                                                      >()
-                                                                      .parcelCategoryList,
+                                            child: Semantics(
+                                              label: isParcel ? 'parcel'.tr : isTaxiWithCache ? 'taxi'.tr : 'cart'.tr,
+                                              button: true,
+                                              container: true,
+                                              child: Container(
+                                                width: 54,
+                                                height: 54,
+                                                decoration: BoxDecoration(
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).primaryColor, // Dynamic primary theme color!
+                                                  shape: BoxShape.circle,
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Theme.of(context)
+                                                          .primaryColor
+                                                          .withValues(alpha: 0.4),
+                                                      blurRadius: 12,
+                                                      spreadRadius: 1,
+                                                      offset: const Offset(0, 4),
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: Material(
+                                                  color: Colors.transparent,
+                                                  child: InkWell(
+                                                    borderRadius:
+                                                        BorderRadius.circular(27),
+                                                    onTap: () {
+                                                      debugPrint('🛒 [DASHBOARD] Center Cart FAB tapped! (label: ${'cart'.tr})');
+                                                      if (isParcel) {
+                                                        showModalBottomSheet(
+                                                          context: context,
+                                                          isScrollControlled:
+                                                              true,
+                                                          backgroundColor:
+                                                              Colors.transparent,
+                                                          builder: (con) =>
+                                                              ParcelBottomSheetWidget(
+                                                                parcelCategoryList:
+                                                                    Get.find<
+                                                                          ParcelController
+                                                                        >()
+                                                                        .parcelCategoryList,
+                                                              ),
+                                                        );
+                                                      } else if (isTaxiWithCache) {
+                                                        Get.to(
+                                                          () =>
+                                                              const TaxiCartScreen(),
+                                                        );
+                                                      } else {
+                                                        Get.toNamed(
+                                                          RouteHelper.getCartRoute(),
+                                                        );
+                                                      }
+                                                    },
+                                                    child: Center(
+                                                      child: isTaxiWithCache
+                                                          ? TaxiCartWidget(
+                                                              color: Colors.white,
+                                                              size: 22,
+                                                            )
+                                                          : isParcel
+                                                          ? const Icon(
+                                                              CupertinoIcons.add,
+                                                              size: 30,
+                                                              color: Colors.white,
+                                                            )
+                                                          : CartWidget(
+                                                              color: Colors.white,
+                                                              size: 22,
                                                             ),
-                                                      );
-                                                    } else if (isTaxiWithCache) {
-                                                      Get.to(
-                                                        () =>
-                                                            const TaxiCartScreen(),
-                                                      );
-                                                    } else {
-                                                      Get.toNamed(
-                                                        RouteHelper.getCartRoute(),
-                                                      );
-                                                    }
-                                                  },
-                                                  child: Center(
-                                                    child: isTaxiWithCache
-                                                        ? TaxiCartWidget(
-                                                            color: Colors.white,
-                                                            size: 22,
-                                                          )
-                                                        : isParcel
-                                                        ? const Icon(
-                                                            CupertinoIcons.add,
-                                                            size: 30,
-                                                            color: Colors.white,
-                                                          )
-                                                        : CartWidget(
-                                                            color: Colors.white,
-                                                            size: 22,
-                                                          ),
+                                                    ),
                                                   ),
                                                 ),
                                               ),
@@ -520,6 +533,7 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   void _setPage(int pageIndex) {
     setState(() {
+      _activatedPages.add(pageIndex);
       _pageController!.jumpToPage(pageIndex);
       _pageIndex = pageIndex;
     });
@@ -533,56 +547,6 @@ class DashboardScreenState extends State<DashboardScreen> {
             ? Theme.of(context).primaryColor
             : Theme.of(context).disabledColor.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      ),
-    );
-  }
-
-  Widget _buildNavItem({
-    required BuildContext context,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(25),
-        onTap: onTap,
-        splashColor: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-        highlightColor: Colors.transparent,
-        child: Container(
-          width: 55,
-          height: 55,
-          alignment: Alignment.center,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedScale(
-                scale: isSelected ? 1.15 : 1.0,
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutBack,
-                child: Icon(
-                  icon,
-                  size: 25,
-                  color: isSelected
-                      ? Theme.of(context).primaryColor
-                      : Colors.grey.shade500,
-                ),
-              ),
-              const SizedBox(height: 3),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                height: 4,
-                width: isSelected ? 4 : 0,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -33,21 +33,21 @@ class SignInScreen extends StatefulWidget {
   SignInScreenState createState() => SignInScreenState();
 }
 
-
-
 class SignInScreenState extends State<SignInScreen> {
   bool _canExit = GetPlatform.isWeb ? true : false;
 
   Future<bool> _onBackPressed() async {
-    Get.dialog(ConfirmationDialog(
-      icon: Images.warning,
-      title: 'are_you_sure'.tr,
-      description: 'are_you_sure_to_go_back'.tr,
-      onYesPressed: () {
-        Get.back();
-        Get.back();
-      },
-    ));
+    Get.dialog(
+      ConfirmationDialog(
+        icon: Images.warning,
+        title: 'are_you_sure'.tr,
+        description: 'are_you_sure_to_go_back'.tr,
+        onYesPressed: () {
+          Get.back();
+          Get.back();
+        },
+      ),
+    );
     return false;
   }
 
@@ -97,6 +97,7 @@ class SignInScreenState extends State<SignInScreen> {
         }
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: true,
         backgroundColor: ResponsiveHelper.isDesktop(context)
             ? Colors.transparent
             : Theme.of(context).cardColor,
@@ -174,6 +175,9 @@ class SignInScreenState extends State<SignInScreen> {
                     )
                   : null,
               child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                physics: const ClampingScrollPhysics(),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
@@ -186,8 +190,15 @@ class SignInScreenState extends State<SignInScreen> {
                             ),
                           )
                         : const SizedBox(),
-                    Image.asset(Images.splashLogo, width: 125),
-                    const SizedBox(height: Dimensions.paddingSizeExtremeLarge),
+                    const SizedBox(height: Dimensions.paddingSizeSmall),
+                    Center(
+                      child: Image.asset(
+                        Images.splashLogo,
+                        width: 205,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(height: Dimensions.paddingSizeLarge),
                     SignInView(
                       exitFromApp: widget.exitFromApp,
                       backFromThis: widget.backFromThis,

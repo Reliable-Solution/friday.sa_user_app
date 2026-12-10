@@ -51,16 +51,14 @@ class AllStoreFilterWidget extends StatelessWidget {
                                     : 'stores'.tr,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: robotoBold.copyWith(
-                                  fontSize: 13,
-                                ),
+                                style: robotoBold.copyWith(fontSize: 13),
                               ),
                               Text(
                                 '${storeController.getFilteredStoreList()?.length ?? (storeController.storeModel?.totalSize ?? 0)} ${Get.find<SplashController>().configModel!.moduleConfig!.module!.showRestaurantText! ? 'restaurants_near_you'.tr : 'stores_near_you'.tr}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: robotoRegular.copyWith(
-                                  color: Theme.of(context).disabledColor,
+                                style: robotoMedium.copyWith(
+                                  color: Colors.black87,
                                   fontSize: 9.5,
                                 ),
                               ),
@@ -70,8 +68,9 @@ class AllStoreFilterWidget extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 1),
+                  const SizedBox(height: 4),
                   filter(context, storeController),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
@@ -104,7 +103,10 @@ class AllStoreFilterWidget extends StatelessWidget {
                 storeController.setStoreType('all');
                 storeController.setFilterType('all');
               },
-              isSelected: storeController.storeStatus == 'all' && storeController.storeType == 'all' && storeController.filterType == 'all',
+              isSelected:
+                  storeController.storeStatus == 'all' &&
+                  storeController.storeType == 'all' &&
+                  storeController.filterType == 'all',
             ),
             const SizedBox(width: 6),
             StoreFilterButtonWidget(
@@ -115,7 +117,9 @@ class AllStoreFilterWidget extends StatelessWidget {
                   storeController.setStoreType('all');
                 }
               },
-              isSelected: storeController.storeStatus == 'nearest' && storeController.storeType == 'all',
+              isSelected:
+                  storeController.storeStatus == 'nearest' &&
+                  storeController.storeType == 'all',
             ),
             const SizedBox(width: 6),
             StoreFilterButtonWidget(
@@ -126,7 +130,9 @@ class AllStoreFilterWidget extends StatelessWidget {
                   storeController.setStoreType('all');
                 }
               },
-              isSelected: storeController.storeStatus == 'open' && storeController.storeType == 'all',
+              isSelected:
+                  storeController.storeStatus == 'open' &&
+                  storeController.storeType == 'all',
             ),
             const SizedBox(width: 6),
             StoreFilterButtonWidget(
@@ -137,7 +143,9 @@ class AllStoreFilterWidget extends StatelessWidget {
                   storeController.setStoreType('all');
                 }
               },
-              isSelected: storeController.storeStatus == 'closed' && storeController.storeType == 'all',
+              isSelected:
+                  storeController.storeStatus == 'closed' &&
+                  storeController.storeType == 'all',
             ),
             const SizedBox(width: 6),
             StoreFilterButtonWidget(
@@ -148,7 +156,9 @@ class AllStoreFilterWidget extends StatelessWidget {
                   storeController.setStoreType('all');
                 }
               },
-              isSelected: storeController.storeStatus == 'free_delivery' && storeController.storeType == 'all',
+              isSelected:
+                  storeController.storeStatus == 'free_delivery' &&
+                  storeController.storeType == 'all',
             ),
             // const SizedBox(width: 6),
             // StoreFilterButtonWidget(
@@ -175,7 +185,9 @@ class AllStoreFilterWidget extends StatelessWidget {
                 storeController.setStoreStatus('all');
                 storeController.setStoreType('top_rated');
               },
-              isSelected: storeController.storeStatus == 'all' && storeController.storeType == 'top_rated',
+              isSelected:
+                  storeController.storeStatus == 'all' &&
+                  storeController.storeType == 'top_rated',
             ),
             const SizedBox(width: 6),
             ResponsiveHelper.isDesktop(context)

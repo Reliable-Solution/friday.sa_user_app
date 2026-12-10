@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:shimmer_animation/shimmer_animation.dart';
 import 'package:friday_sa/common/widgets/cart_count_view.dart';
 import 'package:friday_sa/common/widgets/custom_asset_image_widget.dart';
 import 'package:friday_sa/common/widgets/custom_favourite_widget.dart';
@@ -43,24 +44,31 @@ class FavItemCardWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool ltr = Get.find<LocalizationController>().isLtr;
     final double radius = isCompact ? 14 : 18;
-    
+
     num discount = (item.storeDiscount == 0 || isCampaign)
         ? item.discount ?? 0
         : item.storeDiscount ?? 0;
     String discountType = (item.storeDiscount == 0 || isCampaign)
         ? item.discountType ?? 'percent'
         : 'percent';
-        
+
     bool isAvailable = DateConverter.isAvailable(
       item.availableTimeStarts,
       item.availableTimeEnds,
     );
 
-    bool isFoodModule = Get.find<SplashController>().module != null &&
+    bool isFoodModule =
+        Get.find<SplashController>().module != null &&
         Get.find<SplashController>().module!.moduleType == 'food';
     if (isFoodModule) {
       isAvailable = true;
     }
+
+    final bool isStockConfigured =
+        Get.find<SplashController>().configModel?.moduleConfig?.module?.stock ??
+        false;
+    final bool isOutOfStock =
+        isStockConfigured && (item.stock != null && item.stock! <= 0);
 
     String genericName = '';
     if (item.genericName != null && item.genericName!.isNotEmpty) {
@@ -74,7 +82,9 @@ class FavItemCardWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         color: Get.isDarkMode ? const Color(0xFF1E1E1E) : Colors.white,
         border: Border.all(
-          color: Get.isDarkMode ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.03),
+          color: Get.isDarkMode
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.black.withValues(alpha: 0.03),
           width: 1,
         ),
         boxShadow: [
@@ -96,8 +106,10 @@ class FavItemCardWidget extends StatelessWidget {
               if (item.storeOpen == 0 || item.storeActive == false) {
                 showCustomSnackBar('this_store_is_closed_now'.tr);
               } else {
-                if (isFeatured && Get.find<SplashController>().moduleList != null) {
-                  for (ModuleModel module in Get.find<SplashController>().moduleList!) {
+                if (isFeatured &&
+                    Get.find<SplashController>().moduleList != null) {
+                  for (ModuleModel module
+                      in Get.find<SplashController>().moduleList!) {
                     if (module.id == item.moduleId) {
                       Get.find<SplashController>().setModule(module);
                       break;
@@ -122,14 +134,16 @@ class FavItemCardWidget extends StatelessWidget {
                     children: [
                       Positioned.fill(
                         child: ClipRRect(
-                          borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(radius),
+                          ),
                           child: CustomImage(
                             image: item.imageFullUrl ?? '',
                             fit: BoxFit.cover,
                           ),
                         ),
                       ),
-                      
+
                       // Bottom gradient sheet overlay over image
                       Positioned.fill(
                         child: Container(
@@ -146,19 +160,20 @@ class FavItemCardWidget extends StatelessWidget {
                           ),
                         ),
                       ),
-                      
+
                       // Floating Organic / Generic Tag
-                      OrganicTag(
-                        item: item,
-                        placeInImage: true,
-                      ),
-                      
-                      // Unavailability overlay
-                      if (!isAvailable)
+                      OrganicTag(item: item, placeInImage: true),
+
+                      // Unavailability or Out of Stock overlay
+                      if (!isAvailable || isOutOfStock)
                         Positioned.fill(
-                          child: NotAvailableWidget(isStore: false, radius: radius),
+                          child: NotAvailableWidget(
+                            isStore: false,
+                            radius: radius,
+                            isOutOfStock: isOutOfStock,
+                          ),
                         ),
-                        
+
                       // Elegant Floating Favorite heart button
                       Positioned(
                         top: isCompact ? 6 : 8,
@@ -181,7 +196,8 @@ class FavItemCardWidget extends StatelessWidget {
                           ),
                           child: GetBuilder<FavouriteController>(
                             builder: (favouriteController) {
-                              bool isWished = favouriteController.wishItemIdList.contains(item.id);
+                              bool isWished = favouriteController.wishItemIdList
+                                  .contains(item.id);
                               return Center(
                                 child: CustomFavouriteWidget(
                                   isWished: isWished,
@@ -211,10 +227,14 @@ class FavItemCardWidget extends StatelessWidget {
                               gradient: const LinearGradient(
                                 colors: [Color(0xFFEF4444), Color(0xFFDC2626)],
                               ),
-                              borderRadius: BorderRadius.circular(isCompact ? 6 : 8),
+                              borderRadius: BorderRadius.circular(
+                                isCompact ? 6 : 8,
+                              ),
                             ),
                             child: Text(
-                              discountType == 'percent' ? '-$discount%' : '-$discount ${Get.find<SplashController>().configModel!.currencySymbol}',
+                              discountType == 'percent'
+                                  ? '-$discount%'
+                                  : '-$discount ${Get.find<SplashController>().configModel!.currencySymbol}',
                               style: robotoBold.copyWith(
                                 fontSize: isCompact ? 9 : 10,
                                 color: Colors.white,
@@ -248,7 +268,9 @@ class FavItemCardWidget extends StatelessWidget {
                             const SizedBox(width: 3),
                             Expanded(
                               child: Text(
-                                genericName.isNotEmpty ? genericName : (item.storeName ?? ''),
+                                genericName.isNotEmpty
+                                    ? genericName
+                                    : (item.storeName ?? ''),
                                 style: robotoMedium.copyWith(
                                   fontSize: isCompact ? 9.5 : 10,
                                   color: Theme.of(context).disabledColor,
@@ -259,9 +281,9 @@ class FavItemCardWidget extends StatelessWidget {
                             ),
                           ],
                         ),
-                        
+
                         const SizedBox(height: 2),
-                        
+
                         // Bold title
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -271,17 +293,27 @@ class FavItemCardWidget extends StatelessWidget {
                                 item.name ?? '',
                                 style: robotoBold.copyWith(
                                   fontSize: isCompact ? 11.5 : 12.5,
-                                  color: Theme.of(context).textTheme.bodyLarge!.color,
+                                  color: Theme.of(
+                                    context,
+                                  ).textTheme.bodyLarge!.color,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            if (Get.find<SplashController>().configModel!.moduleConfig!.module!.vegNonVeg! &&
-                                Get.find<SplashController>().configModel!.toggleVegNonVeg!) ...[
+                            if (Get.find<SplashController>()
+                                    .configModel!
+                                    .moduleConfig!
+                                    .module!
+                                    .vegNonVeg! &&
+                                Get.find<SplashController>()
+                                    .configModel!
+                                    .toggleVegNonVeg!) ...[
                               const SizedBox(width: 4),
                               Image.asset(
-                                item.veg == 0 ? Images.nonVegImage : Images.vegImage,
+                                item.veg == 0
+                                    ? Images.nonVegImage
+                                    : Images.vegImage,
                                 height: isCompact ? 9 : 10,
                                 width: isCompact ? 9 : 10,
                                 fit: BoxFit.contain,
@@ -289,9 +321,9 @@ class FavItemCardWidget extends StatelessWidget {
                             ],
                           ],
                         ),
-                        
+
                         SizedBox(height: isCompact ? 1 : 3),
-                        
+
                         // Rating, Delivery Time & Halal Tags Row
                         Row(
                           children: [
@@ -304,13 +336,16 @@ class FavItemCardWidget extends StatelessWidget {
                               const SizedBox(width: 2),
                               Text(
                                 item.avgRating!.toStringAsFixed(1),
-                                style: robotoBold.copyWith(fontSize: isCompact ? 9.5 : 10),
+                                style: robotoBold.copyWith(
+                                  fontSize: isCompact ? 9.5 : 10,
+                                ),
                               ),
                               const SizedBox(width: 5),
                             ],
 
                             // Dynamic Delivery Time
-                            if (item.deliveryTime != null && item.deliveryTime!.isNotEmpty) ...[
+                            if (item.deliveryTime != null &&
+                                item.deliveryTime!.isNotEmpty) ...[
                               Icon(
                                 Icons.access_time_filled_rounded,
                                 size: isCompact ? 10 : 12,
@@ -335,9 +370,9 @@ class FavItemCardWidget extends StatelessWidget {
                               ),
                           ],
                         ),
-                        
+
                         const Spacer(),
-                        
+
                         // Price & Add to Cart Row
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -380,24 +415,37 @@ class FavItemCardWidget extends StatelessWidget {
                               item: item,
                               index: index,
                               isCompact: true,
+                              isOutOfStock: isOutOfStock,
                               child: Container(
                                 height: isCompact ? 22 : 26,
                                 width: isCompact ? 22 : 26,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: Theme.of(context).primaryColor,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
+                                  color: isOutOfStock
+                                      ? (Get.isDarkMode
+                                            ? Colors.white12
+                                            : Colors.grey.shade300)
+                                      : Theme.of(context).primaryColor,
+                                  boxShadow: isOutOfStock
+                                      ? null
+                                      : [
+                                          BoxShadow(
+                                            color: Theme.of(context)
+                                                .primaryColor
+                                                .withValues(alpha: 0.3),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
                                 ),
                                 child: Icon(
                                   Icons.add,
                                   size: isCompact ? 14 : 17,
-                                  color: Colors.white,
+                                  color: isOutOfStock
+                                      ? (Get.isDarkMode
+                                            ? Colors.white38
+                                            : Colors.grey.shade600)
+                                      : Colors.white,
                                 ),
                               ),
                             ),
@@ -409,6 +457,173 @@ class FavItemCardWidget extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class FavItemCardShimmer extends StatelessWidget {
+  final bool isCompact;
+  const FavItemCardShimmer({super.key, this.isCompact = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final double radius = isCompact ? 13 : 16;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        color: Get.isDarkMode ? const Color(0xFF1E1E1E) : Colors.white,
+        border: Border.all(
+          color: Get.isDarkMode
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.black.withValues(alpha: 0.03),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: Get.isDarkMode ? 0.35 : 0.04),
+            blurRadius: isCompact ? 5 : 8,
+            spreadRadius: 1,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Shimmer(
+          duration: const Duration(seconds: 2),
+          enabled: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Top Section - Clean Image Cover Shimmer
+              Expanded(
+                flex: isCompact ? 10 : 11,
+                child: Stack(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      height: double.infinity,
+                      color: Theme.of(context).shadowColor,
+                    ),
+                    // Floating Heart Placeholder
+                    Positioned(
+                      top: isCompact ? 5 : 7,
+                      right: isCompact ? 5 : 7,
+                      child: Container(
+                        width: isCompact ? 20 : 24,
+                        height: isCompact ? 20 : 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Theme.of(
+                            context,
+                          ).cardColor.withValues(alpha: 0.9),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 2. Bottom Section - Details Shimmer
+              Expanded(
+                flex: isCompact ? 9 : 10,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isCompact ? 7 : 9,
+                    vertical: isCompact ? 3 : 4,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Store Name row
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).shadowColor,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Container(
+                            height: 7,
+                            width: 55,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).shadowColor,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // Item Title
+                      Container(
+                        height: 9,
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(right: 14),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).shadowColor,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+
+                      // Delivery time row
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).shadowColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Container(
+                            height: 6,
+                            width: 35,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).shadowColor,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // Price & Plus Button
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            height: 10,
+                            width: 34,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).shadowColor,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                          Container(
+                            width: isCompact ? 18 : 22,
+                            height: isCompact ? 18 : 22,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Theme.of(context).shadowColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

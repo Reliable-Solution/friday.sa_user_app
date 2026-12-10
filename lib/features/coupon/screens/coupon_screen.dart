@@ -84,7 +84,7 @@ class _CouponScreenState extends State<CouponScreen> {
                                                       ResponsiveHelper.isMobile(
                                                         context,
                                                       )
-                                                      ? 3
+                                                      ? 2.45
                                                       : 3,
                                                 ),
                                             itemCount: couponController

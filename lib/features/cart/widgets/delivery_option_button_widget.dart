@@ -127,19 +127,23 @@ class _DeliveryOptionButtonWidgetState
                             : Theme.of(context).textTheme.bodyMedium!.color,
                       ),
                     ),
-                    Row(
-                      children: [
-                        Text(
-                          widget.value == 'delivery'
-                              ? '${'charge'.tr}: +${widget.deliveryChargeForView}'
-                              : 'free'.tr,
-                          style: robotoRegular.copyWith(
-                            fontSize: Dimensions.fontSizeSmall,
-                            color: (widget.deliveryChargeForView == 'calculating'.tr || widget.deliveryChargeForView.toLowerCase().contains('calculat'))
-                                ? Theme.of(context).disabledColor
-                                : Theme.of(context).textTheme.bodyMedium!.color,
+                    if (widget.value == 'delivery' &&
+                        checkoutController.orderType == 'take_away')
+                      const SizedBox()
+                    else
+                      Row(
+                        children: [
+                          Text(
+                            widget.value == 'delivery'
+                                ? '${'charge'.tr}: ${widget.deliveryChargeForView}'
+                                : 'free'.tr,
+                            style: robotoRegular.copyWith(
+                              fontSize: Dimensions.fontSizeSmall,
+                              color: (widget.deliveryChargeForView == 'calculating'.tr || widget.deliveryChargeForView.toLowerCase().contains('calculat'))
+                                  ? Theme.of(context).disabledColor
+                                  : Theme.of(context).textTheme.bodyMedium!.color,
+                            ),
                           ),
-                        ),
                         const SizedBox(width: Dimensions.paddingSizeExtraSmall),
                         widget.deliveryChargeForView !=
                                     PriceConverter.convertPrice(0) &&

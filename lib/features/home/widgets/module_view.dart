@@ -49,14 +49,38 @@ class ModuleView extends StatelessWidget {
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           itemBuilder: (context, index) {
-                            final List<Color> bgColors = [
+                            final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+                            final List<Color> lightBgColors = [
                               const Color(0xFFEAF8F1), // Light mint green
                               const Color(0xFFFDF0EE), // Light peach/pink
                               const Color(0xFFF2F5F8), // Soft lavender/gray
                               const Color(0xFFEBF5FA), // Light sky blue
                               const Color(0xFFFFF8E7), // Light warm yellow
                             ];
-                            Color cardBg = bgColors[index % bgColors.length];
+
+                            final List<Color> darkBgColors = [
+                              const Color(0xFF132E1F), // Dark Emerald Green
+                              const Color(0xFF331A1E), // Dark Warm Coral / Rose
+                              const Color(0xFF241B38), // Dark Purple / Lavender
+                              const Color(0xFF132638), // Dark Deep Cyan / Sky Blue
+                              const Color(0xFF332612), // Dark Golden Amber
+                            ];
+
+                            final List<Color> darkBorderColors = [
+                              const Color(0xFF2E7D32).withValues(alpha: 0.55),
+                              const Color(0xFFE53935).withValues(alpha: 0.5),
+                              const Color(0xFF8E24AA).withValues(alpha: 0.55),
+                              const Color(0xFF0288D1).withValues(alpha: 0.55),
+                              const Color(0xFFFFB300).withValues(alpha: 0.5),
+                            ];
+
+                            Color cardBg = isDarkMode
+                                ? darkBgColors[index % darkBgColors.length]
+                                : lightBgColors[index % lightBgColors.length];
+
+                            Color borderColor = isDarkMode
+                                ? darkBorderColors[index % darkBorderColors.length]
+                                : Colors.transparent;
 
                             return InkWell(
                               onTap: () => splashController.switchModule(index, true),
@@ -66,6 +90,19 @@ class ModuleView extends StatelessWidget {
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(16),
                                   color: cardBg,
+                                  border: Border.all(
+                                    color: borderColor,
+                                    width: 1.2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: isDarkMode
+                                          ? cardBg.withValues(alpha: 0.6)
+                                          : Colors.black.withValues(alpha: 0.02),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
                                 ),
                                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                                 child: Column(
@@ -89,7 +126,9 @@ class ModuleView extends StatelessWidget {
                                       style: robotoMedium.copyWith(
                                         fontSize: 10,
                                         height: 1.1,
-                                        color: Theme.of(context).textTheme.bodyLarge?.color,
+                                        color: isDarkMode
+                                            ? Colors.white
+                                            : Colors.black87,
                                       ),
                                     ),
                                   ],

@@ -254,7 +254,7 @@ class _DeliveryManRegistrationScreenState
                                   ? 0
                                   : Dimensions.paddingSizeLarge,
                             ),
-                            physics: const BouncingScrollPhysics(),
+                            physics: const ClampingScrollPhysics(),
                             child: FooterView(
                               child: SizedBox(
                                 width: Dimensions.webMaxWidth,
@@ -1224,6 +1224,7 @@ class _DeliveryManRegistrationScreenState
     List<DropdownItem<int>> identityTypeList,
   ) {
     return SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
       child: Column(
         children: [
           WebScreenTitleWidget(title: 'join_as_delivery_man'.tr),

@@ -134,7 +134,7 @@ class OrderRepository implements OrderRepositoryInterface {
   ) async {
     PaginatedOrderModel? runningOrderModel;
     Response response = await apiClient.getData(
-      '${AppConstants.runningOrderListUri}?offset=$offset&limit=${fromDashboard ? 50 : 10}',
+      '${AppConstants.runningOrderListUri}?offset=$offset&limit=${fromDashboard ? 10 : 10}',
     );
     if (response.statusCode == 200) {
       runningOrderModel = PaginatedOrderModel.fromJson(response.body);
