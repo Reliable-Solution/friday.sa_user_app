@@ -32,6 +32,7 @@ class CouponCardWidget extends StatelessWidget {
     final String? storeName = coupon.store?.name ??
         ((coupon.couponType == 'store_wise' && coupon.data != null) ? coupon.data : null);
     final bool isAllStore = storeName == null || storeName.isEmpty;
+    final double cardHeight = ResponsiveHelper.isMobilePhone() ? 138 : 150;
 
     return ExcludeSemantics(
       child: Stack(
@@ -44,140 +45,138 @@ class CouponCardWidget extends StatelessWidget {
                 Get.find<ThemeController>().darkTheme
                     ? Images.couponBgDark
                     : Images.couponBgLight,
-                height: ResponsiveHelper.isMobilePhone() ? 120 : 140,
+                height: cardHeight,
                 width: size.width,
                 fit: BoxFit.cover,
               ),
             ),
           ),
           Container(
-            height: ResponsiveHelper.isMobilePhone() ? 120 : 140,
+            height: cardHeight,
             alignment: Alignment.center,
             child: Row(
               children: [
                 SizedBox(
                   width: ResponsiveHelper.isDesktop(context)
-                      ? 150
-                      : size.width * 0.3,
+                      ? 135
+                      : 105,
                   child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          // Main square — Stylized text/icon placeholder
-                          Container(
-                            width: 76,
-                            height: 76,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.center,
+                      children: [
+                        // Main square — Store Logo / Default Icon
+                        Container(
+                          width: 66,
+                          height: 66,
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).cardColor,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                            border: Border.all(
+                              color: Theme.of(context).primaryColor.withValues(alpha: 0.15),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10.5),
+                            child: isAllStore
+                                ? Container(
+                                    decoration: const BoxDecoration(
+                                      color: Colors.white,
+                                    ),
+                                    padding: const EdgeInsets.all(8),
+                                    child: Image.asset(
+                                      Images.logo,
+                                      fit: BoxFit.contain,
+                                    ),
+                                  )
+                                : (coupon.store != null &&
+                                        coupon.store!.logoFullUrl != null &&
+                                        coupon.store!.logoFullUrl!.isNotEmpty)
+                                    ? CustomImage(
+                                        image: coupon.store!.logoFullUrl!,
+                                        height: 66,
+                                        width: 66,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : Container(
+                                        decoration: BoxDecoration(
+                                          color: Theme.of(context).primaryColor,
+                                        ),
+                                        child: Center(
+                                          child: (storeName != null && storeName.isNotEmpty)
+                                              ? Text(
+                                                  storeName[0].toUpperCase(),
+                                                  style: robotoBold.copyWith(
+                                                    fontSize: 26,
+                                                    color: Colors.white,
+                                                    shadows: [
+                                                      BoxShadow(
+                                                        color: Colors.black.withValues(alpha: 0.15),
+                                                        blurRadius: 4,
+                                                        offset: const Offset(0, 2),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                )
+                                              : Icon(
+                                                  coupon.couponType == 'free_delivery'
+                                                      ? Icons.delivery_dining_rounded
+                                                      : Icons.local_offer_rounded,
+                                                  size: 26,
+                                                  color: Colors.white,
+                                                ),
+                                        ),
+                                      ),
+                          ),
+                        ),
+                        // Discount badge — bottom-left corner
+                        Positioned(
+                          bottom: -4,
+                          left: -2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(12),
+                              color: Theme.of(context).primaryColor,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white, width: 1.2),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.1),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
+                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.35),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
-                              border: Border.all(
-                                color: Theme.of(context).primaryColor.withValues(alpha: 0.15),
-                                width: 1.5,
-                              ),
                             ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10.5),
-                              child: isAllStore
-                                  ? Container(
-                                      decoration: const BoxDecoration(
-                                        color: Colors.white,
-                                      ),
-                                      padding: const EdgeInsets.all(10),
-                                      child: Image.asset(
-                                        Images.logo,
-                                        fit: BoxFit.contain,
-                                      ),
-                                    )
-                                  : (coupon.store != null &&
-                                          coupon.store!.logoFullUrl != null &&
-                                          coupon.store!.logoFullUrl!.isNotEmpty)
-                                      ? CustomImage(
-                                          image: coupon.store!.logoFullUrl!,
-                                          height: 76,
-                                          width: 76,
-                                          fit: BoxFit.cover,
-                                        )
-                                      : Container(
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context).primaryColor,
-                                          ),
-                                          child: Center(
-                                            child: (storeName != null && storeName.isNotEmpty)
-                                                ? Text(
-                                                    storeName[0].toUpperCase(),
-                                                    style: robotoBold.copyWith(
-                                                      fontSize: 32,
-                                                      color: Colors.white,
-                                                      shadows: [
-                                                        BoxShadow(
-                                                          color: Colors.black.withValues(alpha: 0.15),
-                                                          blurRadius: 4,
-                                                          offset: const Offset(0, 2),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  )
-                                                : Icon(
-                                                    coupon.couponType == 'free_delivery'
-                                                        ? Icons.delivery_dining_rounded
-                                                        : Icons.local_offer_rounded,
-                                                    size: 32,
-                                                    color: Colors.white,
-                                                  ),
-                                          ),
-                                        ),
+                            child: Text(
+                              '${coupon.discount}${coupon.discountType == 'percent' ? '%' : Get.find<SplashController>().configModel!.currencySymbol} ${'off'.tr}',
+                              style: robotoBold.copyWith(
+                                fontSize: 9,
+                                color: Colors.white,
+                              ),
+                              maxLines: 1,
+                              softWrap: false,
                             ),
                           ),
-                          // Discount badge — bottom-left corner
-                          Positioned(
-                            bottom: -6,
-                            left: -6,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).primaryColor,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: Colors.white, width: 1.5),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Theme.of(context).primaryColor.withValues(alpha: 0.4),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Text(
-                                '${coupon.discount}${coupon.discountType == 'percent' ? '%' : Get.find<SplashController>().configModel!.currencySymbol} ${'off'.tr}',
-                                style: robotoBold.copyWith(
-                                  fontSize: 9,
-                                  color: Colors.white,
-                                ),
-                                maxLines: 1,
-                                softWrap: false,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 40),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsetsDirectional.only(
-                      top: 2,
-                      bottom: 2,
-                      start: 12,
+                      top: 6,
+                      bottom: 6,
+                      start: 4,
                       end: 12,
                     ),
                     child: Column(
@@ -185,174 +184,165 @@ class CouponCardWidget extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                          // Store badge
-                          if (isAllStore) ...[
-                            IntrinsicWidth(
+                        // Store badge
+                        if (isAllStore) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).primaryColor,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.stars_rounded,
+                                  size: 11.5,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 3.5),
+                                Text( 
+                                  'all_stores'.tr,
+                                  style: robotoBold.copyWith(
+                                    fontSize: 10,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                        ] else if (storeName != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).primaryColor,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.storefront_rounded,
+                                  size: 11.5,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 3.5),
+                                Flexible(
+                                  child: Text(
+                                    storeName,
+                                    style: robotoBold.copyWith(
+                                      fontSize: 10,
+                                      color: Colors.white,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                        ],
+                        Text(
+                          '${coupon.title}',
+                          style: robotoBold.copyWith(
+                            fontSize: 13.5,
+                            color: Theme.of(context).textTheme.bodyLarge!.color!.withValues(alpha: 0.95),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2.5),
+                        Text(
+                          '${DateConverter.stringToReadableString(coupon.startDate!)} ${'to'.tr} ${DateConverter.stringToReadableString(coupon.expireDate!)}',
+                          style: robotoMedium.copyWith(
+                            color: Theme.of(context).textTheme.bodyMedium!.color!.withValues(alpha: 0.7),
+                            fontSize: 10.5,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2.5),
+                        Row(
+                          children: [
+                            Text(
+                              '*${'min_purchase'.tr} ',
+                              style: robotoRegular.copyWith(
+                                color: Theme.of(context).textTheme.bodyMedium!.color!.withValues(alpha: 0.7),
+                                fontSize: 10,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              PriceConverter.convertPrice(coupon.minPurchase).replaceAll(' ', '\u00A0'),
+                              style: robotoMedium.copyWith(
+                                color: Theme.of(context).textTheme.bodyMedium!.color!.withValues(alpha: 0.8),
+                                fontSize: 10,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textDirection: TextDirection.ltr,
+                            ),
+                          ],
+                        ),
+                        if (!ResponsiveHelper.isDesktop(context)) ...[
+                          const SizedBox(height: 4),
+                          DottedBorder(
+                            color: Theme.of(context).primaryColor,
+                            strokeWidth: 1.0,
+                            strokeCap: StrokeCap.round,
+                            dashPattern: const [4, 3],
+                            padding: const EdgeInsets.all(0),
+                            borderType: BorderType.RRect,
+                            radius: const Radius.circular(50),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(50),
+                              onTap: () {
+                                if (coupon.code != null) {
+                                  Clipboard.setData(ClipboardData(text: coupon.code ?? ''));
+                                  showCustomSnackBar('coupon_code_copied'.tr, isError: false);
+                                }
+                              },
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
                                 decoration: BoxDecoration(
-                                  color: Theme.of(context).primaryColor,
-                                  borderRadius: BorderRadius.circular(20),
+                                  color: Theme.of(context).cardColor.withValues(alpha: 0.85),
+                                  borderRadius: BorderRadius.circular(50),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(
-                                      Icons.stars_rounded,
-                                      size: 12,
-                                      color: Colors.white,
+                                    Icon(
+                                      Icons.copy_rounded,
+                                      color: Theme.of(context).primaryColor,
+                                      size: 11,
                                     ),
                                     const SizedBox(width: 4),
-                                    Text( 
-                                      'all_stores'.tr,
-                                      style: robotoBold.copyWith(
-                                        fontSize: 10,
-                                        color: Colors.white,
+                                    Flexible(
+                                      child: Text(
+                                        coupon.code ?? '',
+                                        style: robotoBold.copyWith(
+                                          color: Theme.of(context).primaryColor,
+                                          fontSize: 11,
+                                          letterSpacing: 0.6,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 3),
-                          ] else if (storeName != null) ...[
-                            IntrinsicWidth(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 160),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context).primaryColor,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.storefront_rounded,
-                                        size: 12,
-                                        color: Colors.white,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(
-                                          storeName,
-                                          style: robotoBold.copyWith(
-                                            fontSize: 10,
-                                            color: Colors.white,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                          ],
-                          Text(
-                            '${coupon.title}',
-                            style: robotoBold.copyWith(
-                              fontSize: Dimensions.fontSizeSmall,
-                              color: Theme.of(context).textTheme.bodyLarge!.color!.withValues(alpha: 0.9),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${DateConverter.stringToReadableString(coupon.startDate!)} ${'to'.tr} ${DateConverter.stringToReadableString(coupon.expireDate!)}',
-                            style: robotoMedium.copyWith(
-                              color: Theme.of(context).disabledColor,
-                              fontSize: 10,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Row(
-                            children: [
-                              Text(
-                                '*${'min_purchase'.tr} ',
-                                style: robotoRegular.copyWith(
-                                  color: Theme.of(context).disabledColor,
-                                  fontSize: 9,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(width: 2),
-                              Text(
-                                PriceConverter.convertPrice(coupon.minPurchase).replaceAll(' ', '\u00A0'),
-                                style: robotoMedium.copyWith(
-                                  color: Theme.of(context).disabledColor,
-                                  fontSize: 9,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textDirection: TextDirection.ltr,
-                              ),
-                            ],
-                          ),
-                          if (!ResponsiveHelper.isDesktop(context)) ...[
-                            const SizedBox(height: 3),
-                            Flexible(
-                              child: DottedBorder(
-                                color: Theme.of(context).primaryColor,
-                                strokeWidth: 1.0,
-                                strokeCap: StrokeCap.round,
-                                dashPattern: const [4, 3],
-                                padding: const EdgeInsets.all(0),
-                                borderType: BorderType.RRect,
-                                radius: const Radius.circular(50),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(50),
-                                  onTap: () {
-                                    if (coupon.code != null) {
-                                      Clipboard.setData(ClipboardData(text: coupon.code ?? ''));
-                                      showCustomSnackBar('coupon_code_copied'.tr, isError: false);
-                                    }
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context).cardColor.withValues(alpha: 0.85),
-                                      borderRadius: BorderRadius.circular(50),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.copy_rounded,
-                                          color: Theme.of(context).primaryColor,
-                                          size: 11,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            coupon.code ?? '',
-                                            style: robotoBold.copyWith(
-                                              color: Theme.of(context).primaryColor,
-                                              fontSize: 9,
-                                              letterSpacing: 0.6,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
                         ],
-                      ),
+                      ],
                     ),
                   ),
+                ),
               ],
             ),
           ),

@@ -15,8 +15,6 @@ import 'package:friday_sa/util/app_constants.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
 import 'package:friday_sa/common/widgets/custom_image.dart';
-import 'package:friday_sa/common/widgets/discount_tag.dart';
-import 'package:friday_sa/features/store/controllers/store_controller.dart';
 import 'package:friday_sa/features/store/screens/store_screen.dart';
 
 class VisitAgainCard extends StatelessWidget {
@@ -301,7 +299,8 @@ class VisitAgainCard extends StatelessWidget {
                     builder: (favouriteController) {
                       bool isWished = favouriteController.wishStoreIdList
                           .contains(store.id);
-                      return InkWell(
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onTap: () {
                           if (AuthHelper.isLoggedIn()) {
                             isWished

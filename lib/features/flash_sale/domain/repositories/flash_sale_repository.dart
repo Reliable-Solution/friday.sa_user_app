@@ -18,7 +18,7 @@ class FlashSaleRepository implements FlashSaleRepositoryInterface {
   Future<FlashSaleModel?> getFlashSale({required DataSourceEnum source}) async {
     FlashSaleModel? flashSaleModel;
     String cacheId =
-        '${AppConstants.flashSaleUri}-${Get.find<SplashController>().module!.id!}';
+        '${AppConstants.flashSaleUri}-${Get.find<SplashController>().module?.id ?? 0}';
 
     switch (source) {
       case DataSourceEnum.client:

@@ -38,9 +38,8 @@ class BannerView extends StatelessWidget {
                 height: GetPlatform.isDesktop
                     ? 500
                     : MediaQuery.of(context).size.width * 0.44,
-                padding: const EdgeInsets.only(
-                  top: 4,
-                ),
+                color: Theme.of(context).cardColor,
+                padding: const EdgeInsets.only(top: 4),
                 child: bannerList != null
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,7 +110,8 @@ class BannerView extends StatelessWidget {
                                           campaign,
                                         ),
                                       );
-                                    } else {
+                                    } else if (bannerDataList[index] != null &&
+                                        bannerDataList[index] is String) {
                                       String url = bannerDataList[index];
                                       if (await canLaunchUrlString(url)) {
                                         await launchUrlString(
@@ -126,17 +126,12 @@ class BannerView extends StatelessWidget {
                                     }
                                   },
                                   child: Container(
-                                    margin: const EdgeInsets.symmetric(horizontal: 5),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: Theme.of(context).cardColor,
                                       borderRadius: BorderRadius.circular(20),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.1),
-                                          blurRadius: 15,
-                                          offset: const Offset(0, 8),
-                                        ),
-                                      ],
                                     ),
                                     child: ClipRRect(
                                       borderRadius: BorderRadius.circular(20),
@@ -159,22 +154,29 @@ class BannerView extends StatelessWidget {
                           ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
-                            children: bannerController.bannerImageList!.asMap().entries.map((entry) {
-                              int index = entry.key;
-                              bool isSelected = index == bannerController.currentIndex;
-                              return AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                margin: const EdgeInsets.symmetric(horizontal: 3),
-                                height: 6,
-                                width: isSelected ? 20 : 6,
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? Theme.of(context).primaryColor
-                                      : Colors.grey.shade300,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              );
-                            }).toList(),
+                            children: bannerController.bannerImageList!
+                                .asMap()
+                                .entries
+                                .map((entry) {
+                                  int index = entry.key;
+                                  bool isSelected =
+                                      index == bannerController.currentIndex;
+                                  return AnimatedContainer(
+                                    duration: const Duration(milliseconds: 300),
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 3,
+                                    ),
+                                    height: 6,
+                                    width: isSelected ? 20 : 6,
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? Theme.of(context).primaryColor
+                                          : Colors.grey.shade300,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  );
+                                })
+                                .toList(),
                           ),
                         ],
                       )
@@ -196,4 +198,3 @@ class BannerView extends StatelessWidget {
     );
   }
 }
-

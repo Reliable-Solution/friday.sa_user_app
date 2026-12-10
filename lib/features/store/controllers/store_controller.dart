@@ -21,12 +21,13 @@ import 'package:friday_sa/features/location/domain/models/zone_response_model.da
 import 'package:friday_sa/features/checkout/controllers/checkout_controller.dart';
 import 'package:friday_sa/helper/address_helper.dart';
 import 'package:friday_sa/helper/date_converter.dart';
+import 'package:friday_sa/helper/free_delivery_helper.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
 import 'package:friday_sa/features/home/screens/home_screen.dart';
 import 'package:friday_sa/features/store/domain/services/store_service_interface.dart';
-import 'package:friday_sa/helper/free_delivery_helper.dart';
+
 import 'package:friday_sa/helper/module_helper.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/util/app_constants.dart';
@@ -56,6 +57,17 @@ class StoreController extends GetxController implements GetxService {
 
   Store? _store;
   Store? get store => _store;
+
+  final Map<int, Store> _storeDetailsMemoryCache = {};
+
+  void _cacheStoreDetails(Store? storeDetails) {
+    if (storeDetails != null && storeDetails.id != null) {
+      if (_storeDetailsMemoryCache.length >= 30) {
+        _storeDetailsMemoryCache.remove(_storeDetailsMemoryCache.keys.first);
+      }
+      _storeDetailsMemoryCache[storeDetails.id!] = storeDetails;
+    }
+  }
 
   Store? _cartStore;
   Store? get cartStore => _cartStore;
@@ -94,30 +106,48 @@ class StoreController extends GetxController implements GetxService {
 
   String get storeStatus => _storeStatus;
 
+  List<Store>? _cachedFilteredStoreList;
+  String? _lastFilterCacheKey;
+
+  void invalidateFilteredStoreList() {
+    _cachedFilteredStoreList = null;
+    _lastFilterCacheKey = null;
+  }
+
   void setStoreStatus(String status) {
     _storeStatus = status;
+    invalidateFilteredStoreList();
     update();
   }
 
   List<Store>? getFilteredStoreList() {
     if (_storeModel?.stores == null) return null;
+
+    final String currentKey =
+        '${_filterType}_${_storeStatus}_${_storeType}_${_storeModel!.stores!.length}_${_storeModel!.offset}';
+    if (_cachedFilteredStoreList != null && _lastFilterCacheKey == currentKey) {
+      return _cachedFilteredStoreList;
+    }
+
     List<Store> list = List<Store>.from(_storeModel!.stores!);
 
     if (_filterType == 'take_away') {
-      list = list.where((s) =>
-        s.takeAway == true &&
-        s.pickupTime != null &&
-        s.pickupTime!.trim().isNotEmpty &&
-        s.pickupTime!.trim() != 'null'
-      ).toList();
+      list = list.where((s) {
+        final bool isTakeAway =
+            (s.takeAway == true) &&
+            s.pickupTime != null &&
+            s.pickupTime!.trim().isNotEmpty &&
+            s.pickupTime!.trim() != 'null';
+        return isTakeAway;
+      }).toList();
     } else if (_filterType == 'delivery') {
       list = list.where((s) => s.delivery == true).toList();
     }
 
     if (_storeStatus == 'open') {
-      list = list.where((s) => s.open == 1).toList();
+      list = list.where((s) => isOpenNow(s)).toList();
     } else if (_storeStatus == 'closed') {
-      list = list.where((s) => s.open == 0).toList();
+      list = list.where((s) => !isOpenNow(s)).toList();
     } else if (_storeStatus == 'free_delivery') {
       list = list.where((s) {
         if (s.freeDelivery == true) return true;
@@ -125,9 +155,24 @@ class StoreController extends GetxController implements GetxService {
         return fdInfo.isEligible || fdInfo.text.isNotEmpty;
       }).toList();
     } else if (_storeStatus == 'nearest') {
+      final userAddress = AddressHelper.getUserAddressFromSharedPref();
+      final double? uLat = userAddress?.latitude != null
+          ? double.tryParse(userAddress!.latitude!)
+          : null;
+      final double? uLng = userAddress?.longitude != null
+          ? double.tryParse(userAddress!.longitude!)
+          : null;
+
+      final Map<int, num> distanceMap = {};
+      for (var s in list) {
+        if (s.id != null) {
+          distanceMap[s.id!] = getStoreDistance(s, userLat: uLat, userLng: uLng);
+        }
+      }
+
       list.sort((a, b) {
-        num distA = getStoreDistance(a);
-        num distB = getStoreDistance(b);
+        num distA = distanceMap[a.id] ?? getStoreDistance(a, userLat: uLat, userLng: uLng);
+        num distB = distanceMap[b.id] ?? getStoreDistance(b, userLat: uLat, userLng: uLng);
         return distA.compareTo(distB);
       });
     }
@@ -136,27 +181,41 @@ class StoreController extends GetxController implements GetxService {
       list.sort((a, b) => (b.avgRating ?? 0).compareTo(a.avgRating ?? 0));
     }
 
-    return list;
+    _lastFilterCacheKey = currentKey;
+    _cachedFilteredStoreList = list;
+    return _cachedFilteredStoreList;
   }
 
-  num getStoreDistance(Store store) {
+  num getStoreDistance(Store store, {double? userLat, double? userLng}) {
     num rawDist = (store.distance != null && store.distance! > 0)
         ? (store.distance! > 100 ? store.distance! / 1000 : store.distance!)
         : 0;
     if (rawDist == 0 && store.latitude != null && store.longitude != null) {
       try {
-        final userAddress = AddressHelper.getUserAddressFromSharedPref();
-        if (userAddress != null &&
-            userAddress.latitude != null &&
-            userAddress.longitude != null) {
-          rawDist =
-              Geolocator.distanceBetween(
-                double.parse(store.latitude!),
-                double.parse(store.longitude!),
-                double.parse(userAddress.latitude!),
-                double.parse(userAddress.longitude!),
-              ) /
-              1000;
+        double? uLat = userLat;
+        double? uLng = userLng;
+        if (uLat == null || uLng == null) {
+          final userAddress = AddressHelper.getUserAddressFromSharedPref();
+          uLat = userAddress?.latitude != null
+              ? double.tryParse(userAddress!.latitude!)
+              : null;
+          uLng = userAddress?.longitude != null
+              ? double.tryParse(userAddress!.longitude!)
+              : null;
+        }
+        if (uLat != null && uLng != null) {
+          final sLat = double.tryParse(store.latitude!);
+          final sLng = double.tryParse(store.longitude!);
+          if (sLat != null && sLng != null) {
+            rawDist =
+                Geolocator.distanceBetween(
+                  sLat,
+                  sLng,
+                  uLat,
+                  uLng,
+                ) /
+                1000;
+          }
         }
       } catch (_) {}
     }
@@ -167,6 +226,7 @@ class StoreController extends GetxController implements GetxService {
 
   void setShowClosedOnly(bool value) {
     _storeStatus = value ? 'closed' : 'all';
+    invalidateFilteredStoreList();
     update();
   }
 
@@ -340,6 +400,7 @@ class StoreController extends GetxController implements GetxService {
   }) async {
     if (reload) {
       _storeModel = null;
+      FreeDeliveryHelper.clearExtraChargeCache();
       update();
     }
     StoreModel? storeModel;
@@ -350,7 +411,9 @@ class StoreController extends GetxController implements GetxService {
         _storeType,
         source: DataSourceEnum.local,
       );
-      if (storeModel != null && storeModel.stores != null && storeModel.stores!.isNotEmpty) {
+      if (storeModel != null &&
+          storeModel.stores != null &&
+          storeModel.stores!.isNotEmpty) {
         _prepareStoreModel(storeModel, offset);
       }
       getStoreList(offset, false, source: DataSourceEnum.client);
@@ -377,25 +440,30 @@ class StoreController extends GetxController implements GetxService {
           _storeModel!.stores!.addAll(storeModel.stores!);
         }
       }
+      invalidateFilteredStoreList();
       update();
     }
   }
 
   void setFilterType(String type) {
     _filterType = type;
+    invalidateFilteredStoreList();
     update();
-    getStoreList(1, true);
+    getStoreList(1, false);
   }
 
   void setStoreType(String type) {
     _storeType = type;
-    getStoreList(1, true);
+    invalidateFilteredStoreList();
+    update();
+    getStoreList(1, false);
   }
 
   void resetStoreData() {
     _filterType = 'all';
     _storeType = 'all';
     _storeStatus = 'all';
+    invalidateFilteredStoreList();
   }
 
   Future<void> getPopularStoreList(
@@ -630,7 +698,6 @@ class StoreController extends GetxController implements GetxService {
 
   void setCategoryList() {
     if (_store != null) {
-      _categoryList.clear();
       CategoryModel? findById(List<CategoryModel> list, int id) {
         for (var category in list) {
           if (category.id == id) {
@@ -640,35 +707,49 @@ class StoreController extends GetxController implements GetxService {
         return null;
       }
 
+      final storeCats = _store!.categories ?? [];
+      final controllerCats = Get.find<CategoryController>().storeCategoryList;
+      final newList = <CategoryModel>[];
+
       if (_store!.categoryIds != null && _store!.categoryIds!.isNotEmpty) {
-        final storeCats = _store!.categories ?? [];
         final addedIds = <int>{};
         for (var id in _store!.categoryIds!) {
           if (!addedIds.contains(id)) {
             var category =
-                findById(storeCats, id) ??
-                findById(Get.find<CategoryController>().storeCategoryList, id);
+                findById(storeCats, id) ?? findById(controllerCats, id);
             if (category != null) {
-              _categoryList.add(category);
+              newList.add(category);
               addedIds.add(id);
             }
           }
         }
-      } else if (_store!.categories != null && _store!.categories!.isNotEmpty) {
-        _categoryList.addAll(_store!.categories!);
-      } else {
-        final storeCats = Get.find<CategoryController>().storeCategoryList;
+      } else if (storeCats.isNotEmpty) {
+        newList.addAll(storeCats);
+      } else if (controllerCats.isNotEmpty) {
         final addedIds = <int>{};
-        for (var category in storeCats) {
-          if (category.id != null &&
-              (_store!.categoryIds == null ||
-                  _store!.categoryIds!.isEmpty ||
-                  (_store!.categoryIds?.contains(category.id) ?? false)) &&
-              !addedIds.contains(category.id)) {
-            _categoryList.add(category);
+        for (var category in controllerCats) {
+          if (category.id != null && !addedIds.contains(category.id)) {
+            newList.add(category);
             addedIds.add(category.id!);
           }
         }
+      }
+
+      _categoryList.clear();
+      _categoryList.addAll(newList);
+
+      if (_categoryList.isNotEmpty) {
+        if (_categoryIndex < 0 || _categoryIndex >= _categoryList.length) {
+          _categoryIndex = 0;
+        }
+        if (_subCategoryList.isEmpty &&
+            _categoryList[_categoryIndex].childes != null &&
+            _categoryList[_categoryIndex].childes!.isNotEmpty) {
+          _subCategoryList.addAll(_categoryList[_categoryIndex].childes!);
+        }
+      } else {
+        _categoryIndex = 0;
+        _subCategoryList.clear();
       }
     }
   }
@@ -700,10 +781,12 @@ class StoreController extends GetxController implements GetxService {
         _cartStore = store;
       } else {
         _isLoading = true;
-        _cartStore = null;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          update();
-        });
+        if (_cartStore == null || _cartStore!.id != store.id) {
+          _cartStore = null;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            update();
+          });
+        }
         Store? storeDetails = await storeServiceInterface.getStoreDetails(
           store.id.toString(),
           fromCart,
@@ -729,13 +812,16 @@ class StoreController extends GetxController implements GetxService {
           if (store.freeDelivery != null) {
             storeDetails.freeDelivery = store.freeDelivery;
           }
-          if (store.minimumShippingCharge != null && store.minimumShippingCharge! > 0) {
+          if (store.minimumShippingCharge != null &&
+              store.minimumShippingCharge! > 0) {
             storeDetails.minimumShippingCharge = store.minimumShippingCharge;
           }
-          if (store.maximumShippingCharge != null && store.maximumShippingCharge! > 0) {
+          if (store.maximumShippingCharge != null &&
+              store.maximumShippingCharge! > 0) {
             storeDetails.maximumShippingCharge = store.maximumShippingCharge;
           }
-          if (store.perKmShippingCharge != null && store.perKmShippingCharge! > 0) {
+          if (store.perKmShippingCharge != null &&
+              store.perKmShippingCharge! > 0) {
             storeDetails.perKmShippingCharge = store.perKmShippingCharge;
           }
           if (store.zoneId != null) {
@@ -745,6 +831,7 @@ class StoreController extends GetxController implements GetxService {
             storeDetails.moduleId = store.moduleId;
           }
           _cartStore = storeDetails;
+          _cacheStoreDetails(storeDetails);
           Get.find<CheckoutController>().initializeTimeSlot(_cartStore!);
         }
         Get.find<CheckoutController>().setOrderType(
@@ -765,7 +852,13 @@ class StoreController extends GetxController implements GetxService {
 
     if (!fromCart) {
       if (_store == null || _store!.id != store.id) {
-        _store = null;
+        if (store.id != null && _storeDetailsMemoryCache.containsKey(store.id)) {
+          _store = _storeDetailsMemoryCache[store.id];
+          _isLoading = false;
+        } else {
+          _store = null;
+          _isLoading = true;
+        }
         _storeItemModel = null;
         _recommendedItemModel = null;
         _categoryIndex = 0;
@@ -773,22 +866,17 @@ class StoreController extends GetxController implements GetxService {
         _categoryList.clear();
         _subCategoryList.clear();
       }
-      if (store.name != null) {
+      if (store.name != null && _store == null) {
         _store = store;
         _isLoading = false;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           update();
         });
-      } else {
-        if (!fromCart) {
-          _isLoading = true;
-          if (_store?.name == null) {
-            _store = null;
-          }
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            update();
-          });
-        }
+      } else if (_store == null) {
+        _isLoading = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          update();
+        });
       }
       try {
         Store? storeDetails = await storeServiceInterface.getStoreDetails(
@@ -813,13 +901,16 @@ class StoreController extends GetxController implements GetxService {
           if (store.freeDelivery != null) {
             storeDetails.freeDelivery = store.freeDelivery;
           }
-          if (store.minimumShippingCharge != null && store.minimumShippingCharge! > 0) {
+          if (store.minimumShippingCharge != null &&
+              store.minimumShippingCharge! > 0) {
             storeDetails.minimumShippingCharge = store.minimumShippingCharge;
           }
-          if (store.maximumShippingCharge != null && store.maximumShippingCharge! > 0) {
+          if (store.maximumShippingCharge != null &&
+              store.maximumShippingCharge! > 0) {
             storeDetails.maximumShippingCharge = store.maximumShippingCharge;
           }
-          if (store.perKmShippingCharge != null && store.perKmShippingCharge! > 0) {
+          if (store.perKmShippingCharge != null &&
+              store.perKmShippingCharge! > 0) {
             storeDetails.perKmShippingCharge = store.perKmShippingCharge;
           }
           if (store.zoneId != null) {
@@ -829,6 +920,7 @@ class StoreController extends GetxController implements GetxService {
             storeDetails.moduleId = store.moduleId;
           }
           _store = storeDetails;
+          _cacheStoreDetails(storeDetails);
           setCategoryList();
           Get.find<CheckoutController>().initializeTimeSlot(_store!);
           if (!fromCart && slug.isEmpty) {
@@ -906,12 +998,18 @@ class StoreController extends GetxController implements GetxService {
     update();
   }
 
+  int _categoryRequestId = 0;
+  int _itemRequestId = 0;
+  int _searchItemRequestId = 0;
+
   Future<void> getStoreItemList(
     int? storeID,
     int offset,
     String type,
     bool notify,
   ) async {
+    final int currentItemToken = ++_itemRequestId;
+
     if (offset == 1 || _storeItemModel == null) {
       _type = type;
       _storeItemModel = null;
@@ -931,14 +1029,6 @@ class StoreController extends GetxController implements GetxService {
               : (_categoryList[_categoryIndex].id ?? 0)
         : 0;
 
-    if (offset == 1 || _storeItemModel == null) {
-      _type = type;
-      _storeItemModel = null;
-      if (notify) {
-        update();
-      }
-    }
-
     if (!(_categoryList.isNotEmpty && catId == 0)) {
       ItemModel? storeItemModel = await storeServiceInterface.getStoreItemList(
         storeID,
@@ -946,6 +1036,10 @@ class StoreController extends GetxController implements GetxService {
         catId,
         type,
       );
+
+      if (currentItemToken != _itemRequestId) {
+        return;
+      }
 
       if (storeItemModel != null) {
         if (offset == 1 || _storeItemModel == null) {
@@ -963,6 +1057,9 @@ class StoreController extends GetxController implements GetxService {
         }
       }
     } else {
+      if (currentItemToken != _itemRequestId) {
+        return;
+      }
       _storeItemModel ??= ItemModel(items: [], totalSize: 0, offset: 1);
       _storeItemModel?.items?.clear();
     }
@@ -973,46 +1070,60 @@ class StoreController extends GetxController implements GetxService {
     String searchText,
     String? storeID,
     int offset,
-    String type,
-  ) async {
-    if (searchText.isEmpty) {
-      showCustomSnackBar('write_item_name'.tr);
-    } else {
-      _isSearching = true;
-      _searchText = searchText;
-      _type = type;
-      if (offset == 1 || _storeSearchItemModel == null) {
-        _searchType = type;
-        _storeSearchItemModel = null;
-        update();
+    String type, {
+    int? categoryID,
+  }) async {
+    final int currentSearchToken = ++_searchItemRequestId;
+
+    if (searchText.trim().isEmpty) {
+      if (offset == 1) {
+        showCustomSnackBar('write_item_name'.tr);
       }
-      ItemModel? storeSearchItemModel = await storeServiceInterface
-          .getStoreSearchItemList(
-            searchText,
-            storeID,
-            offset,
-            type,
-            (_categoryList.isNotEmpty &&
-                    _categoryIndex != -1 &&
-                    _categoryIndex < _categoryList.length)
-                ? (_subCategoryIndex != -1 &&
-                          _subCategoryList.isNotEmpty &&
-                          _subCategoryIndex < _subCategoryList.length)
-                      ? (_subCategoryList[_subCategoryIndex].id ?? 0)
-                      : (_categoryList[_categoryIndex].id ?? 0)
-                : 0,
-          );
-      if (storeSearchItemModel != null) {
-        if (offset == 1) {
-          _storeSearchItemModel = storeSearchItemModel;
-        } else {
-          _storeSearchItemModel!.items!.addAll(storeSearchItemModel.items!);
-          _storeSearchItemModel!.totalSize = storeSearchItemModel.totalSize;
-          _storeSearchItemModel!.offset = storeSearchItemModel.offset;
-        }
-      }
+      return;
+    }
+    _isSearching = true;
+    _searchText = searchText;
+    _type = type;
+    if (offset == 1 || _storeSearchItemModel == null) {
+      _searchType = type;
+      _storeSearchItemModel = null;
       update();
     }
+    int effectiveCategoryId =
+        categoryID ??
+        ((_categoryList.isNotEmpty &&
+                _categoryIndex != -1 &&
+                _categoryIndex < _categoryList.length)
+            ? (_subCategoryIndex != -1 &&
+                      _subCategoryList.isNotEmpty &&
+                      _subCategoryIndex < _subCategoryList.length)
+                  ? (_subCategoryList[_subCategoryIndex].id ?? 0)
+                  : (_categoryList[_categoryIndex].id ?? 0)
+            : 0);
+
+    ItemModel? storeSearchItemModel = await storeServiceInterface
+        .getStoreSearchItemList(
+          searchText,
+          storeID,
+          offset,
+          type,
+          effectiveCategoryId,
+        );
+
+    if (currentSearchToken != _searchItemRequestId) {
+      return;
+    }
+
+    if (storeSearchItemModel != null) {
+      if (offset == 1) {
+        _storeSearchItemModel = storeSearchItemModel;
+      } else {
+        _storeSearchItemModel!.items!.addAll(storeSearchItemModel.items!);
+        _storeSearchItemModel!.totalSize = storeSearchItemModel.totalSize;
+        _storeSearchItemModel!.offset = storeSearchItemModel.offset;
+      }
+    }
+    update();
   }
 
   void changeSearchStatus({bool isUpdate = true}) {
@@ -1056,12 +1167,16 @@ class StoreController extends GetxController implements GetxService {
     bool itemSearching = false,
     bool animate = true,
   }) {
-    if (_categoryList.isNotEmpty) {
+    if (_categoryList.isNotEmpty &&
+        index >= 0 &&
+        index < _categoryList.length) {
       _categoryIndex = index;
       _subCategoryList.clear();
       _subCategoryIndex = 0;
 
-      int catId = _categoryList[_categoryIndex].id ?? 0;
+      final int targetIndex = index;
+      final int catId = _categoryList[targetIndex].id ?? 0;
+      final int currentCategoryToken = ++_categoryRequestId;
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_subCatScrollController.hasClients) {
@@ -1081,14 +1196,30 @@ class StoreController extends GetxController implements GetxService {
         }
       }
 
-      // 1. Fetch SubCategories
-      if (_categoryList[_categoryIndex].childes != null &&
-          _categoryList[_categoryIndex].childes!.isNotEmpty) {
+      // 1. Fetch / Sync SubCategories
+      if (_categoryList[targetIndex].childes != null &&
+          _categoryList[targetIndex].childes!.isNotEmpty) {
         isSubCatLoad = false;
         _subCategoryList.clear();
-        _subCategoryList.addAll(_categoryList[_categoryIndex].childes!);
+        _subCategoryList.addAll(_categoryList[targetIndex].childes!);
+
+        // Fetch Store Items with the selected subcategory (or category)
+        if (itemSearching) {
+          _storeSearchItemModel = null;
+          getStoreSearchItemList(_searchText, _store!.id.toString(), 1, type);
+        } else {
+          _storeItemModel = null;
+          getStoreItemList(
+            _store!.id,
+            1,
+            Get.find<StoreController>().type,
+            false,
+          );
+        }
       } else {
         isSubCatLoad = true;
+        _storeItemModel = null;
+        update();
         Get.find<CategoryController>()
             .getSubCategoryList(
               catId.toString(),
@@ -1096,27 +1227,41 @@ class StoreController extends GetxController implements GetxService {
               loadCategoryItems: false,
             )
             .then((value) {
+              if (value != null &&
+                  value.isNotEmpty &&
+                  targetIndex < _categoryList.length) {
+                _categoryList[targetIndex].childes = value;
+              }
+
+              if (currentCategoryToken != _categoryRequestId ||
+                  _categoryIndex != targetIndex) {
+                return;
+              }
+
               isSubCatLoad = false;
               _subCategoryList.clear();
               if (value != null && value.isNotEmpty) {
                 _subCategoryList.addAll(value);
               }
+              if (itemSearching) {
+                _storeSearchItemModel = null;
+                getStoreSearchItemList(
+                  _searchText,
+                  _store!.id.toString(),
+                  1,
+                  type,
+                );
+              } else {
+                _storeItemModel = null;
+                getStoreItemList(
+                  _store!.id,
+                  1,
+                  Get.find<StoreController>().type,
+                  false,
+                );
+              }
               update();
             });
-      }
-
-      // 2. Fetch Store Items in Parallel (Directly from Server)
-      if (itemSearching) {
-        _storeSearchItemModel = null;
-        getStoreSearchItemList(_searchText, _store!.id.toString(), 1, type);
-      } else {
-        _storeItemModel = null;
-        getStoreItemList(
-          _store!.id,
-          1,
-          Get.find<StoreController>().type,
-          false,
-        );
       }
       update();
     }
@@ -1162,7 +1307,16 @@ class StoreController extends GetxController implements GetxService {
     return false;
   }
 
-  bool isOpenNow(Store store) => store.open == 1 && store.active!;
+  bool isOpenNow(Store store) {
+    final bool isStoreActive = store.active == true;
+    if (store.open != 1 || !isStoreActive) {
+      return false;
+    }
+    if (store.schedules != null && store.schedules!.isNotEmpty) {
+      return isStoreOpenNow(isStoreActive, store.schedules);
+    }
+    return true;
+  }
 
   num? getDiscount(Store store) =>
       store.discount != null ? store.discount!.discount : 0;
@@ -1219,7 +1373,16 @@ class StoreController extends GetxController implements GetxService {
   }
 
   void clearStoreDetailData({Store? newStore}) {
-    _store = newStore;
+    _categoryRequestId++;
+    _itemRequestId++;
+    _searchItemRequestId++;
+    if (newStore?.id != null && _storeDetailsMemoryCache.containsKey(newStore!.id)) {
+      _store = _storeDetailsMemoryCache[newStore.id];
+      _isLoading = false;
+    } else {
+      _store = newStore;
+      _isLoading = newStore?.name == null;
+    }
     _storeItemModel = null;
     _recommendedItemModel = null;
     _storeBanners = null;
@@ -1230,6 +1393,9 @@ class StoreController extends GetxController implements GetxService {
     _subCategoryList.clear();
     _isSearching = false;
     _isLoading = newStore?.name == null;
+    if (Get.isRegistered<CategoryController>()) {
+      Get.find<CategoryController>().clearStoreCategoryList();
+    }
   }
 
   void clearStoreData() {

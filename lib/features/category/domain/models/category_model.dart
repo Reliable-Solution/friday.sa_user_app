@@ -51,6 +51,7 @@ class CategoryModel {
   String? get updatedAt => _updatedAt;
   String? get imageFullUrl => _imageFullUrl;
   List<CategoryModel>? get childes => _childes;
+  set childes(List<CategoryModel>? value) => _childes = value;
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = <String, dynamic>{};

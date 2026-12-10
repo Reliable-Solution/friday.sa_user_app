@@ -435,8 +435,13 @@ class _ItemBottomSheetState extends State<ItemBottomSheet> {
                                                   )
                                                 : const SizedBox(),
                                             Text(
-                                              '${PriceConverter.convertPrice(startingPrice, discount: initialDiscount, discountType: discountType)}'
-                                              '${endingPrice != null ? ' - ${PriceConverter.convertPrice(endingPrice, discount: initialDiscount, discountType: discountType)}' : ''}',
+                                              PriceConverter.convertPrice(
+                                                PriceConverter.convertWithDiscount(
+                                                  price,
+                                                  initialDiscount,
+                                                  discountType,
+                                                ),
+                                              ),
                                               style: robotoMedium.copyWith(
                                                 fontSize:
                                                     Dimensions.fontSizeLarge,
@@ -444,8 +449,7 @@ class _ItemBottomSheetState extends State<ItemBottomSheet> {
                                             ),
                                             price > priceWithDiscount
                                                 ? Text(
-                                                    '${PriceConverter.convertPrice(startingPrice)}'
-                                                    '${endingPrice != null ? ' - ${PriceConverter.convertPrice(endingPrice)}' : ''}',
+                                                    PriceConverter.convertPrice(price),
                                                     style: robotoMedium
                                                         .copyWith(
                                                           color: Theme.of(
@@ -1163,7 +1167,9 @@ class _ItemBottomSheetState extends State<ItemBottomSheet> {
                                             ),
                                           ),
                                           QuantityButton(
-                                            onTap: () =>
+                                            onTap: ((Get.find<SplashController>().configModel?.moduleConfig?.module?.stock ?? false) && (stock ?? 0) <= 0)
+                                                ? () => showCustomSnackBar('out_of_stock'.tr)
+                                                : () =>
                                                 itemController.setQuantity(
                                                   true,
                                                   stock,
@@ -1172,6 +1178,9 @@ class _ItemBottomSheetState extends State<ItemBottomSheet> {
                                                 ),
                                             isIncrement: true,
                                             fromSheet: true,
+                                            color: ((Get.find<SplashController>().configModel?.moduleConfig?.module?.stock ?? false) && (stock ?? 0) <= 0)
+                                                ? Theme.of(context).disabledColor
+                                                : null,
                                           ),
                                         ],
                                       ),

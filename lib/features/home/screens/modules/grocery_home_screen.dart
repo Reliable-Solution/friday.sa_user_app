@@ -12,12 +12,9 @@ class GroceryHomeScreen extends StatelessWidget {
         RepaintBoundary(
           child: Container(
             width: MediaQuery.of(context).size.width,
-            color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
+            color: Theme.of(context).cardColor,
             child: const Column(
-              children: [
-                BannerView(isFeatured: false),
-                SizedBox(height: 4),
-              ],
+              children: [BannerView(isFeatured: false), SizedBox(height: 4)],
             ),
           ),
         ),

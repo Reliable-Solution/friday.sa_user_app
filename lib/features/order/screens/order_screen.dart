@@ -68,9 +68,12 @@ class OrderScreenState extends State<OrderScreen>
       endDrawer: const MenuDrawer(),
       endDrawerEnableOpenDragGesture: false,
       body: SafeArea(
-        child: GetBuilder<OrderController>(
-          builder: (orderController) {
-            return Column(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: GetBuilder<OrderController>(
+            builder: (orderController) {
+              return Column(
               children: [
                 haveTaxiModule && !ResponsiveHelper.isDesktop(context)
                     ? Container(
@@ -332,6 +335,7 @@ child: TabBar(
           },
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

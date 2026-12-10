@@ -84,13 +84,13 @@ class OtpLoginWidget extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Checkbox(
-                      activeColor: Colors.black,
+                      activeColor: Theme.of(context).primaryColor,
                       visualDensity: const VisualDensity(
                         horizontal: -4,
                         vertical: -4,
                       ),
                       side: BorderSide(
-                        color: Colors.black.withOpacity(0.4),
+                        color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.35) : Colors.black.withValues(alpha: 0.3),
                         width: 1.5,
                       ),
                       checkColor: Colors.white,

@@ -53,40 +53,73 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
   num? _maxCodOrderAmount;
   bool? _isCashOnDeliveryActive = false;
   final ScrollController scrollController = ScrollController();
+  bool _isLoading = true;
 
   Future<void> _loadData(BuildContext context, bool reload) async {
-    await Get.find<OrderController>()
-        .trackOrder(
-          widget.orderId.toString(),
-          reload ? null : widget.orderModel,
-          false,
-          contactNumber: widget.contactNumber,
-        )
-        .then((value) {
-          if (widget.fromOfflinePayment) {
-            Future.delayed(
-              const Duration(seconds: 2),
-              () => showAnimatedDialog(
-                Get.context!,
-                OfflineSuccessDialog(orderId: widget.orderId),
-              ),
-            );
-          }
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+      });
+    }
+    try {
+      await Get.find<OrderController>()
+          .trackOrder(
+            widget.orderId.toString(),
+            reload ? null : widget.orderModel,
+            false,
+            contactNumber: widget.contactNumber,
+          )
+          .then((value) {
+            if (widget.fromOfflinePayment) {
+              Future.delayed(const Duration(seconds: 2), () {
+                if (mounted) {
+                  showAnimatedDialog(
+                    Get.context!,
+                    OfflineSuccessDialog(orderId: widget.orderId),
+                  );
+                }
+              });
+            }
+          });
+      await Get.find<OrderController>().getOrderDetails(
+        widget.orderId.toString(),
+      );
+    } catch (e) {
+      debugPrint('Error loading order details: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
         });
-    Get.find<OrderController>().timerTrackOrder(
-      widget.orderId.toString(),
-      contactNumber: widget.contactNumber,
-    );
-    Get.find<OrderController>().getOrderDetails(widget.orderId.toString());
+      }
+    }
   }
 
   void _startApiCall() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 10), (timer) async {
-      await Get.find<OrderController>().timerTrackOrder(
+      final orderController = Get.find<OrderController>();
+      final String? orderStatus = orderController.trackModel?.orderStatus;
+      if (orderStatus == 'delivered' ||
+          orderStatus == 'canceled' ||
+          orderStatus == 'failed' ||
+          orderStatus == 'refund_requested' ||
+          orderStatus == 'refund_request_canceled' ||
+          orderStatus == 'refunded') {
+        _timer?.cancel();
+        return;
+      }
+      await orderController.timerTrackOrder(
         widget.orderId.toString(),
         contactNumber: widget.contactNumber,
       );
+      final String? updatedStatus = orderController.trackModel?.orderStatus;
+      if (updatedStatus == 'delivered' ||
+          updatedStatus == 'canceled' ||
+          updatedStatus == 'failed' ||
+          updatedStatus == 'refunded') {
+        _timer?.cancel();
+      }
     });
   }
 
@@ -261,129 +294,131 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                             },
                             child: SingleChildScrollView(
                               controller: scrollController,
-                              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                              physics: const ClampingScrollPhysics(),
                               child: FooterView(
                                 child: SizedBox(
-                                width: Dimensions.webMaxWidth,
-                                child: Column(
-                                  children: [
-                                    ResponsiveHelper.isDesktop(context)
-                                        ? Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Expanded(
-                                                flex: 6,
-                                                child: OrderInfoWidget(
-                                                  order: order,
-                                                  ongoing: ongoing,
-                                                  parcel: parcel,
-                                                  prescriptionOrder:
-                                                      prescriptionOrder,
-                                                  timerCancel: () =>
-                                                      _timer?.cancel(),
-                                                  startApiCall: _startApiCall,
-                                                  orderController:
-                                                      orderController,
-                                                  showChatPermission:
-                                                      showChatPermission,
-                                                ),
-                                              ),
-                                              const SizedBox(
-                                                width:
-                                                    Dimensions.paddingSizeLarge,
-                                              ),
-                                              Expanded(
-                                                flex: 4,
-                                                child: OrderCalculationWidget(
-                                                  orderController:
-                                                      orderController,
-                                                  order: order,
-                                                  ongoing: ongoing,
-                                                  parcel: parcel,
-                                                  prescriptionOrder:
-                                                      prescriptionOrder,
-                                                  deliveryCharge:
-                                                      deliveryCharge,
-                                                  itemsPrice: itemsPrice,
-                                                  discount: discount,
-                                                  couponDiscount:
-                                                      couponDiscount,
-                                                  tax: tax,
-                                                  addOns: addOns,
-                                                  dmTips: dmTips,
-                                                  taxIncluded: taxIncluded,
-                                                  subTotal: subTotal,
-                                                  total: total,
-                                                  bottomView: _bottomView(
-                                                    orderController,
-                                                    order,
-                                                    parcel,
-                                                    total,
+                                  width: Dimensions.webMaxWidth,
+                                  child: Column(
+                                    children: [
+                                      ResponsiveHelper.isDesktop(context)
+                                          ? Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Expanded(
+                                                  flex: 6,
+                                                  child: OrderInfoWidget(
+                                                    order: order,
+                                                    ongoing: ongoing,
+                                                    parcel: parcel,
+                                                    prescriptionOrder:
+                                                        prescriptionOrder,
+                                                    timerCancel: () =>
+                                                        _timer?.cancel(),
+                                                    startApiCall: _startApiCall,
+                                                    orderController:
+                                                        orderController,
+                                                    showChatPermission:
+                                                        showChatPermission,
                                                   ),
-                                                  extraPackagingAmount:
-                                                      extraPackagingCharge,
-                                                  referrerBonusAmount:
-                                                      referrerBonusAmount,
-                                                  timerCancel: () =>
-                                                      _timer?.cancel(),
-                                                  startApiCall: _startApiCall,
                                                 ),
-                                              ),
-                                            ],
-                                          )
-                                        : const SizedBox(),
-                                    ResponsiveHelper.isDesktop(context)
-                                        ? const SizedBox()
-                                        : OrderInfoWidget(
-                                            order: order,
-                                            ongoing: ongoing,
-                                            parcel: parcel,
-                                            prescriptionOrder:
-                                                prescriptionOrder,
-                                            timerCancel: () => _timer?.cancel(),
-                                            startApiCall: _startApiCall,
-                                            orderController: orderController,
-                                            showChatPermission:
-                                                showChatPermission,
-                                          ),
-                                    ResponsiveHelper.isDesktop(context)
-                                        ? const SizedBox()
-                                        : OrderCalculationWidget(
-                                            orderController: orderController,
-                                            order: order,
-                                            ongoing: ongoing,
-                                            parcel: parcel,
-                                            prescriptionOrder:
-                                                prescriptionOrder,
-                                            deliveryCharge: deliveryCharge,
-                                            itemsPrice: itemsPrice,
-                                            discount: discount,
-                                            couponDiscount: couponDiscount,
-                                            tax: tax,
-                                            addOns: addOns,
-                                            dmTips: dmTips,
-                                            taxIncluded: taxIncluded,
-                                            subTotal: subTotal,
-                                            total: total,
-                                            bottomView: _bottomView(
-                                              orderController,
-                                              order,
-                                              parcel,
-                                              total,
+                                                const SizedBox(
+                                                  width: Dimensions
+                                                      .paddingSizeLarge,
+                                                ),
+                                                Expanded(
+                                                  flex: 4,
+                                                  child: OrderCalculationWidget(
+                                                    orderController:
+                                                        orderController,
+                                                    order: order,
+                                                    ongoing: ongoing,
+                                                    parcel: parcel,
+                                                    prescriptionOrder:
+                                                        prescriptionOrder,
+                                                    deliveryCharge:
+                                                        deliveryCharge,
+                                                    itemsPrice: itemsPrice,
+                                                    discount: discount,
+                                                    couponDiscount:
+                                                        couponDiscount,
+                                                    tax: tax,
+                                                    addOns: addOns,
+                                                    dmTips: dmTips,
+                                                    taxIncluded: taxIncluded,
+                                                    subTotal: subTotal,
+                                                    total: total,
+                                                    bottomView: _bottomView(
+                                                      orderController,
+                                                      order,
+                                                      parcel,
+                                                      total,
+                                                    ),
+                                                    extraPackagingAmount:
+                                                        extraPackagingCharge,
+                                                    referrerBonusAmount:
+                                                        referrerBonusAmount,
+                                                    timerCancel: () =>
+                                                        _timer?.cancel(),
+                                                    startApiCall: _startApiCall,
+                                                  ),
+                                                ),
+                                              ],
+                                            )
+                                          : const SizedBox(),
+                                      ResponsiveHelper.isDesktop(context)
+                                          ? const SizedBox()
+                                          : OrderInfoWidget(
+                                              order: order,
+                                              ongoing: ongoing,
+                                              parcel: parcel,
+                                              prescriptionOrder:
+                                                  prescriptionOrder,
+                                              timerCancel: () =>
+                                                  _timer?.cancel(),
+                                              startApiCall: _startApiCall,
+                                              orderController: orderController,
+                                              showChatPermission:
+                                                  showChatPermission,
                                             ),
-                                            extraPackagingAmount:
-                                                extraPackagingCharge,
-                                            referrerBonusAmount:
-                                                referrerBonusAmount,
-                                            timerCancel: () => _timer?.cancel(),
-                                            startApiCall: _startApiCall,
-                                          ),
-                                  ],
+                                      ResponsiveHelper.isDesktop(context)
+                                          ? const SizedBox()
+                                          : OrderCalculationWidget(
+                                              orderController: orderController,
+                                              order: order,
+                                              ongoing: ongoing,
+                                              parcel: parcel,
+                                              prescriptionOrder:
+                                                  prescriptionOrder,
+                                              deliveryCharge: deliveryCharge,
+                                              itemsPrice: itemsPrice,
+                                              discount: discount,
+                                              couponDiscount: couponDiscount,
+                                              tax: tax,
+                                              addOns: addOns,
+                                              dmTips: dmTips,
+                                              taxIncluded: taxIncluded,
+                                              subTotal: subTotal,
+                                              total: total,
+                                              bottomView: _bottomView(
+                                                orderController,
+                                                order,
+                                                parcel,
+                                                total,
+                                              ),
+                                              extraPackagingAmount:
+                                                  extraPackagingCharge,
+                                              referrerBonusAmount:
+                                                  referrerBonusAmount,
+                                              timerCancel: () =>
+                                                  _timer?.cancel(),
+                                              startApiCall: _startApiCall,
+                                            ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                           ),
                         ),
                         ResponsiveHelper.isDesktop(context)
@@ -396,14 +431,64 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                               ),
                       ],
                     )
-                  : const Center(child: CircularProgressIndicator());
+                  : (_isLoading || orderController.isLoading)
+                  ? const Center(child: CircularProgressIndicator())
+                  : Center(
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(
+                          Dimensions.paddingSizeDefault,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Image.asset(
+                              Images.noDataFound,
+                              width: 140,
+                              height: 140,
+                              fit: BoxFit.contain,
+                            ),
+                            const SizedBox(height: Dimensions.paddingSizeLarge),
+                            Text(
+                              'no_data_found'.tr,
+                              style: robotoBold.copyWith(
+                                fontSize: Dimensions.fontSizeLarge,
+                                color: Theme.of(
+                                  context,
+                                ).textTheme.bodyLarge?.color,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: Dimensions.paddingSizeSmall),
+                            Text(
+                              'no_internet_connection_description'.tr,
+                              style: robotoRegular.copyWith(
+                                fontSize: Dimensions.fontSizeSmall,
+                                color: Theme.of(context).disabledColor,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(
+                              height: Dimensions.paddingSizeExtraLarge,
+                            ),
+                            CustomButton(
+                              buttonText: 'retry'.tr,
+                              width: 130,
+                              height: 42,
+                              radius: Dimensions.radiusDefault,
+                              onPressed: () => _loadData(context, true),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
             },
           ),
         ),
       ),
     );
   }
-
 
   void openDialog(BuildContext context, String imageUrl) => showDialog(
     context: context,
@@ -443,6 +528,30 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
     bool parcel,
     num totalPrice,
   ) {
+    bool showTrack =
+        ((order.orderStatus == 'pending' &&
+            order.paymentMethod != 'digital_payment') ||
+        order.orderStatus == 'accepted' ||
+        order.orderStatus == 'confirmed' ||
+        order.orderStatus == 'processing' ||
+        order.orderStatus == 'handover' ||
+        order.orderStatus == 'picked_up');
+    bool showCod =
+        (order.orderStatus == 'pending' &&
+        order.paymentStatus == 'unpaid' &&
+        order.paymentMethod == 'digital_payment' &&
+        _isCashOnDeliveryActive! &&
+        (order.store != null ? order.store!.cashPaymentPermission == 1 : true));
+    bool showCancel =
+        (order.orderStatus == 'pending' &&
+        (Get.find<AuthController>().isLoggedIn()
+            ? true
+            : (orderController.orderDetails != null &&
+                      orderController.orderDetails!.isNotEmpty &&
+                      orderController.orderDetails?[0].isGuest == 1
+                  ? true
+                  : false)));
+
     return Column(
       children: [
         !orderController.showCancelled
@@ -452,24 +561,21 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                   padding: ResponsiveHelper.isDesktop(context)
                       ? EdgeInsets.zero
                       : const EdgeInsets.symmetric(
-                          horizontal: Dimensions.paddingSizeDefault,
+                          horizontal: Dimensions.paddingSizeSmall,
                           vertical: Dimensions.paddingSizeSmall,
                         ),
                   child: Row(
                     children: [
-                      ((order.orderStatus == 'pending' &&
-                                  order.paymentMethod != 'digital_payment') ||
-                              order.orderStatus == 'accepted' ||
-                              order.orderStatus == 'confirmed' ||
-                              order.orderStatus == 'processing' ||
-                              order.orderStatus == 'handover' ||
-                              order.orderStatus == 'picked_up')
+                      showTrack
                           ? Expanded(
                               child: CustomButton(
                                 buttonText: parcel
                                     ? 'track_delivery'.tr
                                     : 'track_order'.tr,
                                 height: 48,
+                                fontSize: Dimensions.fontSizeDefault,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 radius: Dimensions.radiusDefault,
                                 onPressed: () async {
                                   _timer?.cancel();
@@ -483,34 +589,35 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                               ),
                             )
                           : const SizedBox(),
-                      (order.orderStatus == 'pending' &&
-                              order.paymentStatus == 'unpaid' &&
-                              order.paymentMethod == 'digital_payment' &&
-                              _isCashOnDeliveryActive! &&
-                              (order.store != null
-                                  ? order.store!.cashPaymentPermission == 1
-                                  : true))
+                      showCod
                           ? Expanded(
                               child: Padding(
-                                padding: const EdgeInsets.only(
-                                  left: Dimensions.paddingSizeSmall,
+                                padding: EdgeInsetsDirectional.only(
+                                  start: showTrack
+                                      ? Dimensions.paddingSizeSmall
+                                      : 0,
                                 ),
                                 child: CustomButton(
                                   buttonText: 'switch_to_cod'.tr,
                                   height: 48,
+                                  fontSize: Dimensions.fontSizeSmall,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   radius: Dimensions.radiusDefault,
                                   onPressed: () {
                                     Get.dialog(
                                       ConfirmationDialog(
                                         icon: Images.warning,
-                                        description: 'are_you_sure_to_switch'.tr,
+                                        description:
+                                            'are_you_sure_to_switch'.tr,
                                         onYesPressed: () {
                                           if ((((_maxCodOrderAmount != null &&
                                                           totalPrice <
                                                               _maxCodOrderAmount!) ||
                                                       _maxCodOrderAmount ==
                                                           null ||
-                                                      _maxCodOrderAmount == 0) &&
+                                                      _maxCodOrderAmount ==
+                                                          0) &&
                                                   !parcel) ||
                                               parcel) {
                                             orderController.switchToCOD(
@@ -532,37 +639,30 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                               ),
                             )
                           : const SizedBox(),
-                      (order.orderStatus == 'pending' &&
-                              (Get.find<AuthController>().isLoggedIn()
-                                  ? true
-                                  : (orderController.orderDetails != null &&
-                                            orderController
-                                                .orderDetails!
-                                                .isNotEmpty &&
-                                            orderController
-                                                    .orderDetails?[0]
-                                                    .isGuest ==
-                                                1
-                                         ? true
-                                         : false)))
+                      showCancel
                           ? Expanded(
                               child: Padding(
-                                padding: const EdgeInsets.only(
-                                  left: Dimensions.paddingSizeSmall,
+                                padding: EdgeInsetsDirectional.only(
+                                  start: (showTrack || showCod)
+                                      ? Dimensions.paddingSizeSmall
+                                      : 0,
                                 ),
                                 child: TextButton(
                                   style: TextButton.styleFrom(
+                                    backgroundColor: Theme.of(
+                                      context,
+                                    ).cardColor,
                                     minimumSize: const Size(1, 48),
-                                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: Dimensions.paddingSizeSmall,
+                                    ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(
                                         Dimensions.radiusDefault,
                                       ),
                                       side: BorderSide(
-                                        width: 1.5,
-                                        color: Theme.of(context)
-                                            .disabledColor
-                                            .withValues(alpha: 0.5),
+                                        width: 1.2,
+                                        color: Theme.of(context).primaryColor,
                                       ),
                                     ),
                                   ),
@@ -579,8 +679,11 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                     parcel
                                         ? 'cancel_delivery'.tr
                                         : 'cancel_order'.tr,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                     style: robotoBold.copyWith(
-                                      color: Theme.of(context).disabledColor,
+                                      color: Theme.of(context).primaryColor,
                                       fontSize: Dimensions.fontSizeDefault,
                                     ),
                                   ),
@@ -665,6 +768,8 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> {
                   padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                   child: CustomButton(
                     buttonText: 'switch_to_cash_on_delivery'.tr,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     onPressed: () {
                       Get.dialog(
                         ConfirmationDialog(

@@ -27,7 +27,7 @@ class BannerRepository implements BannerRepositoryInterface {
     DataSourceEnum? source,
   }) async {
     if (isBanner) {
-      return _getBannerList(source: source!);
+      return _getBannerList(source: source ?? DataSourceEnum.client);
     } else if (isTaxiBanner) {
       return _getTaxiBannerList();
     } else if (isFeaturedBanner) {
@@ -41,8 +41,8 @@ class BannerRepository implements BannerRepositoryInterface {
 
   Future<BannerModel?> _getBannerList({required DataSourceEnum source}) async {
     BannerModel? bannerModel;
-    String cacheId =
-        '${AppConstants.bannerUri}-${Get.find<SplashController>().module!.id!}';
+    final int? moduleId = Get.find<SplashController>().module?.id;
+    String cacheId = '${AppConstants.bannerUri}-${moduleId ?? 'default'}';
 
     switch (source) {
       case DataSourceEnum.client:

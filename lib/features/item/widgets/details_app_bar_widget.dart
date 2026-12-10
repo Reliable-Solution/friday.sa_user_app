@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/features/cart/controllers/cart_controller.dart';
+import 'package:friday_sa/features/item/controllers/item_controller.dart';
 import 'package:friday_sa/helper/route_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
@@ -82,7 +83,9 @@ class DetailsAppBarWidgetState extends State<DetailsAppBarWidget>
         ),
       ),
       backgroundColor: Theme.of(context).cardColor,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
+      scrolledUnderElevation: 0,
       title: Text(
         'item_details'.tr,
         style: robotoMedium.copyWith(
@@ -107,8 +110,22 @@ class DetailsAppBarWidgetState extends State<DetailsAppBarWidget>
                       Icons.shopping_cart,
                       color: Theme.of(context).primaryColor,
                     ),
-                    onPressed: () {
-                      Navigator.pushNamed(context, RouteHelper.getCartRoute());
+                    onPressed: () async {
+                      await Navigator.pushNamed(
+                        context,
+                        RouteHelper.getCartRoute(),
+                      );
+                      if (Get.isRegistered<ItemController>()) {
+                        ItemController itemController =
+                            Get.find<ItemController>();
+                        if (itemController.item != null) {
+                          await itemController.setExistInCart(
+                            itemController.item,
+                            itemController.selectedVariations,
+                            notify: true,
+                          );
+                        }
+                      }
                     },
                   ),
                   Positioned(

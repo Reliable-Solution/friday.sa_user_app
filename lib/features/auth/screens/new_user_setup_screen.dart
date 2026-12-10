@@ -1,6 +1,7 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/common/widgets/custom_button.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
@@ -107,6 +108,7 @@ class _NewUserSetupScreenState extends State<NewUserSetupScreen> {
                   )
                 : null,
             child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
               child: Form(
                 key: _formKeyInfo,
                 child: Column(
@@ -143,7 +145,12 @@ class _NewUserSetupScreenState extends State<NewUserSetupScreen> {
                       capitalization: TextCapitalization.words,
                       prefixIcon: CupertinoIcons.person_alt_circle_fill,
                       labelTextSize: Dimensions.fontSizeDefault,
-                      validator: (value) => ValidateCheck.validateEmptyText(
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'[a-zA-Z\s]'),
+                        ),
+                      ],
+                      validator: (value) => ValidateCheck.validateName(
                         value,
                         "please_enter_your_name".tr,
                       ),

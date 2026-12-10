@@ -62,7 +62,7 @@ class CategoryItemScreenState extends State<CategoryItemScreen>
           Get.find<CategoryController>().categoryItemList != null &&
           !Get.find<CategoryController>().isLoading) {
         int pageSize = (Get.find<CategoryController>().pageSize! / 10).ceil();
-        if (Get.find<CategoryController>().offset < pageSize) {
+        if (Get.find<CategoryController>().itemOffset < pageSize) {
           if (kDebugMode) {
             debugPrint('end of the page');
           }
@@ -75,7 +75,7 @@ class CategoryItemScreenState extends State<CategoryItemScreen>
                       .id
                       .toString()
                 : widget.categoryID,
-            Get.find<CategoryController>().offset + 1,
+            Get.find<CategoryController>().itemOffset + 1,
             Get.find<CategoryController>().type,
             false,
           );
@@ -89,7 +89,7 @@ class CategoryItemScreenState extends State<CategoryItemScreen>
           !Get.find<CategoryController>().isLoading) {
         int pageSize = (Get.find<CategoryController>().restPageSize! / 10)
             .ceil();
-        if (Get.find<CategoryController>().offset < pageSize) {
+        if (Get.find<CategoryController>().storeOffset < pageSize) {
           if (kDebugMode) {
             debugPrint('end of the page');
           }
@@ -102,7 +102,7 @@ class CategoryItemScreenState extends State<CategoryItemScreen>
                       .id
                       .toString()
                 : widget.categoryID,
-            Get.find<CategoryController>().offset + 1,
+            Get.find<CategoryController>().storeOffset + 1,
             Get.find<CategoryController>().type,
             false,
           );

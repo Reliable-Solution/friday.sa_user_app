@@ -140,6 +140,7 @@ class BestStoreNearbyView extends StatelessWidget {
                                                     color: Theme.of(
                                                       context,
                                                     ).primaryColor,
+                                                    textDirection: TextDirection.ltr,
                                                   ),
                                                 ],
                                               ),
@@ -237,7 +238,7 @@ class BestStoreNearbyView extends StatelessWidget {
                                                 );
 
                                          return Opacity(
-                                           opacity: storeController.isOpenNow(store) ? 1.0 : 0.6,
+                                           opacity: 1.0,
                                            child: Padding(
                                              padding: const EdgeInsets.only(
                                                right: Dimensions.paddingSizeDefault,
@@ -562,7 +563,8 @@ class BestStoreNearbyView extends StatelessWidget {
                                                             .contains(
                                                               store.id,
                                                             );
-                                                    return InkWell(
+                                                    return GestureDetector(
+                                                      behavior: HitTestBehavior.opaque,
                                                       onTap: () {
                                                         if (AuthHelper
                                                             .isLoggedIn()) {
@@ -585,19 +587,22 @@ class BestStoreNearbyView extends StatelessWidget {
                                                           );
                                                         }
                                                       },
-                                                      child: Icon(
-                                                        isWished
-                                                            ? Icons.favorite
-                                                            : Icons
-                                                                .favorite_border,
-                                                        color: isWished
-                                                            ? Theme.of(
-                                                              context,
-                                                            ).primaryColor
-                                                            : Theme.of(
-                                                              context,
-                                                            ).disabledColor,
-                                                        size: 18,
+                                                      child: Padding(
+                                                        padding: const EdgeInsets.all(4.0),
+                                                        child: Icon(
+                                                          isWished
+                                                              ? Icons.favorite
+                                                              : Icons
+                                                                  .favorite_border,
+                                                          color: isWished
+                                                              ? Theme.of(
+                                                                context,
+                                                              ).primaryColor
+                                                              : Theme.of(
+                                                                context,
+                                                              ).disabledColor,
+                                                          size: 18,
+                                                        ),
                                                       ),
                                                     );
                                                   },

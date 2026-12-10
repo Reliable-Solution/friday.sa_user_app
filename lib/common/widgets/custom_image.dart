@@ -45,6 +45,27 @@ class CustomImage extends StatelessWidget {
       );
     }
 
+    int? cacheWidth;
+    int? cacheHeight;
+
+    if (fit == BoxFit.contain || fit == BoxFit.scaleDown) {
+      if (height != null && height! > 0 && height! < 1000) {
+        cacheHeight = (height! * 2).toInt();
+      } else if (width != null && width! > 0 && width! < 1000) {
+        cacheWidth = (width! * 2).toInt();
+      }
+    } else {
+      if (width != null && width! > 0 && width! < 1000) {
+        cacheWidth = (width! * 2).toInt();
+      }
+      if (height != null && height! > 0 && height! < 1000) {
+        cacheHeight = (height! * 2).toInt();
+      }
+      if (cacheWidth == null && cacheHeight == null) {
+        cacheWidth = 600;
+      }
+    }
+
     return AnimatedScale(
       scale: isHovered ? 1.1 : 1.0, // Scale animation
       duration: const Duration(milliseconds: 300),
@@ -78,8 +99,8 @@ class CustomImage extends StatelessWidget {
               fit: fit,
               alignment: alignment,
               color: color,
-              memCacheWidth: width != null && width! > 0 && width! < 1000 ? (width! * 2).toInt() : 600,
-              memCacheHeight: height != null && height! > 0 && height! < 1000 ? (height! * 2).toInt() : null,
+              memCacheWidth: cacheWidth,
+              memCacheHeight: cacheHeight,
               placeholder: (context, url) => Image.asset(
                 placeholder.isNotEmpty
                     ? placeholder

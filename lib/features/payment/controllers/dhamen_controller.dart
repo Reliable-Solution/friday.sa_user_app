@@ -1,6 +1,5 @@
-import 'dart:async';
+  import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
@@ -9,7 +8,7 @@ import 'package:friday_sa/api/api_client.dart';
 class DhamenController extends GetxController implements GetxService {
   final ApiClient apiClient;
   DhamenController({required this.apiClient});
-  static const platform = MethodChannel('com.scan.sa/dhamen');
+  static const platform = MethodChannel('com.friday.sa/dhamen');
 
   @override
   void onInit() {
@@ -94,10 +93,11 @@ class DhamenController extends GetxController implements GetxService {
   Future<Map<String, dynamic>> launchDhamen({
     required String checkoutId,
     String? paymentMethod,
+    String? applePayMerchantId,
+    String? applePayCompanyName,
   }) async {
     final completer = Completer<Map<String, dynamic>>();
     bool isDone = false;
-    bool wasInBackground = false;
 
     void safeComplete(Map<String, dynamic> result) {
       if (!isDone) {
@@ -106,22 +106,6 @@ class DhamenController extends GetxController implements GetxService {
       }
     }
 
-    // Listen to Flutter AppLifecycle to catch onResume when user comes back from SDK
-    final lifecycleListener = AppLifecycleListener(
-      onPause: () => wasInBackground = true,
-      onInactive: () => wasInBackground = true,
-      onHide: () => wasInBackground = true,
-      onResume: () {
-        debugPrint('📱 [LIFECYCLE] App onResume event received (wasInBackground: $wasInBackground)');
-        if (wasInBackground) {
-          // Give native callback a tiny delay to deliver first, otherwise resolve via onResume
-          Future.delayed(const Duration(milliseconds: 300), () {
-            safeComplete({'status': 'resumed'});
-          });
-        }
-      },
-    );
-
     try {
       debugPrint('💠 [BRIDGE] Calling Native Dhamen SDK...');
       debugPrint('💠 [BRIDGE] Checkout ID: $checkoutId, PaymentMethod: $paymentMethod');
@@ -129,12 +113,22 @@ class DhamenController extends GetxController implements GetxService {
       platform.invokeMethod('launchDhamen', {
         'checkoutId': checkoutId,
         if (paymentMethod != null) 'paymentMethod': paymentMethod,
+        if (applePayMerchantId != null) 'applePayMerchantId': applePayMerchantId,
+        if (applePayCompanyName != null) 'applePayCompanyName': applePayCompanyName,
       }).then((result) {
         debugPrint('💠 [BRIDGE] Native Result received: $result');
         safeComplete(Map<String, dynamic>.from(result ?? {}));
       }).catchError((e) {
         debugPrint('❌ [BRIDGE] Platform Error: $e');
-        safeComplete({'status': 'error', 'message': e.toString()});
+        if (e is PlatformException) {
+          safeComplete({
+            'status': e.code == 'PAYMENT_CANCELLED' ? 'cancelled' : 'failed',
+            'code': e.code,
+            'message': e.message,
+          });
+        } else {
+          safeComplete({'status': 'error', 'message': e.toString()});
+        }
       });
     } catch (e) {
       debugPrint('❌ [BRIDGE] Generic Error: $e');
@@ -142,7 +136,6 @@ class DhamenController extends GetxController implements GetxService {
     }
 
     final response = await completer.future;
-    lifecycleListener.dispose();
     return response;
   }
 

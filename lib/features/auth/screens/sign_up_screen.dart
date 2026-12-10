@@ -57,6 +57,7 @@ class SignUpScreenState extends State<SignUpScreen> {
                   )
                 : null,
             child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
               child: Column(
                 children: [
                   ResponsiveHelper.isDesktop(context)
@@ -68,8 +69,15 @@ class SignUpScreenState extends State<SignUpScreen> {
                           ),
                         )
                       : const SizedBox(),
-                  Image.asset(Images.splashLogo, width: 125),
-                  const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+                  const SizedBox(height: Dimensions.paddingSizeSmall),
+                  Center(
+                    child: Image.asset(
+                      Images.splashLogo,
+                      width: 205,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(height: Dimensions.paddingSizeLarge),
                   Align(
                     alignment: Alignment.topLeft,
                     child: Text(

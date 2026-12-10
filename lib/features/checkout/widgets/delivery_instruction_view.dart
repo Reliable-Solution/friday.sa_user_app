@@ -16,6 +16,21 @@ class DeliveryInstructionView extends StatefulWidget {
 class _DeliveryInstructionViewState extends State<DeliveryInstructionView> {
   ExpansibleController controller = ExpansibleController();
 
+  IconData _getInstructionIcon(int index) {
+    switch (index) {
+      case 0:
+        return Icons.meeting_room_outlined;
+      case 1:
+        return Icons.table_restaurant_outlined;
+      case 2:
+        return Icons.phone_paused_outlined;
+      case 3:
+        return Icons.volume_mute_outlined;
+      default:
+        return Icons.local_shipping_outlined;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -42,9 +57,83 @@ class _DeliveryInstructionViewState extends State<DeliveryInstructionView> {
                     'add_more_delivery_instruction'.tr,
                     style: robotoMedium,
                   ),
+                  subtitle: orderController.selectedInstruction != -1
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .primaryColor
+                                      .withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(
+                                    Dimensions.radiusSmall,
+                                  ),
+                                  border: Border.all(
+                                    color: Theme.of(context)
+                                        .primaryColor
+                                        .withValues(alpha: 0.25),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _getInstructionIcon(
+                                          orderController.selectedInstruction),
+                                      size: 13,
+                                      color: Theme.of(context).primaryColor,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      AppConstants
+                                          .deliveryInstructionList[
+                                              orderController.selectedInstruction]
+                                          .tr,
+                                      style: robotoMedium.copyWith(
+                                        fontSize:
+                                            Dimensions.fontSizeExtraSmall + 1,
+                                        color: Theme.of(context).primaryColor,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      onTap: () {
+                                        orderController.setInstruction(-1);
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.all(2),
+                                        decoration: BoxDecoration(
+                                          color: Theme.of(context)
+                                              .primaryColor
+                                              .withValues(alpha: 0.15),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          Icons.close,
+                                          size: 11,
+                                          color: Theme.of(context).primaryColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : null,
                   trailing: Icon(
-                    orderController.isExpanded ? Icons.remove : Icons.add,
-                    size: 18,
+                    orderController.isExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    size: 22,
+                    color: Theme.of(context).primaryColor,
                   ),
                   tilePadding: const EdgeInsets.symmetric(
                     horizontal: 0,
@@ -61,38 +150,58 @@ class _DeliveryInstructionViewState extends State<DeliveryInstructionView> {
                         bool isSelected =
                             orderController.selectedInstruction == index;
                         return InkWell(
+                          borderRadius: BorderRadius.circular(
+                            Dimensions.radiusSmall,
+                          ),
                           onTap: () {
-                            orderController.setInstruction(index);
-                            if (controller.isExpanded) {
-                              controller.collapse();
+                            if (isSelected) {
+                              orderController.setInstruction(-1);
+                            } else {
+                              orderController.setInstruction(index);
+                              if (controller.isExpanded) {
+                                controller.collapse();
+                              }
                             }
                           },
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? Theme.of(
-                                      context,
-                                    ).primaryColor.withValues(alpha: 0.5)
-                                  : Colors.grey[200],
+                                  ? Theme.of(context)
+                                      .primaryColor
+                                      .withValues(alpha: 0.08)
+                                  : Theme.of(context).cardColor,
                               borderRadius: BorderRadius.circular(
                                 Dimensions.radiusSmall,
                               ),
-                              // boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 5, spreadRadius: 1)],
+                              border: Border.all(
+                                color: isSelected
+                                    ? Theme.of(context).primaryColor
+                                    : Theme.of(context)
+                                        .disabledColor
+                                        .withValues(alpha: 0.25),
+                                width: isSelected ? 1.2 : 1.0,
+                              ),
                             ),
-                            padding: const EdgeInsets.all(
-                              Dimensions.paddingSizeSmall,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Dimensions.paddingSizeSmall,
+                              vertical: 8,
                             ),
-                            margin: const EdgeInsets.all(
-                              Dimensions.paddingSizeExtraSmall,
+                            margin: const EdgeInsets.only(
+                              bottom: 6,
                             ),
                             child: Row(
                               children: [
                                 Icon(
-                                  Icons.ac_unit,
+                                  _getInstructionIcon(index),
                                   color: isSelected
                                       ? Theme.of(context).primaryColor
-                                      : Theme.of(context).disabledColor,
-                                  size: 18,
+                                      : Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.color
+                                          ?.withValues(alpha: 0.7),
+                                  size: 16,
                                 ),
                                 const SizedBox(
                                   width: Dimensions.paddingSizeSmall,
@@ -102,13 +211,31 @@ class _DeliveryInstructionViewState extends State<DeliveryInstructionView> {
                                     AppConstants
                                         .deliveryInstructionList[index]
                                         .tr,
-                                    style: robotoMedium.copyWith(
-                                      fontSize: Dimensions.fontSizeSmall,
-                                      color: isSelected
-                                          ? Theme.of(context).primaryColor
-                                          : Theme.of(context).disabledColor,
-                                    ),
+                                    style: isSelected
+                                        ? robotoMedium.copyWith(
+                                            fontSize: Dimensions.fontSizeSmall,
+                                            color:
+                                                Theme.of(context).primaryColor,
+                                          )
+                                        : robotoRegular.copyWith(
+                                            fontSize: Dimensions.fontSizeSmall,
+                                            color: Theme.of(context)
+                                                .textTheme
+                                                .bodyLarge
+                                                ?.color,
+                                          ),
                                   ),
+                                ),
+                                Icon(
+                                  isSelected
+                                      ? Icons.check_circle
+                                      : Icons.radio_button_off,
+                                  color: isSelected
+                                      ? Theme.of(context).primaryColor
+                                      : Theme.of(context)
+                                          .disabledColor
+                                          .withValues(alpha: 0.35),
+                                  size: 16,
                                 ),
                               ],
                             ),
@@ -119,32 +246,7 @@ class _DeliveryInstructionViewState extends State<DeliveryInstructionView> {
                   ],
                 ),
               ),
-              orderController.selectedInstruction != -1
-                  ? Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: orderController.isExpanded
-                            ? Dimensions.paddingSizeSmall
-                            : 0,
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            AppConstants
-                                .deliveryInstructionList[orderController
-                                    .selectedInstruction]
-                                .tr,
-                            style: robotoRegular.copyWith(
-                              color: Theme.of(context).primaryColor,
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => orderController.setInstruction(-1),
-                            child: const Icon(Icons.clear, size: 16),
-                          ),
-                        ],
-                      ),
-                    )
-                  : const SizedBox(),
+
             ],
           );
         },

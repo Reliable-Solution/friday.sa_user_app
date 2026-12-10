@@ -13,6 +13,8 @@ import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/helper/route_helper.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
 import 'package:friday_sa/features/profile/domain/services/profile_service_interface.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 
 class ProfileController extends GetxController implements GetxService {
   ProfileController({required this.profileServiceInterface});
@@ -21,23 +23,56 @@ class ProfileController extends GetxController implements GetxService {
   UserInfoModel? _userInfoModel;
   UserInfoModel? get userInfoModel => _userInfoModel;
 
+  Future<void>? _userInfoFuture;
+
   XFile? _pickedFile;
   XFile? get pickedFile => _pickedFile;
 
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  Future<void> getUserInfo() async {
-    _pickedFile = null;
-    UserInfoModel? userInfoModel = await profileServiceInterface.getUserInfo();
-    if (userInfoModel != null) {
-      _userInfoModel = userInfoModel;
+  Future<void> getUserInfo({bool reload = false}) async {
+    if (_userInfoModel != null && !reload) {
+      return;
     }
-    update();
+    if (_userInfoFuture != null) {
+      return _userInfoFuture;
+    }
+
+    _userInfoFuture = () async {
+      try {
+        _pickedFile = null;
+        UserInfoModel? userInfoModel = await profileServiceInterface.getUserInfo();
+        if (userInfoModel != null) {
+          _userInfoModel = userInfoModel;
+          try {
+            FirebaseCrashlytics.instance.setUserIdentifier(userInfoModel.id.toString());
+            if (userInfoModel.phone != null) {
+              FirebaseCrashlytics.instance.setCustomKey('user_phone', userInfoModel.phone!);
+            }
+            FirebaseCrashlytics.instance.setCustomKey(
+              'user_name',
+              '${userInfoModel.fName ?? ""} ${userInfoModel.lName ?? ""}'.trim(),
+            );
+            FirebaseAnalytics.instance.setUserId(id: userInfoModel.id.toString());
+          } catch (_) {}
+        }
+        update();
+      } finally {
+        _userInfoFuture = null;
+      }
+    }();
+
+    return _userInfoFuture;
   }
 
   void setForceFullyUserEmpty() {
     _userInfoModel = null;
+    _userInfoFuture = null;
+    try {
+      FirebaseCrashlytics.instance.setUserIdentifier('');
+      FirebaseAnalytics.instance.setUserId(id: null);
+    } catch (_) {}
   }
 
   Future<ResponseModel> updateUserInfo(
@@ -155,7 +190,7 @@ class ProfileController extends GetxController implements GetxService {
       if (Get.isDialogOpen!) {
         Get.back();
       }
-      await getUserInfo();
+      await getUserInfo(reload: true);
       if (!ResponsiveHelper.isDesktop(Get.context)) {
         Get.back();
         Get.back();

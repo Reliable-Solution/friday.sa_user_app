@@ -58,7 +58,7 @@ class _NewPassScreenState extends State<NewPassScreen> {
         child: Center(
           child: SingleChildScrollView(
             controller: _scrollController,
-            physics: const BouncingScrollPhysics(),
+            physics: const ClampingScrollPhysics(),
             padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
             child: Center(
               child: Container(

@@ -133,7 +133,8 @@ class StoreCardWidget extends StatelessWidget {
                                 bool isWished = favouriteController
                                     .wishStoreIdList
                                     .contains(store!.id);
-                                return InkWell(
+                                return GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
                                   onTap: () {
                                     if (AuthHelper.isLoggedIn()) {
                                       isWished

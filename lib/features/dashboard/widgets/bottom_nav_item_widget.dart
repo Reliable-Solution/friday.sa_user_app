@@ -19,6 +19,11 @@ class BottomNavItemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+    final Color itemColor = isSelected
+        ? Theme.of(context).primaryColor
+        : (isDarkMode ? const Color(0xFF9CA3AF) : const Color(0xFF6B7280));
+
     return Expanded(
       child: InkWell(
         onTap: onTap as void Function()?,
@@ -29,9 +34,7 @@ class BottomNavItemWidget extends StatelessWidget {
               isSelected ? selectedIcon : unSelectedIcon,
               height: 25,
               width: 25,
-              color: isSelected
-                  ? Theme.of(context).primaryColor
-                  : Theme.of(context).textTheme.bodyMedium!.color!,
+              color: itemColor,
             ),
             SizedBox(
               height: isSelected
@@ -41,10 +44,9 @@ class BottomNavItemWidget extends StatelessWidget {
             Text(
               title,
               style: robotoRegular.copyWith(
-                color: isSelected
-                    ? Theme.of(context).primaryColor
-                    : Theme.of(context).textTheme.bodyMedium!.color!,
+                color: itemColor,
                 fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
           ],

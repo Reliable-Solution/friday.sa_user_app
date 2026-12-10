@@ -266,7 +266,13 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
               }
 
               if (_lastCartIndex == null ||
-                  _lastCartIndex != itemController.cartIndex) {
+                  _lastCartIndex != itemController.cartIndex ||
+                  (itemController.cartIndex != -1 &&
+                      itemController.cartIndex <
+                          cartController.cartList.length &&
+                      cartController
+                              .cartList[itemController.cartIndex].quantity !=
+                          _initialQuantity)) {
                 _lastCartIndex = itemController.cartIndex;
                 _initInitialState();
               }
@@ -523,6 +529,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                             // Quantity
                                             GetBuilder<CartController>(
                                               builder: (cartController) {
+                                                bool isOutOfStock = (Get.find<SplashController>().configModel?.moduleConfig?.module?.stock ?? false) && (stock ?? 0) <= 0;
                                                 return Row(
                                                   children: [
                                                     Text(
@@ -538,13 +545,21 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                     ),
                                                     Container(
                                                       decoration: BoxDecoration(
-                                                        color: Theme.of(
+                                                        color: isOutOfStock
+                                                            ? Theme.of(context).disabledColor.withValues(alpha: 0.15)
+                                                            : Theme.of(
                                                           context,
                                                         ).primaryColor,
                                                         borderRadius:
                                                             BorderRadius.circular(
                                                           Dimensions.radiusSmall,
                                                         ),
+                                                        border: isOutOfStock
+                                                            ? Border.all(
+                                                                color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
+                                                                width: 1,
+                                                              )
+                                                            : null,
                                                       ),
                                                       child: Row(
                                                         children: [
@@ -552,17 +567,34 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                               itemController.quantity! > 0)
                                                             InkWell(
                                                               onTap: () {
-                                                                if (itemController
-                                                                        .quantity! >
-                                                                    1) {
-                                                                  itemController
-                                                                      .setQuantity(
-                                                                        false,
-                                                                        stock,
-                                                                        itemController
-                                                                            .item!
-                                                                            .quantityLimit,
-                                                                      );
+                                                                if (itemController.cartIndex != -1 &&
+                                                                    itemController.cartIndex <
+                                                                        cartController.cartList.length) {
+                                                                  if (itemController.quantity! > 1) {
+                                                                    itemController.setQuantity(
+                                                                      false,
+                                                                      stock,
+                                                                      itemController.item!.quantityLimit,
+                                                                    );
+                                                                  } else {
+                                                                    cartController.removeFromCart(
+                                                                      itemController.cartIndex,
+                                                                      item: itemController.item,
+                                                                    );
+                                                                    itemController.setQuantity(
+                                                                      false,
+                                                                      stock,
+                                                                      itemController.item!.quantityLimit,
+                                                                    );
+                                                                  }
+                                                                } else {
+                                                                  if (itemController.quantity! > 0) {
+                                                                    itemController.setQuantity(
+                                                                      false,
+                                                                      stock,
+                                                                      itemController.item!.quantityLimit,
+                                                                    );
+                                                                  }
                                                                 }
                                                               },
                                                               child: Padding(
@@ -576,18 +608,15 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                                 child: Icon(
                                                                   Icons.remove,
                                                                   size: 20,
-                                                                  color: (itemController.quantity ==
-                                                                              1)
-                                                                      ? Colors.white.withValues(alpha: 0.4)
-                                                                      : Colors.white,
+                                                                  color: isOutOfStock ? Theme.of(context).disabledColor : Colors.white,
                                                                 ),
                                                               ),
                                                             ),
                                                           Padding(
-                                                            padding: EdgeInsets.only(
-                                                              left: (itemController.quantity == 0)
-                                                                  ? Dimensions.paddingSizeSmall
-                                                                  : 0,
+                                                            padding: EdgeInsets.symmetric(
+                                                              horizontal: (itemController.quantity == 0)
+                                                                  ? Dimensions.paddingSizeDefault
+                                                                  : Dimensions.paddingSizeExtraSmall,
                                                             ),
                                                             child: Text(
                                                               itemController
@@ -598,21 +627,23 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                                     fontSize:
                                                                         Dimensions
                                                                             .fontSizeExtraLarge,
-                                                                    color: Colors.white,
+                                                                    color: isOutOfStock ? Theme.of(context).disabledColor : Colors.white,
                                                                   ),
                                                             ),
                                                           ),
                                                           InkWell(
-                                                            onTap: () => itemController
-                                                                .setQuantity(
-                                                                  true,
-                                                                  stock,
-                                                                  itemController
-                                                                      .item!
-                                                                      .quantityLimit,
-                                                                ),
-                                                            child: const Padding(
-                                                              padding: EdgeInsets.symmetric(
+                                                            onTap: isOutOfStock
+                                                                ? () => showCustomSnackBar('out_of_stock'.tr)
+                                                                : () => itemController
+                                                                    .setQuantity(
+                                                                      true,
+                                                                      stock,
+                                                                      itemController
+                                                                          .item!
+                                                                          .quantityLimit,
+                                                                    ),
+                                                            child: Padding(
+                                                              padding: const EdgeInsets.symmetric(
                                                                 horizontal:
                                                                     Dimensions
                                                                         .paddingSizeSmall,
@@ -622,7 +653,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                               child: Icon(
                                                                 Icons.add,
                                                                 size: 20,
-                                                                color: Colors.white,
+                                                                color: isOutOfStock ? Theme.of(context).disabledColor : Colors.white,
                                                               ),
                                                             ),
                                                           ),
@@ -653,24 +684,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                 ),
                                                 Text(
                                                   PriceConverter.convertPrice(
-                                                    (itemController.cartIndex !=
-                                                                -1 &&
-                                                            itemController
-                                                                    .cartIndex <
-                                                                Get.find<
-                                                                      CartController
-                                                                    >()
-                                                                    .cartList
-                                                                    .length)
-                                                        ? _getItemDetailsDiscountPrice(
-                                                            cart:
-                                                                Get.find<
-                                                                      CartController
-                                                                    >()
-                                                                    .cartList[itemController
-                                                                    .cartIndex],
-                                                          )
-                                                        : priceWithAddons,
+                                                    priceWithAddons,
                                                   ),
                                                   style: robotoBold.copyWith(
                                                     color: Theme.of(
@@ -885,6 +899,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                             (storeController.store!.open == 0 ||
                                                 storeController.store!.active ==
                                                     false));
+                                    bool isOutOfStock = (Get.find<SplashController>().configModel?.moduleConfig?.module?.stock ?? false) && (stock ?? 0) <= 0;
 
                                     return GetBuilder<CartController>(
                                       builder: (cartController) {
@@ -917,7 +932,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                   radius:
                                                       Dimensions.radiusLarge,
                                                   height: 50,
-                                                  color: isStoreClosed
+                                                  color: (isStoreClosed || isOutOfStock)
                                                       ? Theme.of(
                                                           context,
                                                         ).disabledColor
@@ -936,7 +951,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                       : Theme.of(
                                                           context,
                                                         ).primaryColor,
-                                                  textColor: isStoreClosed
+                                                  textColor: (isStoreClosed || isOutOfStock)
                                                       ? Theme.of(
                                                           context,
                                                         ).cardColor

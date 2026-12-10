@@ -57,8 +57,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).cardColor == Colors.black
-            ? Colors.black
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).scaffoldBackgroundColor
             : const Color(0xFFF9FAFB),
         appBar: CustomAppBar(
           title: 'notification'.tr,
@@ -89,32 +89,207 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                       .getNotificationList(true);
                                 },
                                 child: SingleChildScrollView(
-                                  physics:
-                                      const AlwaysScrollableScrollPhysics(),
+                                  physics: const AlwaysScrollableScrollPhysics(
+                                    parent: ClampingScrollPhysics(),
+                                  ),
                                   child: FooterView(
                                     child: Column(
                                       children: [
                                         WebScreenTitleWidget(
                                           title: 'notification'.tr,
                                         ),
+                                        Builder(
+                                          builder: (context) {
+                                            final bool hasUnread =
+                                                notificationController
+                                                    .hasUnreadNotification();
+                                            final int
+                                            unreadCount = notificationController
+                                                .getUnreadNotificationCount();
+                                            final Color activeColor = Theme.of(
+                                              context,
+                                            ).primaryColor;
+                                            final Color disabledColor =
+                                                Theme.of(context).disabledColor;
+
+                                            return Center(
+                                              child: SizedBox(
+                                                width: Dimensions.webMaxWidth,
+                                                child: Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        left: Dimensions
+                                                            .paddingSizeDefault,
+                                                        right: Dimensions
+                                                            .paddingSizeDefault,
+                                                        top: 4,
+                                                        bottom: 0,
+                                                      ),
+                                                  child: Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .spaceBetween,
+                                                    children: [
+                                                      // Unread count badge (Modern Outlined)
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                              horizontal: 10,
+                                                              vertical: 5,
+                                                            ),
+                                                        decoration: BoxDecoration(
+                                                          color: hasUnread
+                                                              ? activeColor
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.08,
+                                                                    )
+                                                              : disabledColor
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.05,
+                                                                    ),
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                8,
+                                                              ),
+                                                          border: Border.all(
+                                                            color: hasUnread
+                                                                ? activeColor
+                                                                      .withValues(
+                                                                        alpha:
+                                                                            0.3,
+                                                                      )
+                                                                : disabledColor
+                                                                      .withValues(
+                                                                        alpha:
+                                                                            0.2,
+                                                                      ),
+                                                            width: 1,
+                                                          ),
+                                                        ),
+                                                        child: Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Container(
+                                                              height: 6,
+                                                              width: 6,
+                                                              decoration: BoxDecoration(
+                                                                color: hasUnread
+                                                                    ? activeColor
+                                                                    : disabledColor,
+                                                                shape: BoxShape
+                                                                    .circle,
+                                                              ),
+                                                            ),
+                                                            const SizedBox(
+                                                              width: 6,
+                                                            ),
+                                                            Text(
+                                                              '$unreadCount ${'unread'.tr}',
+                                                              style: robotoMedium.copyWith(
+                                                                fontSize: Dimensions
+                                                                    .fontSizeSmall,
+                                                                color: hasUnread
+                                                                    ? activeColor
+                                                                    : disabledColor,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+
+                                                      // Mark all as read button (Modern Outlined Button)
+                                                      InkWell(
+                                                        onTap: hasUnread
+                                                            ? () => notificationController
+                                                                  .markAllAsRead()
+                                                            : null,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              8,
+                                                            ),
+                                                        child: Container(
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                                horizontal: 12,
+                                                                vertical: 6,
+                                                              ),
+                                                          decoration: BoxDecoration(
+                                                            color: hasUnread
+                                                                ? activeColor
+                                                                      .withValues(
+                                                                        alpha:
+                                                                            0.08,
+                                                                      )
+                                                                : Theme.of(
+                                                                    context,
+                                                                  ).cardColor,
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  8,
+                                                                ),
+                                                            border: Border.all(
+                                                              color: hasUnread
+                                                                  ? activeColor
+                                                                  : disabledColor
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.25,
+                                                                        ),
+                                                              width: 1.2,
+                                                            ),
+                                                          ),
+                                                          child: Text(
+                                                            'mark_all_as_read'
+                                                                .tr,
+                                                            style: robotoMedium.copyWith(
+                                                              fontSize: Dimensions
+                                                                  .fontSizeSmall,
+                                                              color: hasUnread
+                                                                  ? activeColor
+                                                                  : disabledColor,
+                                                              fontWeight:
+                                                                  hasUnread
+                                                                  ? FontWeight
+                                                                        .w600
+                                                                  : FontWeight
+                                                                        .normal,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
                                         Center(
                                           child: SizedBox(
                                             width: Dimensions.webMaxWidth,
                                             child: ListView.builder(
-                                              itemCount:
-                                                  notificationController
-                                                      .notificationList!
-                                                      .length,
-                                              padding: const EdgeInsets.symmetric(
-                                                horizontal: Dimensions
-                                                    .paddingSizeDefault,
-                                                vertical: Dimensions
-                                                    .paddingSizeSmall,
-                                              ),
+                                              itemCount: notificationController
+                                                  .notificationList!
+                                                  .length,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: Dimensions
+                                                        .paddingSizeDefault,
+                                                    vertical: Dimensions
+                                                        .paddingSizeSmall,
+                                                  ),
                                               physics:
                                                   const NeverScrollableScrollPhysics(),
                                               shrinkWrap: true,
                                               itemBuilder: (context, index) {
+                                                final bool isDarkMode =
+                                                    Theme.of(
+                                                      context,
+                                                    ).brightness ==
+                                                    Brightness.dark;
                                                 final notification =
                                                     notificationController
                                                         .notificationList![index];
@@ -124,10 +299,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                     );
                                                 DateTime convertedDate =
                                                     DateTime(
-                                                  originalDateTime.year,
-                                                  originalDateTime.month,
-                                                  originalDateTime.day,
-                                                );
+                                                      originalDateTime.year,
+                                                      originalDateTime.month,
+                                                      originalDateTime.day,
+                                                    );
                                                 bool addTitle = false;
                                                 if (!dateTimeList.contains(
                                                   convertedDate,
@@ -138,23 +313,22 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                   );
                                                 }
 
-                                                bool isSeen =
-                                                    notificationController
-                                                        .getSeenNotificationIdList()!
-                                                        .contains(
-                                                          notification.id,
-                                                        );
+                                                bool
+                                                isSeen = notificationController
+                                                    .getSeenNotificationIdList()!
+                                                    .contains(notification.id);
 
                                                 final String type =
                                                     notification.data?.type ??
-                                                        '';
+                                                    '';
                                                 final String title =
                                                     notification.data?.title ??
-                                                        '';
+                                                    '';
                                                 final String description =
-                                                    notification.data
-                                                            ?.description ??
-                                                        '';
+                                                    notification
+                                                        .data
+                                                        ?.description ??
+                                                    '';
                                                 final String? imageFullUrl =
                                                     notification.imageFullUrl;
 
@@ -167,18 +341,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                       Padding(
                                                         padding:
                                                             const EdgeInsets.only(
-                                                          top: 14,
-                                                          bottom: 8,
-                                                          left: 2,
-                                                        ),
+                                                              top: 14,
+                                                              bottom: 8,
+                                                              left: 2,
+                                                            ),
                                                         child: Text(
-                                                          DateConverter
-                                                              .dateTimeStringToDateOnly(
+                                                          DateConverter.dateTimeStringToDateOnly(
                                                             notification
                                                                 .createdAt!,
                                                           ),
-                                                          style: robotoMedium
-                                                              .copyWith(
+                                                          style: robotoMedium.copyWith(
                                                             fontSize: Dimensions
                                                                 .fontSizeSmall,
                                                             color: Theme.of(
@@ -192,58 +364,89 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                     Container(
                                                       margin:
                                                           const EdgeInsets.only(
-                                                        bottom: 8,
-                                                      ),
+                                                            bottom: 8,
+                                                          ),
                                                       decoration: BoxDecoration(
-                                                        color: isSeen
-                                                            ? Theme.of(context)
-                                                                .cardColor
-                                                            : Theme.of(context)
-                                                                .primaryColor
-                                                                .withValues(
-                                                                  alpha: 0.05,
-                                                                ),
+                                                        color: isDarkMode
+                                                            ? (isSeen
+                                                                  ? Theme.of(
+                                                                      context,
+                                                                    ).cardColor
+                                                                  : Theme.of(
+                                                                      context,
+                                                                    ).cardColor.withValues(
+                                                                      alpha:
+                                                                          0.95,
+                                                                    ))
+                                                            : (isSeen
+                                                                  ? Theme.of(
+                                                                      context,
+                                                                    ).cardColor
+                                                                  : Theme.of(
+                                                                      context,
+                                                                    ).primaryColor.withValues(
+                                                                      alpha:
+                                                                          0.05,
+                                                                    )),
                                                         borderRadius:
-                                                            BorderRadius
-                                                                .circular(12),
+                                                            BorderRadius.circular(
+                                                              12,
+                                                            ),
                                                         border: Border.all(
-                                                          color: isSeen
-                                                              ? Colors
-                                                                  .grey
-                                                                  .shade100
-                                                              : Theme.of(
-                                                                  context,
-                                                                ).primaryColor
-                                                                  .withValues(
-                                                                    alpha:
-                                                                        0.28,
-                                                                  ),
+                                                          color: isDarkMode
+                                                              ? (isSeen
+                                                                    ? Colors
+                                                                          .white
+                                                                          .withValues(
+                                                                            alpha:
+                                                                                0.08,
+                                                                          )
+                                                                    : Theme.of(
+                                                                        context,
+                                                                      ).primaryColor.withValues(
+                                                                        alpha:
+                                                                            0.45,
+                                                                      ))
+                                                              : (isSeen
+                                                                    ? Colors
+                                                                          .grey
+                                                                          .shade100
+                                                                    : Theme.of(
+                                                                        context,
+                                                                      ).primaryColor.withValues(
+                                                                        alpha:
+                                                                            0.28,
+                                                                      )),
                                                           width: isSeen
                                                               ? 1.0
                                                               : 1.2,
                                                         ),
                                                         boxShadow: [
                                                           BoxShadow(
-                                                            color: isSeen
+                                                            color: isDarkMode
                                                                 ? Colors.black
-                                                                    .withValues(
-                                                                      alpha:
-                                                                          0.02,
-                                                                    )
-                                                                : Theme.of(
-                                                                  context,
-                                                                ).primaryColor
-                                                                  .withValues(
-                                                                    alpha:
-                                                                        0.06,
-                                                                  ),
+                                                                      .withValues(
+                                                                        alpha:
+                                                                            0.25,
+                                                                      )
+                                                                : (isSeen
+                                                                      ? Colors.black.withValues(
+                                                                          alpha:
+                                                                              0.02,
+                                                                        )
+                                                                      : Theme.of(
+                                                                          context,
+                                                                        ).primaryColor.withValues(
+                                                                          alpha:
+                                                                              0.06,
+                                                                        )),
                                                             blurRadius: 6,
                                                             spreadRadius: 0,
                                                             offset:
                                                                 const Offset(
-                                                              0,
-                                                              1,
-                                                            ),
+                                                                  0,
+                                                                  1,
+                                                                ),
                                                           ),
                                                         ],
                                                       ),
@@ -252,8 +455,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                             Colors.transparent,
                                                         child: InkWell(
                                                           borderRadius:
-                                                              BorderRadius
-                                                                  .circular(12),
+                                                              BorderRadius.circular(
+                                                                12,
+                                                              ),
                                                           onTap: () {
                                                             notificationController
                                                                 .addSeenNotificationId(
@@ -261,22 +465,22 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                                       .id!,
                                                                 );
 
-                                                            if (ResponsiveHelper
-                                                                .isDesktop(
+                                                            if (ResponsiveHelper.isDesktop(
                                                               context,
                                                             )) {
                                                               showDialog(
                                                                 context:
                                                                     context,
-                                                                builder: (
-                                                                  BuildContext
+                                                                builder:
+                                                                    (
+                                                                      BuildContext
                                                                       context,
-                                                                ) {
-                                                                  return NotificationDialogWidget(
-                                                                    notificationModel:
-                                                                        notification,
-                                                                  );
-                                                                },
+                                                                    ) {
+                                                                      return NotificationDialogWidget(
+                                                                        notificationModel:
+                                                                            notification,
+                                                                      );
+                                                                    },
                                                               );
                                                             } else {
                                                               showModalBottomSheet(
@@ -287,38 +491,31 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                                 context: Get
                                                                     .context!,
                                                                 backgroundColor:
-                                                                    Colors
-                                                                        .white,
-                                                                shape:
-                                                                    const RoundedRectangleBorder(
-                                                                  borderRadius:
-                                                                      BorderRadius.only(
-                                                                    topLeft: Radius
-                                                                        .circular(
+                                                                    Theme.of(
+                                                                      context,
+                                                                    ).cardColor,
+                                                                shape: const RoundedRectangleBorder(
+                                                                  borderRadius: BorderRadius.only(
+                                                                    topLeft: Radius.circular(
                                                                       Dimensions
                                                                           .radiusExtraLarge,
                                                                     ),
-                                                                    topRight: Radius
-                                                                        .circular(
+                                                                    topRight: Radius.circular(
                                                                       Dimensions
                                                                           .radiusExtraLarge,
                                                                     ),
                                                                   ),
                                                                 ),
-                                                                builder: (
-                                                                  context,
-                                                                ) {
+                                                                builder: (context) {
                                                                   return ConstrainedBox(
-                                                                    constraints:
-                                                                        BoxConstraints(
+                                                                    constraints: BoxConstraints(
                                                                       maxHeight:
                                                                           MediaQuery.of(
                                                                             context,
                                                                           ).size.height *
                                                                           0.8,
                                                                     ),
-                                                                    child:
-                                                                        NotificationBottomSheet(
+                                                                    child: NotificationBottomSheet(
                                                                       notificationModel:
                                                                           notification,
                                                                     ),
@@ -329,8 +526,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                           },
                                                           child: Padding(
                                                             padding:
-                                                                const EdgeInsets
-                                                                    .all(12),
+                                                                const EdgeInsets.all(
+                                                                  12,
+                                                                ),
                                                             child: Row(
                                                               crossAxisAlignment:
                                                                   CrossAxisAlignment
@@ -340,53 +538,77 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                                 Container(
                                                                   width: 42,
                                                                   height: 42,
-                                                                  decoration:
-                                                                      BoxDecoration(
-                                                                    color: Theme.of(
-                                                                      context,
-                                                                    ).primaryColor
-                                                                        .withValues(
-                                                                          alpha:
-                                                                              isSeen
-                                                                                  ? 0.08
-                                                                                  : 0.16,
-                                                                        ),
+                                                                  decoration: BoxDecoration(
+                                                                    color:
+                                                                        isDarkMode
+                                                                        ? (isSeen
+                                                                              ? Colors.white.withValues(
+                                                                                  alpha: 0.06,
+                                                                                )
+                                                                              : Theme.of(
+                                                                                  context,
+                                                                                ).primaryColor.withValues(
+                                                                                  alpha: 0.18,
+                                                                                ))
+                                                                        : (isSeen
+                                                                              ? Theme.of(
+                                                                                  context,
+                                                                                ).primaryColor.withValues(
+                                                                                  alpha: 0.08,
+                                                                                )
+                                                                              : Theme.of(context).primaryColor.withValues(
+                                                                                  alpha: 0.16,
+                                                                                )),
                                                                     borderRadius:
-                                                                        BorderRadius
-                                                                            .circular(
-                                                                      10,
-                                                                    ),
+                                                                        BorderRadius.circular(
+                                                                          10,
+                                                                        ),
                                                                   ),
                                                                   child: Center(
-                                                                    child: type ==
+                                                                    child:
+                                                                        type ==
                                                                             'push_notification'
                                                                         ? Icon(
-                                                                            Icons
-                                                                                .notifications_active_rounded,
+                                                                            Icons.notifications_active_rounded,
                                                                             size:
                                                                                 20,
                                                                             color:
-                                                                                Theme.of(context).primaryColor,
+                                                                                isDarkMode
+                                                                                ? (isSeen
+                                                                                      ? Colors.white70
+                                                                                      : const Color(
+                                                                                          0xFF4CAF50,
+                                                                                        ))
+                                                                                : Theme.of(
+                                                                                    context,
+                                                                                  ).primaryColor,
                                                                           )
                                                                         : type ==
-                                                                                'order_status'
-                                                                            ? Icon(
-                                                                                Icons
-                                                                                    .local_mall_rounded,
-                                                                                size:
-                                                                                    20,
-                                                                                color:
-                                                                                    Theme.of(context).primaryColor,
-                                                                              )
-                                                                            : CustomAssetImageWidget(
-                                                                                Images.referEarnIcon,
-                                                                                height:
-                                                                                    20,
-                                                                                width:
-                                                                                    20,
-                                                                                fit: BoxFit
-                                                                                    .cover,
-                                                                              ),
+                                                                              'order_status'
+                                                                        ? Icon(
+                                                                            Icons.local_mall_rounded,
+                                                                            size:
+                                                                                20,
+                                                                            color:
+                                                                                isDarkMode
+                                                                                ? (isSeen
+                                                                                      ? Colors.white70
+                                                                                      : const Color(
+                                                                                          0xFF4CAF50,
+                                                                                        ))
+                                                                                : Theme.of(
+                                                                                    context,
+                                                                                  ).primaryColor,
+                                                                          )
+                                                                        : const CustomAssetImageWidget(
+                                                                            Images.referEarnIcon,
+                                                                            height:
+                                                                                20,
+                                                                            width:
+                                                                                20,
+                                                                            fit:
+                                                                                BoxFit.cover,
+                                                                          ),
                                                                   ),
                                                                 ),
                                                                 const SizedBox(
@@ -409,9 +631,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                                             Container(
                                                                               width: 8,
                                                                               height: 8,
-                                                                              margin: const EdgeInsets.only(right: 6),
+                                                                              margin: const EdgeInsets.only(
+                                                                                right: 6,
+                                                                              ),
                                                                               decoration: BoxDecoration(
-                                                                                color: Theme.of(context).primaryColor,
+                                                                                color: isDarkMode
+                                                                                    ? const Color(
+                                                                                        0xFF4CAF50,
+                                                                                      )
+                                                                                    : Theme.of(
+                                                                                        context,
+                                                                                      ).primaryColor,
                                                                                 shape: BoxShape.circle,
                                                                               ),
                                                                             ),
@@ -423,15 +653,24 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                                               overflow: TextOverflow.ellipsis,
                                                                               style: robotoBold.copyWith(
                                                                                 fontSize: Dimensions.fontSizeDefault,
-                                                                                color: isSeen
-                                                                                    ? Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7)
-                                                                                    : Theme.of(context).textTheme.bodyLarge?.color,
-                                                                                fontWeight: isSeen ? FontWeight.w500 : FontWeight.w700,
+                                                                                color: isDarkMode
+                                                                                    ? (isSeen
+                                                                                          ? Colors.white70
+                                                                                          : Colors.white)
+                                                                                    : (isSeen
+                                                                                          ? Colors.black87.withValues(
+                                                                                              alpha: 0.7,
+                                                                                            )
+                                                                                          : Colors.black87),
+                                                                                fontWeight: isSeen
+                                                                                    ? FontWeight.w500
+                                                                                    : FontWeight.w700,
                                                                               ),
                                                                             ),
                                                                           ),
                                                                           const SizedBox(
-                                                                            width: 6,
+                                                                            width:
+                                                                                6,
                                                                           ),
                                                                           Text(
                                                                             DateConverter.dateTimeStringToFormattedTime(
@@ -440,26 +679,52 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                                             style: robotoRegular.copyWith(
                                                                               fontSize: Dimensions.fontSizeExtraSmall,
                                                                               color: isSeen
-                                                                                  ? Theme.of(context).hintColor
-                                                                                  : Theme.of(context).primaryColor,
-                                                                              fontWeight: isSeen ? FontWeight.normal : FontWeight.w600,
+                                                                                  ? (isDarkMode
+                                                                                        ? Colors.white38
+                                                                                        : Theme.of(
+                                                                                            context,
+                                                                                          ).hintColor)
+                                                                                  : (isDarkMode
+                                                                                        ? const Color(
+                                                                                            0xFF4CAF50,
+                                                                                          )
+                                                                                        : Theme.of(
+                                                                                            context,
+                                                                                          ).primaryColor),
+                                                                              fontWeight: isSeen
+                                                                                  ? FontWeight.normal
+                                                                                  : FontWeight.w600,
                                                                             ),
                                                                           ),
                                                                         ],
                                                                       ),
                                                                       const SizedBox(
-                                                                        height: 4,
+                                                                        height:
+                                                                            4,
                                                                       ),
                                                                       Text(
                                                                         description,
-                                                                        maxLines: 2,
-                                                                        overflow: TextOverflow.ellipsis,
+                                                                        maxLines:
+                                                                            2,
+                                                                        overflow:
+                                                                            TextOverflow.ellipsis,
                                                                         style: robotoRegular.copyWith(
-                                                                          fontSize: Dimensions.fontSizeSmall,
-                                                                          height: 1.3,
-                                                                          color: isSeen
-                                                                              ? Theme.of(context).disabledColor
-                                                                              : Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.8),
+                                                                          fontSize:
+                                                                              Dimensions.fontSizeSmall,
+                                                                          height:
+                                                                              1.3,
+                                                                          color:
+                                                                              isDarkMode
+                                                                              ? (isSeen
+                                                                                    ? Colors.white54
+                                                                                    : Colors.white70)
+                                                                              : (isSeen
+                                                                                    ? Theme.of(
+                                                                                        context,
+                                                                                      ).disabledColor
+                                                                                    : const Color(
+                                                                                        0xFF4B5563,
+                                                                                      )),
                                                                         ),
                                                                       ),
                                                                     ],
@@ -479,11 +744,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                                                   ClipRRect(
                                                                     borderRadius:
                                                                         BorderRadius.circular(
-                                                                      Dimensions
-                                                                          .radiusSmall,
-                                                                    ),
-                                                                    child:
-                                                                        CustomImage(
+                                                                          Dimensions
+                                                                              .radiusSmall,
+                                                                        ),
+                                                                    child: CustomImage(
                                                                       image:
                                                                           imageFullUrl,
                                                                       height:

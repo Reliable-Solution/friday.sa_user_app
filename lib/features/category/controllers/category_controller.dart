@@ -60,8 +60,13 @@ class CategoryController extends GetxController implements GetxService {
   String? _searchText = '';
   String? get searchText => _searchText;
 
-  int _offset = 1;
-  int get offset => _offset;
+  int _itemOffset = 1;
+  int get itemOffset => _itemOffset;
+
+  int _storeOffset = 1;
+  int get storeOffset => _storeOffset;
+
+  int get offset => _isStore ? _storeOffset : _itemOffset;
   final ScrollController _subCatScrollController = ScrollController();
   ScrollController get subCatScrollController => _subCatScrollController;
   ScrollController? mainScrollController;
@@ -74,7 +79,18 @@ class CategoryController extends GetxController implements GetxService {
     _categoryStoreList = null;
     _searchItemList = [];
     _searchStoreList = [];
+    _itemOffset = 1;
+    _storeOffset = 1;
     update();
+  }
+
+  void clearStoreCategoryList({bool canUpdate = false}) {
+    _storeCategoryList = [];
+    _subCategoryList = null;
+    _subCategoryIndex = 0;
+    if (canUpdate) {
+      update();
+    }
   }
 
   Future<void> getCategoryList(
@@ -262,7 +278,7 @@ class CategoryController extends GetxController implements GetxService {
     String type,
     bool notify,
   ) async {
-    _offset = offset;
+    _itemOffset = offset;
     if (offset == 1) {
       if (_type == type) {
         _isSearching = false;
@@ -292,7 +308,7 @@ class CategoryController extends GetxController implements GetxService {
     String type,
     bool notify,
   ) async {
-    _offset = offset;
+    _storeOffset = offset;
     if (offset == 1) {
       if (_type == type) {
         _isSearching = false;

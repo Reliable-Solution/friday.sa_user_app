@@ -44,9 +44,73 @@ class _WebDeliveryInstructionViewState
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'add_more_delivery_instruction'.tr,
-                      style: robotoMedium,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'add_more_delivery_instruction'.tr,
+                          style: robotoMedium,
+                        ),
+                        if (checkoutController.selectedInstruction != -1)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .primaryColor
+                                    .withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(
+                                  Dimensions.radiusSmall,
+                                ),
+                                border: Border.all(
+                                  color: Theme.of(context)
+                                      .primaryColor
+                                      .withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    AppConstants
+                                        .deliveryInstructionList[
+                                            checkoutController.selectedInstruction]
+                                        .tr,
+                                    style: robotoMedium.copyWith(
+                                      fontSize:
+                                          Dimensions.fontSizeExtraSmall + 1,
+                                      color: Theme.of(context).primaryColor,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  InkWell(
+                                    onTap: () {
+                                      checkoutController.setInstruction(-1);
+                                    },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: BoxDecoration(
+                                        color: Theme.of(context)
+                                            .primaryColor
+                                            .withValues(alpha: 0.15),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.close,
+                                        size: 11,
+                                        color: Theme.of(context).primaryColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                     IconButton(
                       padding: const EdgeInsets.all(0),
@@ -78,37 +142,70 @@ class _WebDeliveryInstructionViewState
                         itemBuilder: (context, index) {
                           bool isSelected =
                               checkoutController.selectedInstruction == index;
+                          IconData instructionIcon;
+                          switch (index) {
+                            case 0:
+                              instructionIcon = Icons.meeting_room_outlined;
+                              break;
+                            case 1:
+                              instructionIcon = Icons.table_restaurant_outlined;
+                              break;
+                            case 2:
+                              instructionIcon = Icons.phone_paused_outlined;
+                              break;
+                            case 3:
+                              instructionIcon = Icons.volume_mute_outlined;
+                              break;
+                            default:
+                              instructionIcon = Icons.local_shipping_outlined;
+                          }
                           return InkWell(
+                            borderRadius: BorderRadius.circular(
+                              Dimensions.radiusSmall,
+                            ),
                             onTap: () {
-                              checkoutController.setInstruction(index);
+                              if (isSelected) {
+                                checkoutController.setInstruction(-1);
+                              } else {
+                                checkoutController.setInstruction(index);
+                              }
                             },
-                            child: Container(
-                              padding: const EdgeInsets.all(
-                                Dimensions.paddingSizeExtraSmall,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Dimensions.paddingSizeSmall,
+                                vertical: 6,
                               ),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? Theme.of(
-                                        context,
-                                      ).primaryColor.withValues(alpha: 0.05)
-                                    : Colors.grey[200],
+                                    ? Theme.of(context)
+                                        .primaryColor
+                                        .withValues(alpha: 0.08)
+                                    : Theme.of(context).cardColor,
                                 borderRadius: BorderRadius.circular(
                                   Dimensions.radiusSmall,
                                 ),
                                 border: Border.all(
                                   color: isSelected
                                       ? Theme.of(context).primaryColor
-                                      : Colors.transparent,
+                                      : Theme.of(context)
+                                          .disabledColor
+                                          .withValues(alpha: 0.25),
+                                  width: isSelected ? 1.2 : 1.0,
                                 ),
                               ),
                               child: Row(
                                 children: [
                                   Icon(
-                                    Icons.ac_unit,
+                                    instructionIcon,
                                     color: isSelected
                                         ? Theme.of(context).primaryColor
-                                        : Theme.of(context).disabledColor,
-                                    size: 18,
+                                        : Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.color
+                                            ?.withValues(alpha: 0.7),
+                                    size: 16,
                                   ),
                                   const SizedBox(
                                     width: Dimensions.paddingSizeSmall,
@@ -118,13 +215,30 @@ class _WebDeliveryInstructionViewState
                                       AppConstants
                                           .deliveryInstructionList[index]
                                           .tr,
-                                      style: robotoMedium.copyWith(
-                                        fontSize: Dimensions.fontSizeSmall,
-                                        color: isSelected
-                                            ? Theme.of(context).primaryColor
-                                            : Theme.of(context).disabledColor,
-                                      ),
+                                      style: isSelected
+                                          ? robotoMedium.copyWith(
+                                              fontSize: Dimensions.fontSizeSmall,
+                                              color: Theme.of(context).primaryColor,
+                                            )
+                                          : robotoRegular.copyWith(
+                                              fontSize: Dimensions.fontSizeSmall,
+                                              color: Theme.of(context)
+                                                  .textTheme
+                                                  .bodyLarge
+                                                  ?.color,
+                                            ),
                                     ),
+                                  ),
+                                  Icon(
+                                    isSelected
+                                        ? Icons.check_circle
+                                        : Icons.radio_button_off,
+                                    color: isSelected
+                                        ? Theme.of(context).primaryColor
+                                        : Theme.of(context)
+                                            .disabledColor
+                                            .withValues(alpha: 0.35),
+                                    size: 16,
                                   ),
                                 ],
                               ),

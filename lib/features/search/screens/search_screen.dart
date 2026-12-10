@@ -320,8 +320,8 @@ class SearchScreenState extends State<SearchScreen>
                 .moduleConfig!
                 .module!
                 .showRestaurantText!
-            ? 'search_food_or_restaurant'.tr
-            : 'search_item_or_store'.tr,
+            ? 'enter_a_food_name'.tr
+            : 'enter_a_product_name'.tr,
       );
     } else {
       _actionSearch(true, _searchController.text, true);
@@ -339,8 +339,8 @@ class SearchScreenState extends State<SearchScreen>
                   .moduleConfig!
                   .module!
                   .showRestaurantText!
-              ? 'search_food_or_restaurant'.tr
-              : 'search_item_or_store'.tr,
+              ? 'enter_a_food_name'.tr
+              : 'enter_a_product_name'.tr,
         );
       }
     } else {

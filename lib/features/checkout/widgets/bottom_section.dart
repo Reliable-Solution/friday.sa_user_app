@@ -12,7 +12,7 @@ import 'package:friday_sa/helper/price_converter.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
-import 'package:friday_sa/features/checkout/widgets/condition_check_box.dart';
+// import 'package:friday_sa/features/checkout/widgets/condition_check_box.dart';
 import 'package:friday_sa/features/checkout/widgets/coupon_section.dart';
 import 'package:friday_sa/features/checkout/widgets/note_prescription_section.dart';
 
@@ -79,8 +79,8 @@ class BottomSection extends StatelessWidget {
               ),
             )
           : null,
-      padding: const EdgeInsets.symmetric(
-        vertical: Dimensions.paddingSizeSmall,
+      padding: EdgeInsets.symmetric(
+        vertical: isDesktop ? Dimensions.paddingSizeSmall : 0,
       ),
       child: Column(
         children: [
@@ -106,9 +106,11 @@ class BottomSection extends StatelessWidget {
 
           Container(
             decoration: BoxDecoration(color: Theme.of(context).cardColor),
-            padding: const EdgeInsets.symmetric(
-              vertical: Dimensions.paddingSizeDefault,
-              horizontal: Dimensions.paddingSizeLarge,
+            padding: EdgeInsets.only(
+              top: Dimensions.paddingSizeDefault,
+              bottom: isDesktop ? Dimensions.paddingSizeDefault : 0,
+              left: Dimensions.paddingSizeLarge,
+              right: Dimensions.paddingSizeLarge,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,18 +130,26 @@ class BottomSection extends StatelessWidget {
                 !isDesktop
                     ? pricingView(context: context, takeAway: takeAway)
                     : const SizedBox(),
-                const SizedBox(height: Dimensions.paddingSizeLarge),
 
-                ///ToDo : Prescription Image Picker
-                PrescriptionImagePickerWidget(
-                  checkoutController: checkoutController,
-                  storeId: storeId,
-                  isPrescriptionRequired: isPrescriptionRequired,
-                ),
-
-                const CheckoutCondition(),
-
-                const SizedBox(height: Dimensions.paddingSizeLarge),
+                /// Prescription Image Picker (only show when enabled)
+                (storeId == null &&
+                        (Get.find<SplashController>()
+                                .configModel
+                                ?.moduleConfig
+                                ?.module
+                                ?.orderAttachment ??
+                            false))
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                          top: Dimensions.paddingSizeSmall,
+                        ),
+                        child: PrescriptionImagePickerWidget(
+                          checkoutController: checkoutController,
+                          storeId: storeId,
+                          isPrescriptionRequired: isPrescriptionRequired,
+                        ),
+                      )
+                    : const SizedBox(),
                 ResponsiveHelper.isDesktop(context)
                     ? Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -157,6 +167,16 @@ class BottomSection extends StatelessWidget {
                                       color: Theme.of(context).primaryColor,
                                     ),
                                   ),
+                                  if (taxIncluded && tax > 0) ...[
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '(${'vat_included'.tr})',
+                                      style: robotoRegular.copyWith(
+                                        fontSize: Dimensions.fontSizeExtraSmall,
+                                        color: Theme.of(context).primaryColor.withValues(alpha: 0.8),
+                                      ),
+                                    ),
+                                  ],
                                   storeId == null
                                       ? const SizedBox()
                                       : Text(
@@ -183,8 +203,10 @@ class BottomSection extends StatelessWidget {
                                     ),
                             ],
                           ),
-                          (checkoutController.distance == -1 ||
-                                  checkoutController.isAddressLoading)
+                          ((checkoutController.viewTotalPrice == null ||
+                                      checkoutController.viewTotalPrice == 0) &&
+                                  (checkoutController.distance == -1 ||
+                                      checkoutController.isAddressLoading))
                               ? Text(
                                   'calculating'.tr,
                                   style: robotoMedium.copyWith(
@@ -331,12 +353,12 @@ class BottomSection extends StatelessWidget {
                       ],
                     )
                   : const SizedBox(),
-              (storeId == null && tax > 0)
+              (storeId == null && tax > 0 && !taxIncluded)
                   ? Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${'vat_tax'.tr} ${taxIncluded ? 'tax_included'.tr : ''} ($taxPercent%)',
+                          '${'vat_tax'.tr} ($taxPercent%)',
                           style: robotoRegular,
                         ),
                         PriceConverter.convertAnimationPrice(
@@ -346,9 +368,7 @@ class BottomSection extends StatelessWidget {
                       ],
                     )
                   : const SizedBox(),
-              SizedBox(
-                height: (storeId == null && tax > 0) ? Dimensions.paddingSizeSmall : 0,
-              ),
+              SizedBox(height: (tax > 0 && !taxIncluded) ? Dimensions.paddingSizeSmall : 0),
               (!takeAway &&
                       Get.find<SplashController>().configModel!.dmTipsStatus ==
                           1)
@@ -399,8 +419,8 @@ class BottomSection extends StatelessWidget {
                   ? const SizedBox()
                   : Builder(
                       builder: (context) {
-                        print("===... coupon $deliveryCharge");
-                        bool isFreeDelivery = deliveryCharge == 0 ||
+                        bool isFreeDelivery =
+                            deliveryCharge == 0 ||
                             (couponController.coupon != null &&
                                 couponController.coupon!.couponType ==
                                     'free_delivery');
@@ -408,8 +428,9 @@ class BottomSection extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text('delivery_fee'.tr, style: robotoRegular),
-                            (checkoutController.distance == -1 ||
-                                    checkoutController.isAddressLoading)
+                            (deliveryCharge == -1 &&
+                                    (checkoutController.distance == -1 ||
+                                        checkoutController.isAddressLoading))
                                 ? Text(
                                     'calculating'.tr,
                                     style: robotoRegular.copyWith(
@@ -490,17 +511,33 @@ class BottomSection extends StatelessWidget {
                   ? Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'due_payment'.tr,
-                          style: robotoMedium.copyWith(
-                            fontSize: Dimensions.fontSizeLarge,
-                            color: !ResponsiveHelper.isDesktop(context)
-                                ? Theme.of(context).textTheme.bodyMedium!.color
-                                : Theme.of(context).primaryColor,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'due_payment'.tr,
+                              style: robotoMedium.copyWith(
+                                fontSize: Dimensions.fontSizeLarge,
+                                color: !ResponsiveHelper.isDesktop(context)
+                                    ? Theme.of(context).textTheme.bodyMedium!.color
+                                    : Theme.of(context).primaryColor,
+                              ),
+                            ),
+                            if (taxIncluded && tax > 0)
+                              Text(
+                                '(${'vat_included'.tr})',
+                                style: robotoRegular.copyWith(
+                                  fontSize: Dimensions.fontSizeExtraSmall,
+                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.8),
+                                ),
+                              ),
+                          ],
                         ),
-                        (checkoutController.distance == -1 ||
-                                checkoutController.isAddressLoading)
+                        ((checkoutController.viewTotalPrice == null ||
+                                    checkoutController.viewTotalPrice == 0) &&
+                                (checkoutController.distance == -1 ||
+                                    checkoutController.isAddressLoading))
                             ? Text(
                                 'calculating'.tr,
                                 style: robotoMedium.copyWith(
@@ -527,8 +564,11 @@ class BottomSection extends StatelessWidget {
                     )
                   : const SizedBox(),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: Dimensions.paddingSizeSmall,
+                padding: EdgeInsets.only(
+                  top: Dimensions.paddingSizeSmall,
+                  bottom: ResponsiveHelper.isDesktop(context)
+                      ? Dimensions.paddingSizeSmall
+                      : 2,
                 ),
                 child: Divider(
                   thickness: 1,

@@ -21,13 +21,21 @@ class VerificationController extends GetxController implements GetxService {
     }
   }
 
-  Future<ResponseModel> forgetPassword({String? phone, String? email}) async {
-    _isLoading = true;
-    update();
+  Future<ResponseModel> forgetPassword({
+    String? phone,
+    String? email,
+    bool canLoader = true,
+  }) async {
+    if (canLoader) {
+      _isLoading = true;
+      update();
+    }
     ResponseModel responseModel = await verificationServiceInterface
         .forgetPassword(phone: phone, email: email);
-    _isLoading = false;
-    update();
+    if (canLoader) {
+      _isLoading = false;
+      update();
+    }
     return responseModel;
   }
 

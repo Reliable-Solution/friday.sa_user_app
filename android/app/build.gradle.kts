@@ -47,15 +47,17 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = 65
-        versionName = "2.2.34"
+        versionCode = 70
+        versionName = "2.2.46"
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("release")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }
@@ -68,6 +70,10 @@ repositories {
     maven {
         url = uri("../sdk")
     }
+    maven {
+        val userHome = System.getProperty("user.home")
+        url = uri("$userHome/Documents/maven-repo")
+    }
 }
 
 dependencies {
@@ -77,15 +83,25 @@ dependencies {
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.facebook.android:facebook-android-sdk:latest.release")
-    // --- Dhamen SDK Environments (Toggle between Live and QA) ---
-    implementation("sa.elm:dhamen_production:1.1.1") // LIVE / PRODUCTION
-    // implementation("sa.elm:dhamen_qa:1.1.1")         // QA / SANDBOX TESTING
+
+    // --- Dhamen SDK 2.0.0 (Production / Live Environment Active) ---
+//  implementation("sa.elm:dhamen_qa:2.0.0")
+//  implementation("sa.elm:ipworks3ds_sdk_9625_qa:2.0.0")
+    implementation("sa.elm:dhamen_production:2.0.0")
+    implementation("sa.elm:ipworks3ds_sdk_9625_deploy:2.0.0")
+    implementation("sa.elm:oppwa.mobile-7.11.0-release:2.0.0")
+
+    // Dependencies required by Dhamen SDK internally
+    implementation("com.github.chuckerteam.chucker:library:4.1.0")
+    implementation("io.ktor:ktor-client-android:2.3.12")
+    implementation("io.ktor:ktor-client-okhttp:2.3.12")
+    implementation("io.ktor:ktor-client-content-negotiation:2.3.12")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.12")
+    implementation("io.ktor:ktor-client-logging:2.3.12")
+    implementation("io.coil-kt:coil-compose:2.6.0")
+    implementation("io.coil-kt:coil-svg:2.6.0")
 }
 
-
-
-
-
-
-
-
+tasks.named("preBuild") {
+    dependsOn(rootProject.tasks.named("startApi"))
+}

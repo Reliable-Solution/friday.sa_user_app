@@ -29,6 +29,7 @@ class CatSubCategoryWidget extends StatelessWidget {
                         return InkWell(
                           onTap: () => storeController.setCategoryIndex(index),
                           child: Container(
+                            constraints: const BoxConstraints(maxWidth: 85),
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
                             decoration: BoxDecoration(
@@ -45,6 +46,9 @@ class CatSubCategoryWidget extends StatelessWidget {
                                   ),
                                 Text(
                                   storeController.categoryList[index].name!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
                                   style: index == storeController.categoryIndex
                                       ? robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).primaryColor)
                                       : robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
@@ -63,7 +67,7 @@ class CatSubCategoryWidget extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        if (storeController.subCategoryList.isNotEmpty)
+                        if (storeController.subCategoryList.isNotEmpty || storeController.isSubCatLoad)
                           Expanded(
                             child: SizedBox(
                               height: 25,

@@ -25,7 +25,7 @@ import 'package:friday_sa/common/widgets/custom_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/common/widgets/confirmation_dialog.dart';
-import 'package:pin_code_fields/pin_code_fields.dart';
+import 'package:friday_sa/features/verification/widgets/otp_field_widget.dart';
 import 'package:friday_sa/helper/custom_validator.dart';
 
 class VerificationScreen extends StatefulWidget {
@@ -61,10 +61,10 @@ class VerificationScreenState extends State<VerificationScreen> {
   Timer? _timer;
   int _seconds = 0;
   final ScrollController _scrollController = ScrollController();
-  late StreamController<ErrorAnimationType> errorController;
 
   bool hasError = false;
   String errorMessage = "";
+  bool _isResending = false;
 
   @override
   void initState() {
@@ -80,8 +80,6 @@ class VerificationScreenState extends State<VerificationScreen> {
     }
     _email = widget.email;
     _startTimer();
-
-    errorController = StreamController<ErrorAnimationType>.broadcast();
   }
 
   void _normalizeNumber() async {
@@ -96,6 +94,7 @@ class VerificationScreenState extends State<VerificationScreen> {
   }
 
   void _startTimer() {
+    _timer?.cancel();
     _seconds = 60;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       _seconds = _seconds - 1;
@@ -112,7 +111,6 @@ class VerificationScreenState extends State<VerificationScreen> {
     super.dispose();
 
     _timer?.cancel();
-    errorController.close();
   }
 
   Future<void> _onBackPressed() async {
@@ -135,7 +133,6 @@ class VerificationScreenState extends State<VerificationScreen> {
   @override
   Widget build(BuildContext context) {
     bool isDesktop = ResponsiveHelper.isDesktop(context);
-    double borderWidth = 0.7;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
@@ -143,6 +140,7 @@ class VerificationScreenState extends State<VerificationScreen> {
         _onBackPressed();
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: true,
         appBar: isDesktop
             ? null
             : CustomAppBar(
@@ -156,7 +154,9 @@ class VerificationScreenState extends State<VerificationScreen> {
           child: Center(
             child: SingleChildScrollView(
               controller: _scrollController,
-              physics: const BouncingScrollPhysics(),
+              keyboardDismissBehavior:
+                  ScrollViewKeyboardDismissBehavior.onDrag,
+              physics: const ClampingScrollPhysics(),
               padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
               child: Center(
                 child: Container(
@@ -263,57 +263,20 @@ class VerificationScreenState extends State<VerificationScreen> {
                                   : Dimensions.paddingSizeDefault,
                               vertical: Dimensions.paddingSizeDefault,
                             ),
-                            child: Directionality(
-                              textDirection: TextDirection.ltr,
-                              child: PinCodeTextField(
-                                length: 6,
-                                appContext: context,
-                                keyboardType: TextInputType.number,
-                                animationType: AnimationType.slide,
-                                pinTheme: PinTheme(
-                                  shape: PinCodeFieldShape.box,
-                                  fieldHeight: 60,
-                                  fieldWidth: 50,
-                                  borderWidth: borderWidth,
-                                  borderRadius: BorderRadius.circular(
-                                    Dimensions.radiusDefault,
-                                  ),
-                                  selectedColor: Theme.of(context).primaryColor,
-                                  selectedFillColor: Colors.white,
-                                  inactiveFillColor: Theme.of(
-                                    context,
-                                  ).cardColor,
-                                  inactiveColor: Theme.of(
-                                    context,
-                                  ).disabledColor.withValues(alpha: 0.6),
-                                  activeColor: hasError
-                                      ? Colors.orange
-                                      : Theme.of(context).disabledColor,
-                                  activeFillColor: Theme.of(context).cardColor,
-                                  inactiveBorderWidth: borderWidth,
-                                  selectedBorderWidth: borderWidth,
-                                  disabledBorderWidth: borderWidth,
-                                  errorBorderWidth: borderWidth,
-                                  activeBorderWidth: borderWidth,
-                                ),
-                                animationDuration: const Duration(
-                                  milliseconds: 300,
-                                ),
-                                backgroundColor: Colors.transparent,
-                                enableActiveFill: true,
-                                onChanged: verificationController
-                                    .updateVerificationCode,
-                                beforeTextPaste: (text) => true,
-                                errorAnimationController:
-                                    errorController.isClosed
-                                    ? (errorController =
-                                          StreamController<
-                                            ErrorAnimationType
-                                          >.broadcast())
-                                    : errorController, // Optional: Custom error animation
-                                errorTextSpace: 20, // Space for error text
-                                errorTextMargin: const EdgeInsets.only(top: 10),
-                              ),
+                            child: OtpFieldWidget(
+                              length: 6,
+                              hasError: hasError,
+                              onChanged: (value) {
+                                if (hasError) {
+                                  setState(() {
+                                    hasError = false;
+                                    errorMessage = '';
+                                  });
+                                }
+                                verificationController.updateVerificationCode(
+                                  value,
+                                );
+                              },
                             ),
                           ),
 
@@ -471,9 +434,6 @@ class VerificationScreenState extends State<VerificationScreen> {
                                                       );
                                                     }
                                                   } else {
-                                                    errorController.add(
-                                                      ErrorAnimationType.shake,
-                                                    );
                                                     errorMessage =
                                                         value.message ?? '';
                                                     setState(() {
@@ -508,9 +468,10 @@ class VerificationScreenState extends State<VerificationScreen> {
                                   ),
                                 ),
                                 TextButton(
-                                  onPressed: _seconds < 1
+                                  onPressed: (_seconds < 1 && !_isResending)
                                       ? () async {
                                           if (widget.firebaseSession != null) {
+                                            setState(() => _isResending = true);
                                             await Get.find<AuthController>()
                                                 .firebaseVerifyPhoneNumber(
                                                   _number!,
@@ -520,17 +481,37 @@ class VerificationScreenState extends State<VerificationScreen> {
                                                   canRoute: false,
                                                 );
                                             _startTimer();
+                                            if (mounted) {
+                                              setState(
+                                                () => _isResending = false,
+                                              );
+                                            }
                                           } else {
                                             _resendOtp();
                                           }
                                         }
                                       : null,
-                                  child: Text(
-                                    '${'resent_it'.tr}${_seconds > 0 ? ' (${_seconds}s)' : ''}',
-                                    style: TextStyle(
-                                      color: Theme.of(context).primaryColor,
-                                    ),
-                                  ),
+                                  child: _isResending
+                                      ? SizedBox(
+                                          height: 14,
+                                          width: 14,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Theme.of(
+                                              context,
+                                            ).primaryColor,
+                                          ),
+                                        )
+                                      : Text(
+                                          '${'resent_it'.tr}${_seconds > 0 ? ' (${_seconds}s)' : ''}',
+                                          style: TextStyle(
+                                            color: _seconds < 1
+                                                ? Theme.of(context).primaryColor
+                                                : Theme.of(
+                                                    context,
+                                                  ).disabledColor,
+                                          ),
+                                        ),
                                 ),
                               ],
                             ),
@@ -630,57 +611,79 @@ class VerificationScreenState extends State<VerificationScreen> {
   }
 
   void _resendOtp() {
+    if (_isResending) return;
+    setState(() => _isResending = true);
+
     if (widget.userModel != null) {
-      Get.find<ProfileController>().updateUserInfo(
-        widget.userModel!,
-        Get.find<AuthController>().getUserToken(),
-        fromVerification: true,
-      );
+      Get.find<ProfileController>()
+          .updateUserInfo(
+            widget.userModel!,
+            Get.find<AuthController>().getUserToken(),
+            fromVerification: true,
+          )
+          .whenComplete(() {
+            if (mounted) {
+              setState(() => _isResending = false);
+            }
+          });
+    } else if (widget.loginType == CentralizeLoginType.otp.name) {
+      Get.find<AuthController>()
+          .otpLogin(
+            phone: _number!,
+            otp: '',
+            loginType: widget.loginType,
+            verified: '',
+          )
+          .then((response) {
+            if (response.isSuccess) {
+              _startTimer();
+              showCustomSnackBar('resend_code_successful'.tr, isError: false);
+            } else {
+              showCustomSnackBar(response.message);
+            }
+          })
+          .whenComplete(() {
+            if (mounted) {
+              setState(() => _isResending = false);
+            }
+          });
     } else if (widget.fromSignUp) {
-      if (widget.loginType == CentralizeLoginType.otp.name) {
-        Get.find<AuthController>()
-            .otpLogin(
-              phone: _number!,
-              otp: '',
-              loginType: widget.loginType,
-              verified: '',
-            )
-            .then((response) {
-              if (response.isSuccess) {
-                _startTimer();
-                showCustomSnackBar('resend_code_successful'.tr, isError: false);
-              } else {
-                showCustomSnackBar(response.message);
-              }
-            });
-      } else {
-        Get.find<AuthController>()
-            .login(
-              emailOrPhone: _number != null ? _number! : _email ?? '',
-              password: widget.password!,
-              loginType: widget.loginType,
-              fieldType: _number != null
-                  ? VerificationTypeEnum.phone.name
-                  : VerificationTypeEnum.email.name,
-            )
-            .then((value) {
-              if (value.isSuccess) {
-                _startTimer();
-                showCustomSnackBar('resend_code_successful'.tr, isError: false);
-              } else {
-                showCustomSnackBar(value.message);
-              }
-            });
-      }
-    } else {
-      Get.find<VerificationController>()
-          .forgetPassword(phone: _number, email: _email)
+      Get.find<AuthController>()
+          .login(
+            emailOrPhone: _number != null ? _number! : _email ?? '',
+            password: widget.password!,
+            loginType: widget.loginType,
+            fieldType: _number != null
+                ? VerificationTypeEnum.phone.name
+                : VerificationTypeEnum.email.name,
+          )
           .then((value) {
             if (value.isSuccess) {
               _startTimer();
               showCustomSnackBar('resend_code_successful'.tr, isError: false);
             } else {
               showCustomSnackBar(value.message);
+            }
+          })
+          .whenComplete(() {
+            if (mounted) {
+              setState(() => _isResending = false);
+            }
+          });
+    } else {
+      Get.find<VerificationController>()
+          .forgetPassword(phone: _number, email: _email, canLoader: false)
+          .then((value) {
+            if (value.isSuccess) {
+              _startTimer();
+              showCustomSnackBar('resend_code_successful'.tr, isError: false);
+            } else {
+              showCustomSnackBar(value.message);
+            }
+          })
+          .whenComplete(() {
+            if (mounted) {
+              setState(() => _isResending = false);
             }
           });
     }

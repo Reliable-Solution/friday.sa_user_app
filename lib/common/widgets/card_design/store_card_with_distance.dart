@@ -38,6 +38,7 @@ class StoreCardWithDistance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
     num rawDist = (store.distance != null && store.distance! > 0)
         ? (store.distance! > 100 ? store.distance! / 1000 : store.distance!)
         : 0;
@@ -65,9 +66,7 @@ class StoreCardWithDistance extends StatelessWidget {
     bool isTakeAway = store.takeAway ?? false;
     bool isScheduleOrder = store.scheduleOrder ?? false;
 
-    return Opacity(
-      opacity: isOpen ? 1.0 : 0.6,
-      child: Container(
+    return Container(
         width: fromAllStore
             ? double.infinity
             : (isFeatured
@@ -77,10 +76,13 @@ class StoreCardWithDistance extends StatelessWidget {
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade100, width: 1),
+          border: Border.all(
+            color: isDarkMode ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade100,
+            width: 1,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
+              color: isDarkMode ? Colors.black.withValues(alpha: 0.25) : Colors.black.withValues(alpha: 0.02),
               blurRadius: 10,
               spreadRadius: 0,
               offset: const Offset(0, 2),
@@ -109,7 +111,7 @@ class StoreCardWithDistance extends StatelessWidget {
         },
         radius: 14,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 5.0),
+          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 3.5),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -123,9 +125,12 @@ class StoreCardWithDistance extends StatelessWidget {
                     width: 62,
                     height: 62,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDarkMode ? Theme.of(context).cardColor : Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey.shade200, width: 1),
+                      border: Border.all(
+                        color: isDarkMode ? Colors.white.withValues(alpha: 0.1) : Colors.grey.shade200,
+                        width: 1,
+                      ),
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(11),
@@ -192,7 +197,8 @@ class StoreCardWithDistance extends StatelessWidget {
                                     bool isWished = favouriteController
                                         .wishStoreIdList
                                         .contains(store.id);
-                                    return InkWell(
+                                    return GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
                                       onTap: () {
                                         if (AuthHelper.isLoggedIn()) {
                                           isWished
@@ -213,14 +219,17 @@ class StoreCardWithDistance extends StatelessWidget {
                                           );
                                         }
                                       },
-                                      child: Icon(
-                                        isWished
-                                            ? Icons.favorite
-                                            : Icons.favorite_border,
-                                        size: 20,
-                                        color: isWished
-                                            ? Theme.of(context).primaryColor
-                                            : Colors.grey.shade700,
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4.0),
+                                        child: Icon(
+                                          isWished
+                                              ? Icons.favorite
+                                              : Icons.favorite_border,
+                                          size: 20,
+                                          color: isWished
+                                              ? Theme.of(context).primaryColor
+                                              : (isDarkMode ? Colors.white60 : Colors.grey.shade700),
+                                        ),
                                       ),
                                     );
                                   },
@@ -232,7 +241,7 @@ class StoreCardWithDistance extends StatelessWidget {
 
                         const SizedBox(height: 2),
 
-                        // Badges Row: [ Same as Store Price (Blue) ]
+                        // Badges Row: [ Same as Store Price (Green) ]
                         if (isTakeAway) ...[
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -240,7 +249,9 @@ class StoreCardWithDistance extends StatelessWidget {
                               vertical: 1.5,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE8F5E9),
+                              color: isDarkMode
+                                  ? const Color(0xFF1B8A29).withValues(alpha: 0.2)
+                                  : const Color(0xFFE8F5E9),
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: Row(
@@ -248,10 +259,10 @@ class StoreCardWithDistance extends StatelessWidget {
                               children: [
                                 Transform.rotate(
                                   angle: -0.5,
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.local_offer_outlined,
                                     size: 9.5,
-                                    color: Color(0xFF1B8A29),
+                                    color: isDarkMode ? const Color(0xFF4CAF50) : const Color(0xFF1B8A29),
                                   ),
                                 ),
                                 const SizedBox(width: 2.5),
@@ -260,7 +271,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                   style: robotoBlack.copyWith(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 8.5,
-                                    color: const Color(0xFF1B8A29),
+                                    color: isDarkMode ? const Color(0xFF4CAF50) : const Color(0xFF1B8A29),
                                   ),
                                 ),
                               ],
@@ -284,7 +295,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                   style: robotoBold.copyWith(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 11.0,
-                                    color: Colors.black,
+                                    color: isDarkMode ? Colors.white : Colors.black,
                                   ),
                                 ),
                                 const SizedBox(width: 2.5),
@@ -298,7 +309,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                   '(${store.ratingCount ?? 0})',
                                   style: robotoRegular.copyWith(
                                     fontSize: 10.0,
-                                    color: Colors.grey.shade600,
+                                    color: isDarkMode ? Colors.white60 : Colors.grey.shade600,
                                   ),
                                 ),
                               ],
@@ -322,7 +333,9 @@ class StoreCardWithDistance extends StatelessWidget {
                                           vertical: 2.5,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFFFF5E1),
+                                          color: isDarkMode
+                                              ? const Color(0xFFE88900).withValues(alpha: 0.18)
+                                              : const Color(0xFFFFF5E1),
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
@@ -335,10 +348,10 @@ class StoreCardWithDistance extends StatelessWidget {
                                             Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                const Icon(
+                                                Icon(
                                                   Icons.schedule_rounded,
                                                   size: 11,
-                                                  color: Color(0xFFE88900),
+                                                  color: isDarkMode ? const Color(0xFFFFB74D) : const Color(0xFFE88900),
                                                 ),
                                                 const SizedBox(width: 1.5),
                                                 Text(
@@ -346,9 +359,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                                   style: robotoBold.copyWith(
                                                     fontWeight: FontWeight.w600,
                                                     fontSize: 8.0,
-                                                    color: const Color(
-                                                      0xFFE88900,
-                                                    ),
+                                                    color: isDarkMode ? const Color(0xFFFFB74D) : const Color(0xFFE88900),
                                                   ),
                                                 ),
                                               ],
@@ -359,7 +370,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                                   : 'active'.tr,
                                               style: robotoMedium.copyWith(
                                                 fontSize: 8.5,
-                                                color: Colors.black54,
+                                                color: isDarkMode ? Colors.white : Colors.black54,
                                               ),
                                             ),
                                           ],
@@ -388,7 +399,9 @@ class StoreCardWithDistance extends StatelessWidget {
                                           vertical: 2.5,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFEAF3FF),
+                                          color: isDarkMode
+                                              ? const Color(0xFF1976D2).withValues(alpha: 0.18)
+                                              : const Color(0xFFEAF3FF),
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
@@ -401,10 +414,10 @@ class StoreCardWithDistance extends StatelessWidget {
                                             Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                const Icon(
+                                                Icon(
                                                   Icons.shopping_bag_outlined,
                                                   size: 10.5,
-                                                  color: Color(0xFF1976D2),
+                                                  color: isDarkMode ? const Color(0xFF64B5F6) : const Color(0xFF1976D2),
                                                 ),
                                                 const SizedBox(width: 1.5),
                                                 Text(
@@ -412,9 +425,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                                   style: robotoBold.copyWith(
                                                     fontWeight: FontWeight.w600,
                                                     fontSize: 8.0,
-                                                    color: const Color(
-                                                      0xFF1976D2,
-                                                    ),
+                                                    color: isDarkMode ? const Color(0xFF64B5F6) : const Color(0xFF1976D2),
                                                   ),
                                                 ),
                                               ],
@@ -423,7 +434,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                               store.pickupTime!.deliveryTimeTr,
                                               style: robotoMedium.copyWith(
                                                 fontSize: 8.5,
-                                                color: Colors.black54,
+                                                color: isDarkMode ? Colors.white : Colors.black54,
                                               ),
                                             ),
                                           ],
@@ -457,7 +468,9 @@ class StoreCardWithDistance extends StatelessWidget {
                                               vertical: 2.5,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFFEAF7ED),
+                                              color: isDarkMode
+                                                  ? Theme.of(context).primaryColor.withValues(alpha: 0.22)
+                                                  : const Color(0xFFEAF7ED),
                                               borderRadius:
                                                   BorderRadius.circular(6),
                                             ),
@@ -470,10 +483,10 @@ class StoreCardWithDistance extends StatelessWidget {
                                                   mainAxisSize:
                                                       MainAxisSize.min,
                                                   children: [
-                                                    const Icon(
+                                                    Icon(
                                                       Icons.delivery_dining,
                                                       size: 11,
-                                                      color: Color(0xFF2E8B45),
+                                                      color: Theme.of(context).primaryColor,
                                                     ),
                                                     const SizedBox(width: 1.5),
                                                     Text(
@@ -483,9 +496,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                                             fontWeight:
                                                                 FontWeight.w600,
                                                             fontSize: 8.0,
-                                                            color: const Color(
-                                                              0xFF2E8B45,
-                                                            ),
+                                                            color: Theme.of(context).primaryColor,
                                                           ),
                                                     ),
                                                   ],
@@ -497,7 +508,7 @@ class StoreCardWithDistance extends StatelessWidget {
                                                   ),
                                                   style: robotoMedium.copyWith(
                                                     fontSize: 8.5,
-                                                    color: Colors.black54,
+                                                    color: isDarkMode ? Colors.white : Colors.black54,
                                                   ),
                                                 ),
                                               ],
@@ -517,9 +528,9 @@ class StoreCardWithDistance extends StatelessWidget {
                 ],
               ),
 
-              const SizedBox(height: 3),
-              const Divider(height: 1, color: Colors.black12),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
+              Divider(height: 1, color: isDarkMode ? Colors.white.withValues(alpha: 0.08) : Colors.black12),
+              const SizedBox(height: 2),
 
               // --- 3. BOTTOM FOOTER: Open Now | Min Order | Delivery Time | Distance (km) ---
               Row(
@@ -534,8 +545,8 @@ class StoreCardWithDistance extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: isOpen
-                          ? const Color(0xFFF3FAF4)
-                          : const Color(0xFFFFF1F1),
+                          ? (isDarkMode ? const Color(0xFF1B8A29).withValues(alpha: 0.2) : const Color(0xFFF3FAF4))
+                          : (isDarkMode ? Colors.red.withValues(alpha: 0.2) : const Color(0xFFFFF1F1)),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -547,8 +558,8 @@ class StoreCardWithDistance extends StatelessWidget {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: isOpen
-                                ? const Color(0xFF1B8A29)
-                                : Colors.red,
+                                ? (isDarkMode ? const Color(0xFF4CAF50) : const Color(0xFF1B8A29))
+                                : (isDarkMode ? const Color(0xFFEF5350) : Colors.red),
                           ),
                         ),
                         const SizedBox(width: 3.0),
@@ -557,8 +568,8 @@ class StoreCardWithDistance extends StatelessWidget {
                           style: robotoBold.copyWith(
                             fontSize: 9.0,
                             color: isOpen
-                                ? const Color(0xFF1B8A29)
-                                : Colors.red,
+                                ? (isDarkMode ? const Color(0xFF4CAF50) : const Color(0xFF1B8A29))
+                                : (isDarkMode ? const Color(0xFFEF5350) : Colors.red),
                           ),
                         ),
                       ],
@@ -566,7 +577,7 @@ class StoreCardWithDistance extends StatelessWidget {
                   ),
 
                   // Divider after Open/Closed
-                  Container(width: 1, height: 11, color: Colors.grey.shade300),
+                  Container(width: 1, height: 11, color: isDarkMode ? Colors.white.withValues(alpha: 0.12) : Colors.grey.shade300),
 
                   // 2. Min Order: "Min. order SAR 30"
                   Flexible(
@@ -576,13 +587,13 @@ class StoreCardWithDistance extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: robotoRegular.copyWith(
                         fontSize: 10.0,
-                        color: Colors.grey.shade500,
+                        color: isDarkMode ? Colors.white70 : Colors.black87,
                       ),
                     ),
                   ),
 
                   // Divider after Min Order
-                  Container(width: 1, height: 11, color: Colors.grey.shade300),
+                  Container(width: 1, height: 11, color: isDarkMode ? Colors.white.withValues(alpha: 0.12) : Colors.grey.shade300),
 
                   // 3. Delivery Time: "15-40 min 🕒"
                   Row(
@@ -590,8 +601,8 @@ class StoreCardWithDistance extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.access_time_rounded,
-                        size: 12.0,
-                        color: Colors.grey.shade400,
+                        size: 11.5,
+                        color: isDarkMode ? Colors.white70 : Colors.black87,
                       ),
                       const SizedBox(width: 2),
                       Text(
@@ -601,14 +612,14 @@ class StoreCardWithDistance extends StatelessWidget {
                             : 'delivery'.tr,
                         style: robotoRegular.copyWith(
                           fontSize: 10.0,
-                          color: Colors.grey.shade500,
+                          color: isDarkMode ? Colors.white70 : Colors.black87,
                         ),
                       ),
                     ],
                   ),
 
                   // Divider after Delivery Time
-                  Container(width: 1, height: 11, color: Colors.grey.shade300),
+                  Container(width: 1, height: 11, color: isDarkMode ? Colors.white.withValues(alpha: 0.12) : Colors.grey.shade300),
 
                   // 4. Distance: "4.3 km 📍"
                   Row(
@@ -616,15 +627,15 @@ class StoreCardWithDistance extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.location_on_outlined,
-                        size: 12.0,
-                        color: Colors.grey.shade400,
+                        size: 11.5,
+                        color: isDarkMode ? Colors.white70 : Colors.black87,
                       ),
                       const SizedBox(width: 2),
                       Text(
                         '${distance.toStringAsFixed(1)} ${'km'.tr}',
                         style: robotoRegular.copyWith(
                           fontSize: 10.0,
-                          color: Colors.grey.shade500,
+                          color: isDarkMode ? Colors.white70 : Colors.black87,
                         ),
                       ),
                     ],
@@ -634,7 +645,7 @@ class StoreCardWithDistance extends StatelessWidget {
             ],
           ),
         ),
-      ),),
+      ),
     );
   }
 }
@@ -645,6 +656,7 @@ class StoreCardWithDistanceShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
     bool isSupermarket =
         Get.find<SplashController>().module?.moduleType ==
             AppConstants.grocery ||
@@ -661,10 +673,13 @@ class StoreCardWithDistanceShimmer extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade100, width: 1),
+        border: Border.all(
+          color: isDarkMode ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade100,
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: isDarkMode ? Colors.black.withValues(alpha: 0.25) : Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             spreadRadius: 0,
             offset: const Offset(0, 2),

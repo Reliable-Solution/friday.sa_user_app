@@ -85,6 +85,9 @@ class ConfigModel {
     this.adminFreeDelivery,
     this.isSmsActive,
     this.isMailActive,
+    this.minimumSdkAmt,
+    this.deliveryChargeDistance,
+    this.deliveryChargeAmount,
     // this.writeApiKey,
     // this.readApiKey,
   });
@@ -222,6 +225,17 @@ class ConfigModel {
         : null;
     isSmsActive = json['is_sms_active'];
     isMailActive = json['is_mail_active'];
+    minimumSdkAmt = json['Minimum_SDK_amt'] != null
+        ? double.tryParse(json['Minimum_SDK_amt'].toString())
+        : (json['minimum_sdk_amt'] != null
+            ? double.tryParse(json['minimum_sdk_amt'].toString())
+            : null);
+    deliveryChargeDistance = json['delivery_charge_distance'] != null
+        ? num.tryParse(json['delivery_charge_distance'].toString())
+        : null;
+    deliveryChargeAmount = json['delivery_charge_amount'] != null
+        ? num.tryParse(json['delivery_charge_amount'].toString())
+        : null;
     // writeApiKey = json['write_api_key'];
     // readApiKey = json['read_api_key'];
   }
@@ -308,6 +322,9 @@ class ConfigModel {
   AdminFreeDelivery? adminFreeDelivery;
   bool? isSmsActive;
   bool? isMailActive;
+  num? minimumSdkAmt;
+  num? deliveryChargeDistance;
+  num? deliveryChargeAmount;
   // String? writeApiKey;
   // String? readApiKey;
 
@@ -420,6 +437,9 @@ class ConfigModel {
     }
     data['is_sms_active'] = isSmsActive;
     data['is_mail_active'] = isMailActive;
+    data['Minimum_SDK_amt'] = minimumSdkAmt;
+    data['delivery_charge_distance'] = deliveryChargeDistance;
+    data['delivery_charge_amount'] = deliveryChargeAmount;
     // data['write_api_key'] = writeApiKey;
     // data['read_api_key'] = readApiKey;
     return data;

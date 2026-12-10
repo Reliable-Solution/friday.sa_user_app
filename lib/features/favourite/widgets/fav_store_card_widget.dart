@@ -293,7 +293,8 @@ class _OldFavStoreCardWidget extends StatelessWidget {
                 builder: (favouriteController) {
                   final bool isWished =
                       favouriteController.wishStoreIdList.contains(store.id);
-                  return InkWell(
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () {
                       if (AuthHelper.isLoggedIn()) {
                         isWished
@@ -305,7 +306,6 @@ class _OldFavStoreCardWidget extends StatelessWidget {
                         showCustomSnackBar('you_are_not_logged_in'.tr);
                       }
                     },
-                    borderRadius: BorderRadius.circular(20),
                     child: Padding(
                       padding: const EdgeInsets.all(8.0),
                       child: Icon(

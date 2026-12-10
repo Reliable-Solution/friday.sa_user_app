@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:dio/io.dart' as dio_io;
@@ -16,15 +17,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:dio/dio.dart' as dio;
 import 'package:friday_sa/api/curl_logger_interceptor.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 
 class ApiClient extends GetxService {
   static final Map<String, int> _apiPerformance = {};
 
   static void printPerformanceSummary() {
-    debugPrint('\n\n\u001b[35m' + '=' * 60);
+    debugPrint('\n\n\u001b[35m${'=' * 60}');
     debugPrint('          🚀 API PERFORMANCE SUMMARY (Slowest 10)');
-    debugPrint('=' * 60 + '\u001b[0m');
+    debugPrint('${'=' * 60}\u001b[0m');
     var sortedEntries = _apiPerformance.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
@@ -40,7 +40,7 @@ class ApiClient extends GetxService {
         );
       }
     }
-    debugPrint('\u001b[35m' + '=' * 60 + '\u001b[0m\n\n');
+    debugPrint('\u001b[35m${'=' * 60}\u001b[0m\n\n');
   }
 
   ApiClient({required this.appBaseUrl, required this.sharedPreferences}) {
@@ -54,7 +54,8 @@ class ApiClient extends GetxService {
       _dio.httpClientAdapter = dio_io.IOHttpClientAdapter(
         createHttpClient: () {
           final client = HttpClient();
-          client.maxConnectionsPerHost = 50; // Increase max concurrent connections per host
+          client.maxConnectionsPerHost =
+              50; // Increase max concurrent connections per host
           return client;
         },
       );
@@ -88,7 +89,31 @@ class ApiClient extends GetxService {
       addressModel?.latitude,
       addressModel?.longitude,
     );
-    _dio.interceptors.add(CurlLoggerInterceptor());
+    if (kDebugMode) {
+      _dio.interceptors.add(CurlLoggerInterceptor());
+    }
+  }
+
+  Response _handleCatchError(dynamic e, String uri, bool handleError) {
+    if (e is dio.DioException && e.response != null) {
+      return handleDioResponse(e.response!, uri, handleError);
+    }
+    debugPrint('🔴 API Client Error ($uri): $e');
+    bool isTimeout =
+        e is dio.DioException &&
+        (e.type == dio.DioExceptionType.connectionTimeout ||
+            e.type == dio.DioExceptionType.receiveTimeout ||
+            e.type == dio.DioExceptionType.sendTimeout);
+    Response response = Response(
+      statusCode: isTimeout ? 2 : 1,
+      statusText: isTimeout
+          ? 'it_seems_your_internet_is_slow'.tr
+          : noInternetMessage,
+    );
+    if (handleError) {
+      ApiChecker.checkApi(response);
+    }
+    return response;
   }
 
   Future<Response> getCardData(
@@ -97,11 +122,6 @@ class ApiClient extends GetxService {
     Map<String, String>? headers,
     bool handleError = true,
   }) async {
-    if (!(await _hasNetwork())) {
-      Response response = Response(statusCode: 1, statusText: noInternetMessage);
-      ApiChecker.checkApi(response);
-      return response;
-    }
     try {
       final usedHeaders = headers ?? _mainHeaders;
       final fullUrl = AppConstants.cardUrl + uri;
@@ -110,7 +130,10 @@ class ApiClient extends GetxService {
       dio.Response response = await _dio.get(
         fullUrl,
         queryParameters: query,
-        options: dio.Options(headers: usedHeaders),
+        options: dio.Options(
+          headers: usedHeaders,
+          extra: {'isBackground': !handleError},
+        ),
       );
       stopwatch.stop();
 
@@ -121,15 +144,15 @@ class ApiClient extends GetxService {
         duration: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
-      return Response(statusCode: 1, statusText: noInternetMessage);
+      return _handleCatchError(e, uri, handleError);
     }
   }
 
   late dio.Dio _dio;
   String appBaseUrl;
   final SharedPreferences sharedPreferences;
-  static final String noInternetMessage = 'connection_to_api_server_failed'.tr;
-  final int timeoutInSeconds = 90;
+  static String get noInternetMessage => 'connection_to_api_server_failed'.tr;
+  final int timeoutInSeconds = 30;
 
   void updateBaseUrl(String baseUrl) {
     appBaseUrl = baseUrl;
@@ -177,7 +200,6 @@ class ApiClient extends GetxService {
     return header;
   }
 
-
   Map<String, String> getHeader() => _mainHeaders;
 
   Future<Response> getData(
@@ -187,11 +209,6 @@ class ApiClient extends GetxService {
     Map<String, String>? headers,
     bool handleError = true,
   }) async {
-    if (!(await _hasNetwork())) {
-      Response response = Response(statusCode: 1, statusText: noInternetMessage);
-      ApiChecker.checkApi(response);
-      return response;
-    }
     try {
       final requestHeaders = headers ?? _mainHeaders;
       final fullUrl = (baseUrl ?? appBaseUrl) + uri;
@@ -203,11 +220,37 @@ class ApiClient extends GetxService {
       }
 
       final stopwatch = Stopwatch()..start();
-      dio.Response response = await _dio.get(
-        fullUrl,
-        queryParameters: query,
-        options: dio.Options(headers: requestHeaders),
-      );
+      dio.Response response;
+      try {
+        response = await _dio.get(
+          fullUrl,
+          queryParameters: query,
+          options: dio.Options(
+            headers: requestHeaders,
+            extra: {'isBackground': !handleError},
+          ),
+        );
+      } catch (e) {
+        // Safe 1-time auto-retry for transient network/timeout glitches on GET requests
+        final bool isTransientHiccup = e is dio.DioException &&
+            (e.type == dio.DioExceptionType.connectionTimeout ||
+                e.type == dio.DioExceptionType.connectionError ||
+                e.type == dio.DioExceptionType.receiveTimeout);
+        if (isTransientHiccup) {
+          debugPrint('🔄 [ApiClient] Transient network hiccup on $uri, retrying once after 600ms...');
+          await Future.delayed(const Duration(milliseconds: 600));
+          response = await _dio.get(
+            fullUrl,
+            queryParameters: query,
+            options: dio.Options(
+              headers: requestHeaders,
+              extra: {'isBackground': !handleError},
+            ),
+          );
+        } else {
+          rethrow;
+        }
+      }
 
       if (response.statusCode == 500) {
         debugPrint('====> Retrying API due to 500 error: $uri');
@@ -215,7 +258,10 @@ class ApiClient extends GetxService {
         response = await _dio.get(
           fullUrl,
           queryParameters: query,
-          options: dio.Options(headers: requestHeaders),
+          options: dio.Options(
+            headers: requestHeaders,
+            extra: {'isBackground': !handleError},
+          ),
         );
       }
       stopwatch.stop();
@@ -231,8 +277,7 @@ class ApiClient extends GetxService {
         duration: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
-      debugPrint('🔴 API Client Error ($uri): $e');
-      return Response(statusCode: 1, statusText: noInternetMessage);
+      return _handleCatchError(e, uri, handleError);
     }
   }
 
@@ -243,11 +288,6 @@ class ApiClient extends GetxService {
     int? timeout,
     bool handleError = true,
   }) async {
-    if (!(await _hasNetwork())) {
-      Response response = Response(statusCode: 1, statusText: noInternetMessage);
-      ApiChecker.checkApi(response);
-      return response;
-    }
     try {
       final requestHeaders = headers ?? _mainHeaders;
       final fullUrl = appBaseUrl + uri;
@@ -256,7 +296,10 @@ class ApiClient extends GetxService {
       dio.Response response = await _dio.post(
         fullUrl,
         data: body,
-        options: dio.Options(headers: requestHeaders),
+        options: dio.Options(
+          headers: requestHeaders,
+          extra: {'isBackground': !handleError},
+        ),
       );
 
       stopwatch.stop();
@@ -268,14 +311,7 @@ class ApiClient extends GetxService {
         duration: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
-      if (e is dio.DioException && e.response != null) {
-        return handleDioResponse(
-          e.response!,
-          uri,
-          handleError,
-        );
-      }
-      return Response(statusCode: 1, statusText: noInternetMessage);
+      return _handleCatchError(e, uri, handleError);
     }
   }
 
@@ -286,11 +322,6 @@ class ApiClient extends GetxService {
     Map<String, String>? headers,
     bool handleError = true,
   }) async {
-    if (!(await _hasNetwork())) {
-      Response response = Response(statusCode: 1, statusText: noInternetMessage);
-      ApiChecker.checkApi(response);
-      return response;
-    }
     try {
       final requestHeaders = headers ?? _mainHeaders;
       final fullUrl = appBaseUrl + uri;
@@ -327,7 +358,10 @@ class ApiClient extends GetxService {
       dio.Response response = await _dio.post(
         fullUrl,
         data: formData,
-        options: dio.Options(headers: requestHeaders),
+        options: dio.Options(
+          headers: requestHeaders,
+          extra: {'isBackground': !handleError},
+        ),
       );
       stopwatch.stop();
 
@@ -338,7 +372,7 @@ class ApiClient extends GetxService {
         duration: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
-      return Response(statusCode: 1, statusText: noInternetMessage);
+      return _handleCatchError(e, uri, handleError);
     }
   }
 
@@ -348,11 +382,6 @@ class ApiClient extends GetxService {
     Map<String, String>? headers,
     bool handleError = true,
   }) async {
-    if (!(await _hasNetwork())) {
-      Response response = Response(statusCode: 1, statusText: noInternetMessage);
-      ApiChecker.checkApi(response);
-      return response;
-    }
     try {
       final requestHeaders = headers ?? _mainHeaders;
       final fullUrl = appBaseUrl + uri;
@@ -361,7 +390,10 @@ class ApiClient extends GetxService {
       dio.Response response = await _dio.put(
         fullUrl,
         data: body,
-        options: dio.Options(headers: requestHeaders),
+        options: dio.Options(
+          headers: requestHeaders,
+          extra: {'isBackground': !handleError},
+        ),
       );
 
       stopwatch.stop();
@@ -373,7 +405,7 @@ class ApiClient extends GetxService {
         duration: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
-      return Response(statusCode: 1, statusText: noInternetMessage);
+      return _handleCatchError(e, uri, handleError);
     }
   }
 
@@ -383,11 +415,6 @@ class ApiClient extends GetxService {
     dynamic body,
     bool handleError = true,
   }) async {
-    if (!(await _hasNetwork())) {
-      Response response = Response(statusCode: 1, statusText: noInternetMessage);
-      ApiChecker.checkApi(response);
-      return response;
-    }
     try {
       final requestHeaders = headers ?? _mainHeaders;
       final fullUrl = appBaseUrl + uri;
@@ -396,7 +423,10 @@ class ApiClient extends GetxService {
       dio.Response response = await _dio.delete(
         fullUrl,
         data: body,
-        options: dio.Options(headers: requestHeaders),
+        options: dio.Options(
+          headers: requestHeaders,
+          extra: {'isBackground': !handleError},
+        ),
       );
 
       stopwatch.stop();
@@ -408,23 +438,7 @@ class ApiClient extends GetxService {
         duration: stopwatch.elapsedMilliseconds,
       );
     } catch (e) {
-      return Response(statusCode: 1, statusText: noInternetMessage);
-    }
-  }
-
-  Future<bool> _hasNetwork() async {
-    try {
-      List<ConnectivityResult> result = await Connectivity().checkConnectivity();
-      if (result.isNotEmpty && result.contains(ConnectivityResult.none) && result.length == 1) {
-        // Fallback: check again after a short delay
-        await Future.delayed(const Duration(milliseconds: 300));
-        result = await Connectivity().checkConnectivity();
-      }
-      // Never block API requests solely based on connectivity plugin on iOS/Simulator;
-      // let Dio attempt the real HTTP request and handle socket errors gracefully.
-      return true;
-    } catch (e) {
-      return true;
+      return _handleCatchError(e, uri, handleError);
     }
   }
 
@@ -451,6 +465,45 @@ class ApiClient extends GetxService {
       statusCode: response.statusCode,
       statusText: response.statusMessage,
     );
+
+    // 🔍 [DEBUG TRACKER FOR NONE & ERRORS - Optimized to avoid stringifying large 200 OK JSON payloads]
+    final dynamic bodyData = response0.body;
+    if (response0.statusCode != 200 || bodyData is String) {
+      final String responseBodyText = bodyData?.toString() ?? '';
+      final String responseBodyLower = responseBodyText.toLowerCase();
+      final bool isHtmlError = response0.statusCode != 200 &&
+          (responseBodyLower.startsWith('<!doctype html') ||
+              responseBodyLower.startsWith('<html') ||
+              response0.headers?['content-type']?.toLowerCase().contains('text/html') == true);
+
+      if (kDebugMode && (responseBodyLower.contains('none') || response0.statusCode != 200)) {
+        debugPrint('🚨 [API DEBUG TRACKER] =====================================');
+        debugPrint('🚨 URI: $uri');
+        debugPrint('🚨 Status Code: ${response0.statusCode}');
+        debugPrint('🚨 Status Text: ${response0.statusText}');
+        if (responseBodyLower.contains('none')) {
+          debugPrint('⚠️ [API RESPONSE CONTAINS "NONE"]: $responseBodyText');
+        }
+        if (isHtmlError) {
+          debugPrint('⚠️ [API RETURNED RAW HTML ERROR PAGE]');
+        }
+        debugPrint('🚨 =========================================================');
+      }
+
+      if (responseBodyLower == 'none' ||
+          responseBodyLower == '<none>' ||
+          response0.statusText?.trim().toLowerCase() == 'none' ||
+          response0.statusText?.trim().toLowerCase() == '<none>' ||
+          isHtmlError) {
+        final safeFallbackMsg =
+            '${'something_went_wrong'.tr.replaceAll('!', '')}!';
+        response0 = Response(
+          statusCode: response0.statusCode != 200 ? response0.statusCode : 500,
+          body: {'message': safeFallbackMsg},
+          statusText: safeFallbackMsg,
+        );
+      }
+    }
 
     if (response0.statusCode != 200 &&
         response0.body != null &&
@@ -481,9 +534,6 @@ class ApiClient extends GetxService {
         return const Response();
       }
     } else {
-      if (response0.statusCode == 1 || response0.statusCode == 0 || (duration != null && duration > 10000)) {
-        ApiChecker.checkApi(response0, duration: duration);
-      }
       return response0;
     }
   }
