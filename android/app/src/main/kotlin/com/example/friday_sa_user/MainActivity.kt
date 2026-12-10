@@ -7,7 +7,7 @@ import io.flutter.plugin.common.MethodChannel
 import sa.elm.dhamen.DhamenLauncher
 
 class MainActivity : FlutterFragmentActivity() {
-    private val CHANNEL = "com.scan.sa/dhamen"
+    private val CHANNEL = "com.friday.sa/dhamen"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -18,33 +18,45 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+        val dhamenChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        fun sendNativeLog(log: String) {
+            println(log)
+            runOnUiThread {
+                dhamenChannel.invokeMethod("onNativeLog", mapOf("log" to log))
+            }
+        }
+
+        dhamenChannel.setMethodCallHandler { call, result ->
             if (call.method == "launchDhamen") {
                 val checkoutId = call.argument<String>("checkoutId")
-                println("💠 [NATIVE] launchDhamen method hit with checkoutId: $checkoutId")
+                sendNativeLog("💠 [NATIVE Android] launchDhamen called with checkoutId: $checkoutId (Production/Live SDK)")
                 if (checkoutId != null) {
-                    println("💠 [NATIVE] Invoking DhamenLauncher.launch...")
+                    sendNativeLog("💠 [NATIVE Android] Invoking DhamenLauncher.launch...")
                     try {
                         DhamenLauncher.launch(
                             activity = this,
                             checkoutId = checkoutId,
+                            primaryColor = "#2D286E",
                             callback = object : DhamenLauncher.Companion.PaymentResultCallback {
                                 override fun onSuccess(details: String) {
-                                    println("💠 [NATIVE] SDK ON_SUCCESS TRIGGERED")
+                                    sendNativeLog("💠 [NATIVE] SDK ON_SUCCESS TRIGGERED: $details")
                                     val map = HashMap<String, Any>()
                                     map["status"] = "success"
                                     map["details"] = details
                                     runOnUiThread { result.success(map) }
                                 }
-                                override fun onError(errorMessage: String) {
-                                    println("💠 [NATIVE] SDK ON_ERROR TRIGGERED: $errorMessage")
+                                override fun onError(errorMessage: String, referenceNumber: String?) {
+                                    sendNativeLog("❌ [NATIVE] SDK ON_ERROR TRIGGERED: $errorMessage, ref: $referenceNumber")
                                     val map = HashMap<String, Any>()
                                     map["status"] = "error"
                                     map["message"] = errorMessage
+                                    if (referenceNumber != null) {
+                                        map["referenceNumber"] = referenceNumber
+                                    }
                                     runOnUiThread { result.success(map) }
                                 }
                                 override fun onCancel() {
-                                    println("💠 [NATIVE] SDK ON_CANCEL TRIGGERED")
+                                    sendNativeLog("⚠️ [NATIVE] SDK ON_CANCEL TRIGGERED")
                                     val map = HashMap<String, Any>()
                                     map["status"] = "cancelled"
                                     runOnUiThread { result.success(map) }
@@ -52,7 +64,7 @@ class MainActivity : FlutterFragmentActivity() {
                             }
                         )
                     } catch (e: Exception) {
-                        println("💠 [NATIVE] SDK CRITICAL LAUNCH ERROR: ${e.message}")
+                        sendNativeLog("❌ [NATIVE] SDK CRITICAL LAUNCH ERROR: ${e.message}")
                         result.error("LAUNCH_ERROR", e.message, null)
                     }
                 } else {

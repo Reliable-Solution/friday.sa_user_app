@@ -83,7 +83,7 @@ class OrderViewWidget extends StatelessWidget {
                                 padding: EdgeInsets.only(
                                   bottom: ResponsiveHelper.isDesktop(context)
                                       ? 0
-                                      : 100,
+                                      : (GetPlatform.isIOS ? 100 : 88),
                                 ),
                                 child: PaginatedListView(
                                   scrollController: scrollController,

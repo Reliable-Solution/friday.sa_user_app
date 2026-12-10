@@ -84,7 +84,7 @@ class StoreRepository implements StoreRepositoryInterface {
   }) async {
     StoreModel? storeModel;
     String cacheId =
-        '${AppConstants.storeUri}/$filterBy?store_type=$storeType&offset=$offset&limit=12-${Get.find<SplashController>().module!.id!}';
+        '${AppConstants.storeUri}/$filterBy?store_type=$storeType&offset=$offset&limit=12-${Get.find<SplashController>().module?.id ?? 0}';
 
     switch (source) {
       case DataSourceEnum.client:
@@ -121,7 +121,7 @@ class StoreRepository implements StoreRepositoryInterface {
   }) async {
     List<Store>? popularStoreList;
     String cacheId =
-        '${AppConstants.popularStoreUri}?type=$type}-${Get.find<SplashController>().module!.id!}';
+        '${AppConstants.popularStoreUri}?type=$type}-${Get.find<SplashController>().module?.id ?? 0}';
 
     switch (source) {
       case DataSourceEnum.client:
@@ -164,7 +164,7 @@ class StoreRepository implements StoreRepositoryInterface {
   }) async {
     List<Store>? latestStoreList;
     String cacheId =
-        '${AppConstants.popularStoreUri}?type=$type-${Get.find<SplashController>().module!.id!}';
+        '${AppConstants.popularStoreUri}?type=$type-${Get.find<SplashController>().module?.id ?? 0}';
 
     switch (source) {
       case DataSourceEnum.client:
@@ -209,7 +209,7 @@ class StoreRepository implements StoreRepositoryInterface {
   }) async {
     List<Store>? topOfferStoreList;
     String cacheId =
-        '${AppConstants.topOfferStoreUri}-${Get.find<SplashController>().module!.id!}';
+        '${AppConstants.topOfferStoreUri}-${Get.find<SplashController>().module?.id ?? 0}';
 
     switch (source) {
       case DataSourceEnum.client:
@@ -423,9 +423,9 @@ class StoreRepository implements StoreRepositoryInterface {
     int? categoryID,
   ) async {
     ItemModel? storeSearchItemModel;
+    String categoryParam = (categoryID != null && categoryID != 0) ? '&category_id=$categoryID' : '';
     Response response = await apiClient.getData(
-      '${AppConstants.searchUri}items/search?store_id=$storeID&name=$searchText&offset=$offset&limit=10&type=$type ?? '
-      '}',
+      '${AppConstants.searchUri}items/search?store_id=$storeID&name=$searchText&offset=$offset&limit=10&type=$type$categoryParam',
     );
     if (response.statusCode == 200) {
       storeSearchItemModel = ItemModel.fromJson(response.body);

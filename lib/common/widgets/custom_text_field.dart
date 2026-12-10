@@ -1,7 +1,6 @@
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/common/widgets/custom_asset_image_widget.dart';
-import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
@@ -12,7 +11,7 @@ import 'package:friday_sa/common/widgets/code_picker_widget.dart';
 class CustomTextField extends StatefulWidget {
   const CustomTextField({
     super.key,
-    this.titleText = 'Write something...',
+    this.titleText,
     this.hintText = '',
     this.controller,
     this.focusNode,
@@ -49,8 +48,11 @@ class CustomTextField extends StatefulWidget {
     this.divider = false,
     this.fromUpdateProfile = false,
     this.forceLTR = false,
+    this.floatingLabelBehavior = FloatingLabelBehavior.always,
+    this.scrollPadding = EdgeInsets.zero,
+    this.inputFormatters,
   });
-  final String titleText;
+  final String? titleText;
   final String hintText;
   final TextEditingController? controller;
   final FocusNode? focusNode;
@@ -87,6 +89,9 @@ class CustomTextField extends StatefulWidget {
   final bool divider;
   final bool fromUpdateProfile;
   final bool forceLTR;
+  final FloatingLabelBehavior floatingLabelBehavior;
+  final EdgeInsets scrollPadding;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   CustomTextFieldState createState() => CustomTextFieldState();
@@ -120,7 +125,7 @@ class CustomTextFieldState extends State<CustomTextField> {
       children: [
         widget.showTitle
             ? Text(
-                widget.titleText,
+                widget.titleText ?? 'write_something'.tr,
                 style: robotoRegular.copyWith(
                   fontSize: Dimensions.fontSizeSmall,
                 ),
@@ -155,17 +160,21 @@ class CustomTextFieldState extends State<CustomTextField> {
           textCapitalization: widget.capitalization,
           enabled: widget.isEnabled,
           autofocus: false,
+          scrollPadding: widget.scrollPadding,
           obscureText: widget.isPassword ? _obscureText : false,
-          inputFormatters: widget.inputType == TextInputType.phone
-              ? <TextInputFormatter>[
-                  FilteringTextInputFormatter.allow(RegExp('[0-9]')),
-                ]
-              : widget.isAmount
-              ? [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))]
-              : widget.isNumber
-              ? [FilteringTextInputFormatter.allow(RegExp(r'\d'))]
-              : null,
+          inputFormatters:
+              widget.inputFormatters ??
+              (widget.inputType == TextInputType.phone
+                  ? <TextInputFormatter>[
+                      FilteringTextInputFormatter.allow(RegExp('[0-9]')),
+                    ]
+                  : widget.isAmount
+                  ? [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))]
+                  : widget.isNumber
+                  ? [FilteringTextInputFormatter.allow(RegExp(r'\d'))]
+                  : null),
           decoration: InputDecoration(
+            floatingLabelBehavior: widget.floatingLabelBehavior,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
               borderSide: BorderSide(
@@ -206,9 +215,10 @@ class CustomTextFieldState extends State<CustomTextField> {
             ),
             isDense: true,
             hintText:
-                widget.hintText.isEmpty || !ResponsiveHelper.isDesktop(context)
-                ? widget.titleText
-                : widget.hintText,
+                widget.titleText ??
+                (widget.hintText.isNotEmpty
+                    ? widget.hintText
+                    : 'write_something'.tr),
             fillColor: Theme.of(context).cardColor,
             hintStyle: robotoRegular.copyWith(
               fontSize: Dimensions.fontSizeLarge,
@@ -370,7 +380,7 @@ class CustomTextFieldState extends State<CustomTextField> {
               ? FocusScope.of(context).requestFocus(widget.nextFocus)
               : widget.onSubmit != null
               ? widget.onSubmit!(text)
-              : null,
+              : FocusManager.instance.primaryFocus?.unfocus(),
           onChanged: widget.onChanged as void Function(String)?,
         ),
         widget.divider

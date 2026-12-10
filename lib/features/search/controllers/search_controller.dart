@@ -310,22 +310,38 @@ class SearchController extends GetxController implements GetxService {
   }
 
   void setRating(int rate) {
-    _rating = rate;
+    if (_rating == rate) {
+      _rating = -1;
+    } else {
+      _rating = rate;
+    }
     update();
   }
 
   void setStoreRating(int rate) {
-    _storeRating = rate;
+    if (_storeRating == rate) {
+      _storeRating = -1;
+    } else {
+      _storeRating = rate;
+    }
     update();
   }
 
   void setSortIndex(int index) {
-    _sortIndex = index;
+    if (_sortIndex == index) {
+      _sortIndex = -1;
+    } else {
+      _sortIndex = index;
+    }
     update();
   }
 
   void setStoreSortIndex(int index) {
-    _storeSortIndex = index;
+    if (_storeSortIndex == index) {
+      _storeSortIndex = -1;
+    } else {
+      _storeSortIndex = index;
+    }
     update();
   }
 

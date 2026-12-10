@@ -61,7 +61,7 @@ class CategoryRepository implements CategoryRepositoryInterface {
 
     String cacheId =
         AppConstants.categoryUri +
-        Get.find<SplashController>().module!.id!.toString();
+        (Get.find<SplashController>().module?.id ?? 0).toString();
 
     switch (source) {
       case DataSourceEnum.client:
@@ -115,7 +115,7 @@ class CategoryRepository implements CategoryRepositoryInterface {
 
     String cacheId =
         AppConstants.storeCategoryUri +
-        Get.find<SplashController>().module!.id!.toString();
+        (Get.find<SplashController>().module?.id ?? 0).toString();
 
     switch (source) {
       case DataSourceEnum.client:

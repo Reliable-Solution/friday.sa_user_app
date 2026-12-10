@@ -60,10 +60,16 @@ class _PopularItemScreenState extends State<PopularItemScreen> {
         Get.find<SplashController>().module!.moduleType.toString() ==
             AppConstants.eCommerce;
 
-    final resolvedStoreId = widget.storeId ?? 
-        (Get.arguments is int ? Get.arguments as int : 
-        (Get.arguments != null ? int.tryParse(Get.arguments.toString()) : null)) ?? 
-        (Get.parameters['store_id'] != null ? int.tryParse(Get.parameters['store_id']!) : null);
+    final resolvedStoreId =
+        widget.storeId ??
+        (Get.arguments is int
+            ? Get.arguments as int
+            : (Get.arguments != null
+                  ? int.tryParse(Get.arguments.toString())
+                  : null)) ??
+        (Get.parameters['store_id'] != null
+            ? int.tryParse(Get.parameters['store_id']!)
+            : null);
 
     return GetBuilder<ItemController>(
       builder: (itemController) {
@@ -72,9 +78,13 @@ class _PopularItemScreenState extends State<PopularItemScreen> {
         debugPrint('resolvedStoreId: $resolvedStoreId');
         debugPrint('widget.isSpecial: ${widget.isSpecial}');
         if (itemController.discountedItemList != null) {
-          debugPrint('discountedItemList size: ${itemController.discountedItemList!.length}');
+          debugPrint(
+            'discountedItemList size: ${itemController.discountedItemList!.length}',
+          );
           for (var item in itemController.discountedItemList!) {
-            debugPrint('Item: ${item.name}, itemStoreId: ${item.storeId}, itemStoreName: ${item.storeName}');
+            debugPrint(
+              'Item: ${item.name}, itemStoreId: ${item.storeId}, itemStoreName: ${item.storeName}',
+            );
           }
         } else {
           debugPrint('discountedItemList is NULL');
@@ -110,6 +120,7 @@ class _PopularItemScreenState extends State<PopularItemScreen> {
           endDrawer: const MenuDrawer(),
           endDrawerEnableOpenDragGesture: false,
           body: SingleChildScrollView(
+            physics: const ClampingScrollPhysics(),
             child: FooterView(
               child: Column(
                 children: [
@@ -131,8 +142,13 @@ class _PopularItemScreenState extends State<PopularItemScreen> {
                           ? itemController.popularItemList
                           : widget.isSpecial
                           ? (resolvedStoreId != null
-                              ? itemController.discountedItemList?.where((item) => item.storeId == resolvedStoreId).toList()
-                              : itemController.discountedItemList)
+                                ? itemController.discountedItemList
+                                      ?.where(
+                                        (item) =>
+                                            item.storeId == resolvedStoreId,
+                                      )
+                                      .toList()
+                                : itemController.discountedItemList)
                           : itemController.reviewedItemList,
                     ),
                   ),

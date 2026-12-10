@@ -44,14 +44,15 @@ class _CustomFavouriteWidgetState extends State<CustomFavouriteWidget>
 
   @override
   void dispose() {
-    super.dispose();
+    _controller.stop();
     _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      splashColor: Colors.transparent,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: Get.find<FavouriteController>().isRemoving
           ? null
           : () {
@@ -63,7 +64,13 @@ class _CustomFavouriteWidgetState extends State<CustomFavouriteWidget>
                   getXSnackBar: true,
                 );
               }
-              _controller.reverse().then((value) => _controller.forward());
+              if (mounted && !_controller.isAnimating) {
+                _controller.reverse().then((value) {
+                  if (mounted) {
+                    _controller.forward();
+                  }
+                });
+              }
             },
       child: ScaleTransition(
         scale: Tween(

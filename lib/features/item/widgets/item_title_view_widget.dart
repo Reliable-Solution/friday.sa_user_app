@@ -37,21 +37,6 @@ class ItemTitleViewWidget extends StatelessWidget {
       debugPrint(inStock ? 'out_of_stock'.tr : 'in_stock'.tr);
     }
     final bool isLoggedIn = AuthHelper.isLoggedIn();
-    num? startingPrice;
-    num? endingPrice;
-    if (item!.variations!.isNotEmpty) {
-      List<num?> priceList = [];
-      for (var variation in item!.variations!) {
-        priceList.add(variation.price);
-      }
-      priceList.sort((a, b) => a!.compareTo(b!));
-      startingPrice = priceList[0];
-      if (priceList[0]! < priceList[priceList.length - 1]!) {
-        endingPrice = priceList[priceList.length - 1];
-      }
-    } else {
-      startingPrice = item!.price;
-    }
 
     num? discount =
         (Get.find<ItemController>().item!.availableDateStarts != null ||
@@ -304,8 +289,9 @@ class ItemTitleViewWidget extends StatelessWidget {
                       discount! > 0
                           ? Flexible(
                               child: Text(
-                                '${PriceConverter.convertPrice(startingPrice)}'
-                                '${endingPrice != null ? ' - ${PriceConverter.convertPrice(endingPrice)}' : ''}',
+                                PriceConverter.convertPrice(
+                                  _getSelectedPrice(itemController),
+                                ),
                                 style: robotoRegular.copyWith(
                                   color: Theme.of(context).disabledColor,
                                   decoration: TextDecoration.lineThrough,
@@ -316,8 +302,11 @@ class ItemTitleViewWidget extends StatelessWidget {
                           : const SizedBox(),
                       SizedBox(width: discount > 0 ? 10 : 0),
                       Text(
-                        '${PriceConverter.convertPrice(startingPrice, discount: discount, discountType: discountType)}'
-                        '${endingPrice != null ? ' - ${PriceConverter.convertPrice(endingPrice, discount: discount, discountType: discountType)}' : ''}',
+                        PriceConverter.convertPrice(
+                          _getSelectedPrice(itemController),
+                          discount: discount,
+                          discountType: discountType,
+                        ),
                         style: robotoBold.copyWith(
                           fontSize: Dimensions.fontSizeLarge,
                         ),
@@ -477,8 +466,11 @@ class ItemTitleViewWidget extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${PriceConverter.convertPrice(startingPrice, discount: discount, discountType: discountType)}'
-                                '${endingPrice != null ? ' - ${PriceConverter.convertPrice(endingPrice, discount: discount, discountType: discountType)}' : ''}',
+                                PriceConverter.convertPrice(
+                                  _getSelectedPrice(itemController),
+                                  discount: discount,
+                                  discountType: discountType,
+                                ),
                                 style: robotoMedium.copyWith(
                                   color: Theme.of(context).primaryColor,
                                   fontSize: Dimensions.fontSizeLarge,
@@ -487,8 +479,9 @@ class ItemTitleViewWidget extends StatelessWidget {
                               const SizedBox(height: 5),
                               discount! > 0
                                   ? Text(
-                                      '${PriceConverter.convertPrice(startingPrice)}'
-                                      '${endingPrice != null ? ' - ${PriceConverter.convertPrice(endingPrice)}' : ''}',
+                                      PriceConverter.convertPrice(
+                                        _getSelectedPrice(itemController),
+                                      ),
                                       style: robotoRegular.copyWith(
                                         color: Theme.of(context).hintColor,
                                         decoration: TextDecoration.lineThrough,
@@ -598,5 +591,74 @@ class ItemTitleViewWidget extends StatelessWidget {
               },
             ),
           );
+  }
+
+  num _getSelectedPrice(ItemController itemController) {
+    num price = item?.price ?? 0;
+
+    if (itemController.item != null &&
+        itemController.item!.variations != null &&
+        itemController.item!.variations!.isNotEmpty &&
+        itemController.variationIndex != null) {
+      List<String> variationList = [];
+      for (
+        int index = 0;
+        index < (itemController.item!.choiceOptions?.length ?? 0);
+        index++
+      ) {
+        if (itemController.variationIndex!.length > index &&
+            itemController.item!.choiceOptions![index].options != null &&
+            itemController.item!.choiceOptions![index].options!.isNotEmpty &&
+            itemController.item!.choiceOptions![index].options!.length >
+                itemController.variationIndex![index]) {
+          variationList.add(
+            itemController.item!.choiceOptions![index]
+                .options![itemController.variationIndex![index]]
+                .replaceAll(' ', ''),
+          );
+        }
+      }
+      String variationType = variationList.join('-');
+      for (Variation v in itemController.item!.variations!) {
+        if (v.type == variationType) {
+          price = v.price ?? price;
+          break;
+        }
+      }
+    }
+
+    if (itemController.item != null &&
+        itemController.item!.foodVariations != null &&
+        itemController.item!.foodVariations!.isNotEmpty &&
+        itemController.selectedVariations.isNotEmpty) {
+      for (int i = 0; i < itemController.item!.foodVariations!.length; i++) {
+        for (
+          int j = 0;
+          j <
+              (itemController
+                      .item!
+                      .foodVariations![i]
+                      .variationValues
+                      ?.length ??
+                  0);
+          j++
+        ) {
+          if (itemController.selectedVariations.length > i &&
+              itemController.selectedVariations[i].length > j &&
+              itemController.selectedVariations[i][j] == true) {
+            price =
+                price +
+                (itemController
+                        .item!
+                        .foodVariations![i]
+                        .variationValues![j]
+                        .optionPrice ??
+                    0);
+          }
+        }
+      }
+    }
+
+    return price;
   }
 }

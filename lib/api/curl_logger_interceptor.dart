@@ -7,6 +7,9 @@ class CurlLoggerInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (!kDebugMode) {
+      return handler.next(options);
+    }
     options.extra['stopwatch'] = Stopwatch()..start();
     try {
       final method = options.method;
@@ -73,6 +76,9 @@ class CurlLoggerInterceptor extends Interceptor {
 
   @override
   void onResponse(Response response, ResponseInterceptorHandler handler) {
+    if (!kDebugMode) {
+      return handler.next(response);
+    }
     final stopwatch = response.requestOptions.extra['stopwatch'] as Stopwatch?;
     int duration = stopwatch != null ? (stopwatch..stop()).elapsedMilliseconds : 0;
 
@@ -96,6 +102,9 @@ class CurlLoggerInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (!kDebugMode) {
+      return handler.next(err);
+    }
     final stopwatch = err.requestOptions.extra['stopwatch'] as Stopwatch?;
     int duration = stopwatch != null ? (stopwatch..stop()).elapsedMilliseconds : 0;
 

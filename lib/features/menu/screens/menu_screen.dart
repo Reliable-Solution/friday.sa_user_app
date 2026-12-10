@@ -172,6 +172,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
               Expanded(
                 child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
                   child: Ink(
                     color: Theme.of(
                       context,
@@ -219,7 +220,8 @@ class _MenuScreenState extends State<MenuScreen> {
                                 PortionWidget(
                                   icon: Images.controller,
                                   title: "controllers".tr,
-                                  route: RouteHelper.getControllerListingRoute(),
+                                  route:
+                                      RouteHelper.getControllerListingRoute(),
                                 ),
                               if (AuthHelper.isLoggedIn())
                                 PortionWidget(
@@ -240,7 +242,10 @@ class _MenuScreenState extends State<MenuScreen> {
                                 title: 'coupon'.tr,
                                 route: RouteHelper.getCouponRoute(),
                               ),
-                              (Get.find<SplashController>().configModel!.loyaltyPointStatus == 1)
+                              (Get.find<SplashController>()
+                                          .configModel!
+                                          .loyaltyPointStatus ==
+                                      1)
                                   ? PortionWidget(
                                       icon: Images.pointIcon,
                                       title: 'loyalty_points'.tr,
@@ -250,7 +255,10 @@ class _MenuScreenState extends State<MenuScreen> {
                                           : '${profileController.userInfoModel?.loyaltyPoint != null ? profileController.userInfoModel!.loyaltyPoint.toString() : '0'} ${'points'.tr}',
                                     )
                                   : const SizedBox(),
-                              (Get.find<SplashController>().configModel!.customerWalletStatus == 1)
+                              (Get.find<SplashController>()
+                                          .configModel!
+                                          .customerWalletStatus ==
+                                      1)
                                   ? PortionWidget(
                                       icon: Images.walletIcon,
                                       title: 'my_wallet'.tr,
@@ -258,31 +266,47 @@ class _MenuScreenState extends State<MenuScreen> {
                                       suffix: !isLoggedIn
                                           ? null
                                           : PriceConverter.convertPrice(
-                                              profileController.userInfoModel != null ? profileController.userInfoModel!.walletBalance : 0,
+                                              profileController.userInfoModel !=
+                                                      null
+                                                  ? profileController
+                                                        .userInfoModel!
+                                                        .walletBalance
+                                                  : 0,
                                             ),
                                     )
                                   : const SizedBox(),
 
                               // Earnings section items
-                              (Get.find<SplashController>().configModel!.refEarningStatus == 1)
+                              (Get.find<SplashController>()
+                                          .configModel!
+                                          .refEarningStatus ==
+                                      1)
                                   ? PortionWidget(
                                       icon: Images.referIcon,
                                       title: 'refer_and_earn'.tr,
                                       route: RouteHelper.getReferAndEarnRoute(),
                                     )
                                   : const SizedBox(),
-                              (Get.find<SplashController>().configModel!.toggleDmRegistration! && !ResponsiveHelper.isDesktop(context))
+                              (Get.find<SplashController>()
+                                          .configModel!
+                                          .toggleDmRegistration! &&
+                                      !ResponsiveHelper.isDesktop(context))
                                   ? PortionWidget(
                                       icon: Images.dmIcon,
                                       title: 'join_as_a_delivery_man'.tr,
-                                      route: RouteHelper.getDeliverymanRegistrationRoute(),
+                                      route:
+                                          RouteHelper.getDeliverymanRegistrationRoute(),
                                     )
                                   : const SizedBox(),
-                              (Get.find<SplashController>().configModel!.toggleStoreRegistration! && !ResponsiveHelper.isDesktop(context))
+                              (Get.find<SplashController>()
+                                          .configModel!
+                                          .toggleStoreRegistration! &&
+                                      !ResponsiveHelper.isDesktop(context))
                                   ? PortionWidget(
                                       icon: Images.storeIcon,
                                       title: 'open_vendor'.tr,
-                                      route: RouteHelper.getRestaurantRegistrationRoute(),
+                                      route:
+                                          RouteHelper.getRestaurantRegistrationRoute(),
                                     )
                                   : const SizedBox(),
 
@@ -305,35 +329,70 @@ class _MenuScreenState extends State<MenuScreen> {
                               PortionWidget(
                                 icon: Images.termsIcon,
                                 title: 'terms_conditions'.tr,
-                                route: RouteHelper.getHtmlRoute('terms-and-condition'),
+                                route: RouteHelper.getHtmlRoute(
+                                  'terms-and-condition',
+                                ),
                               ),
                               PortionWidget(
                                 icon: Images.privacyIcon,
                                 title: 'privacy_policy'.tr,
-                                route: RouteHelper.getHtmlRoute('privacy-policy'),
+                                route: RouteHelper.getHtmlRoute(
+                                  'privacy-policy',
+                                ),
                               ),
-                              (Get.find<SplashController>().configModel!.refundPolicyStatus == 1)
+                              (Get.find<SplashController>()
+                                          .configModel!
+                                          .refundPolicyStatus ==
+                                      1)
                                   ? PortionWidget(
                                       icon: Images.refundIcon,
                                       title: 'refund_policy'.tr,
-                                      route: RouteHelper.getHtmlRoute('refund-policy'),
-                                      hideDivider: (Get.find<SplashController>().configModel!.cancellationPolicyStatus == 1) || (Get.find<SplashController>().configModel!.shippingPolicyStatus == 1) ? false : true,
+                                      route: RouteHelper.getHtmlRoute(
+                                        'refund-policy',
+                                      ),
+                                      hideDivider:
+                                          (Get.find<SplashController>()
+                                                      .configModel!
+                                                      .cancellationPolicyStatus ==
+                                                  1) ||
+                                              (Get.find<SplashController>()
+                                                      .configModel!
+                                                      .shippingPolicyStatus ==
+                                                  1)
+                                          ? false
+                                          : true,
                                     )
                                   : const SizedBox(),
-                              (Get.find<SplashController>().configModel!.cancellationPolicyStatus == 1)
+                              (Get.find<SplashController>()
+                                          .configModel!
+                                          .cancellationPolicyStatus ==
+                                      1)
                                   ? PortionWidget(
                                       icon: Images.cancelationIcon,
                                       title: 'cancellation_policy'.tr,
-                                      route: RouteHelper.getHtmlRoute('cancellation-policy'),
-                                      hideDivider: (Get.find<SplashController>().configModel!.shippingPolicyStatus == 1) ? false : true,
+                                      route: RouteHelper.getHtmlRoute(
+                                        'cancellation-policy',
+                                      ),
+                                      hideDivider:
+                                          (Get.find<SplashController>()
+                                                  .configModel!
+                                                  .shippingPolicyStatus ==
+                                              1)
+                                          ? false
+                                          : true,
                                     )
                                   : const SizedBox(),
-                              (Get.find<SplashController>().configModel!.shippingPolicyStatus == 1)
+                              (Get.find<SplashController>()
+                                          .configModel!
+                                          .shippingPolicyStatus ==
+                                      1)
                                   ? PortionWidget(
                                       icon: Images.shippingIcon,
                                       title: 'shipping_policy'.tr,
                                       hideDivider: true,
-                                      route: RouteHelper.getHtmlRoute('shipping-policy'),
+                                      route: RouteHelper.getHtmlRoute(
+                                        'shipping-policy',
+                                      ),
                                     )
                                   : const SizedBox(),
                             ],

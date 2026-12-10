@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/common/models/response_model.dart';
 import 'package:friday_sa/common/widgets/custom_button.dart';
@@ -45,7 +46,7 @@ class SignUpWidgetState extends State<SignUpWidget> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
-  TextEditingController();
+      TextEditingController();
   final TextEditingController _referCodeController = TextEditingController();
   String? _countryDialCode;
   GlobalKey<FormState>? _formKeySignUp;
@@ -59,7 +60,7 @@ class SignUpWidgetState extends State<SignUpWidget> {
     ).dialCode;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      FocusScope.of(context).requestFocus(_phoneFocus);
+      FocusScope.of(context).requestFocus(_nameFocus);
     });
   }
 
@@ -72,9 +73,9 @@ class SignUpWidgetState extends State<SignUpWidget> {
         width: context.width > 700 ? 700 : context.width,
         decoration: context.width > 700
             ? BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-        )
+                color: Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+              )
             : null,
         padding: EdgeInsets.symmetric(
           horizontal: isDesktop ? Dimensions.paddingSizeDefault : 0,
@@ -86,12 +87,12 @@ class SignUpWidgetState extends State<SignUpWidget> {
               children: [
                 isDesktop
                     ? Align(
-                  alignment: Alignment.topRight,
-                  child: IconButton(
-                    onPressed: Get.back,
-                    icon: const Icon(Icons.clear),
-                  ),
-                )
+                        alignment: Alignment.topRight,
+                        child: IconButton(
+                          onPressed: Get.back,
+                          icon: const Icon(Icons.clear),
+                        ),
+                      )
                     : const SizedBox(),
                 Padding(
                   padding: EdgeInsets.all(
@@ -103,22 +104,22 @@ class SignUpWidgetState extends State<SignUpWidget> {
                     children: [
                       isDesktop
                           ? Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: Dimensions.paddingSizeLarge,
-                        ),
-                        child: Image.asset(Images.splashLogo, width: 125),
-                      )
+                              padding: const EdgeInsets.symmetric(
+                                vertical: Dimensions.paddingSizeLarge,
+                              ),
+                              child: Image.asset(Images.splashLogo, width: 205),
+                            )
                           : const SizedBox(),
                       isDesktop
                           ? Align(
-                        alignment: Alignment.topLeft,
-                        child: Text(
-                          'sign_up'.tr,
-                          style: robotoBold.copyWith(
-                            fontSize: Dimensions.fontSizeExtraLarge,
-                          ),
-                        ),
-                      )
+                              alignment: Alignment.topLeft,
+                              child: Text(
+                                'sign_up'.tr,
+                                style: robotoBold.copyWith(
+                                  fontSize: Dimensions.fontSizeExtraLarge,
+                                ),
+                              ),
+                            )
                           : const SizedBox(),
                       SizedBox(
                         height: isDesktop
@@ -132,7 +133,7 @@ class SignUpWidgetState extends State<SignUpWidget> {
                           Expanded(
                             child: CustomTextField(
                               titleText: 'ex_jhon'.tr,
-                              labelText: 'user_name'.tr,
+                              labelText: 'customer_name'.tr,
                               showLabelText: true,
                               required: true,
                               controller: _nameController,
@@ -143,11 +144,15 @@ class SignUpWidgetState extends State<SignUpWidget> {
                               inputType: TextInputType.name,
                               capitalization: TextCapitalization.words,
                               prefixIcon: CupertinoIcons.person_alt_circle_fill,
-                              validator: (value) =>
-                                  ValidateCheck.validateEmptyText(
-                                    value,
-                                    "please_enter_your_name".tr,
-                                  ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'[a-zA-Z\s]'),
+                                ),
+                              ],
+                              validator: (value) => ValidateCheck.validateName(
+                                value,
+                                "please_enter_your_name".tr,
+                              ),
                             ),
                           ),
                           SizedBox(
@@ -214,7 +219,8 @@ class SignUpWidgetState extends State<SignUpWidget> {
                           //       width: isDesktop ? Dimensions.paddingSizeSmall : 0,
                           //     ),
                           Directionality(
-                            textDirection: TextDirection.ltr, // or determine dynamically based on language
+                            textDirection: TextDirection
+                                .ltr, // or determine dynamically based on language
 
                             child: Expanded(
                               child: CustomTextField(
@@ -237,13 +243,13 @@ class SignUpWidgetState extends State<SignUpWidget> {
                                 },
                                 countryDialCode: _countryDialCode != null
                                     ? CountryCode.fromCountryCode(
-                                  Get.find<SplashController>()
-                                      .configModel!
-                                      .country!,
-                                ).code
+                                        Get.find<SplashController>()
+                                            .configModel!
+                                            .country!,
+                                      ).code
                                     : Get.find<LocalizationController>()
-                                    .locale
-                                    .countryCode,
+                                          .locale
+                                          .countryCode,
                                 validator: (value) =>
                                     ValidateCheck.validateEmptyText(
                                       value,
@@ -392,23 +398,23 @@ class SignUpWidgetState extends State<SignUpWidget> {
                       //   height: !isDesktop ? Dimensions.paddingSizeLarge : 0,
                       // ),
                       (Get.find<SplashController>()
-                          .configModel!
-                          .refEarningStatus ==
-                          1 &&
-                          !isDesktop)
+                                      .configModel!
+                                      .refEarningStatus ==
+                                  1 &&
+                              !isDesktop)
                           ? CustomTextField(
-                        titleText: 'refer_code'.tr,
-                        labelText: 'refer_code'.tr,
-                        showLabelText: true,
-                        controller: _referCodeController,
-                        focusNode: _referCodeFocus,
-                        inputAction: TextInputAction.done,
-                        inputType: TextInputType.text,
-                        capitalization: TextCapitalization.words,
-                        prefixImage: Images.referCode,
-                        divider: false,
-                        prefixSize: 14,
-                      )
+                              titleText: 'refer_code'.tr,
+                              labelText: 'refer_code'.tr,
+                              showLabelText: true,
+                              controller: _referCodeController,
+                              focusNode: _referCodeFocus,
+                              inputAction: TextInputAction.done,
+                              inputType: TextInputType.text,
+                              capitalization: TextCapitalization.words,
+                              prefixImage: Images.referCode,
+                              divider: false,
+                              prefixSize: 14,
+                            )
                           : const SizedBox(),
                       SizedBox(
                         height: isDesktop ? 0 : Dimensions.paddingSizeLarge,
@@ -455,29 +461,29 @@ class SignUpWidgetState extends State<SignUpWidget> {
                               onTap: authController.isLoading
                                   ? null
                                   : () {
-                                if (isDesktop) {
-                                  Get.back();
-                                  Get.dialog(
-                                    const Center(
-                                      child: AuthDialogWidget(
-                                        exitFromApp: false,
-                                        backFromThis: false,
-                                      ),
-                                    ),
-                                  );
-                                } else {
-                                  if (Get.currentRoute ==
-                                      RouteHelper.signUp) {
-                                    Get.back();
-                                  } else {
-                                    Get.toNamed(
-                                      RouteHelper.getSignInRoute(
-                                        RouteHelper.signUp,
-                                      ),
-                                    );
-                                  }
-                                }
-                              },
+                                      if (isDesktop) {
+                                        Get.back();
+                                        Get.dialog(
+                                          const Center(
+                                            child: AuthDialogWidget(
+                                              exitFromApp: false,
+                                              backFromThis: false,
+                                            ),
+                                          ),
+                                        );
+                                      } else {
+                                        if (Get.currentRoute ==
+                                            RouteHelper.signUp) {
+                                          Get.back();
+                                        } else {
+                                          Get.toNamed(
+                                            RouteHelper.getSignInRoute(
+                                              RouteHelper.signUp,
+                                            ),
+                                          );
+                                        }
+                                      }
+                                    },
                               child: Padding(
                                 padding: const EdgeInsets.all(
                                   Dimensions.paddingSizeExtraSmall,
@@ -505,9 +511,9 @@ class SignUpWidgetState extends State<SignUpWidget> {
   }
 
   Future<void> _register(
-      AuthController authController,
-      String countryCode,
-      ) async {
+    AuthController authController,
+    String countryCode,
+  ) async {
     SignUpBodyModel? signUpModel = await _prepareSignUpBody(countryCode);
 
     if (signUpModel == null) {
@@ -539,7 +545,8 @@ class SignUpWidgetState extends State<SignUpWidget> {
           Get.find<AuthController>().firebaseVerifyPhoneNumber(
             numberWithCountryCode,
             status.message,
-            CentralizeLoginType.manual.name,
+            // CentralizeLoginType.manual.name,
+            CentralizeLoginType.otp.name,
             fromSignUp: true,
           );
         } else {
@@ -552,7 +559,8 @@ class SignUpWidgetState extends State<SignUpWidget> {
                 token: status.message,
                 fromSignUp: true,
                 fromForgetPassword: false,
-                loginType: CentralizeLoginType.manual.name,
+                // loginType: CentralizeLoginType.manual.name,
+                loginType: CentralizeLoginType.otp.name,
                 password: password,
               ),
             );
@@ -564,7 +572,8 @@ class SignUpWidgetState extends State<SignUpWidget> {
                 status.message,
                 RouteHelper.signUp,
                 data,
-                CentralizeLoginType.manual.name,
+                // CentralizeLoginType.manual.name,
+                CentralizeLoginType.otp.name,
               ),
             );
           }
@@ -582,7 +591,8 @@ class SignUpWidgetState extends State<SignUpWidget> {
               token: status.message,
               fromSignUp: true,
               fromForgetPassword: false,
-              loginType: CentralizeLoginType.manual.name,
+              // loginType: CentralizeLoginType.manual.name,
+              loginType: CentralizeLoginType.otp.name,
               password: password,
             ),
           );
@@ -594,7 +604,8 @@ class SignUpWidgetState extends State<SignUpWidget> {
               status.message,
               RouteHelper.signUp,
               data,
-              CentralizeLoginType.manual.name,
+              // CentralizeLoginType.manual.name,
+              CentralizeLoginType.otp.name,
             ),
           );
         }
@@ -629,6 +640,9 @@ class SignUpWidgetState extends State<SignUpWidget> {
     if (_formKeySignUp!.currentState!.validate()) {
       if (name.isEmpty) {
         showCustomSnackBar('please_enter_your_name'.tr);
+      } else if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(name)) {
+        showCustomSnackBar('Numbers and special characters are not allowed');
+        return null;
       }
       // else if (email.isEmpty) {
       //   showCustomSnackBar('enter_email_address'.tr);

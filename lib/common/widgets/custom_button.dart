@@ -19,6 +19,8 @@ class CustomButton extends StatelessWidget {
     this.textColor,
     this.isLoading = false,
     this.isBold = true,
+    this.maxLines,
+    this.overflow,
   });
   final Function()? onPressed;
   final String buttonText;
@@ -33,6 +35,8 @@ class CustomButton extends StatelessWidget {
   final Color? textColor;
   final bool isLoading;
   final bool isBold;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   @override
   Widget build(BuildContext context) {
@@ -105,26 +109,32 @@ class CustomButton extends StatelessWidget {
                               ),
                             )
                           : const SizedBox(),
-                      Text(
-                        buttonText,
-                        textAlign: TextAlign.center,
-                        style: isBold
-                            ? robotoBold.copyWith(
-                                color:
-                                    textColor ??
-                                    (transparent
-                                        ? Theme.of(context).primaryColor
-                                        : Colors.white),
-                                fontSize: fontSize ?? Dimensions.fontSizeLarge,
-                              )
-                            : robotoRegular.copyWith(
-                                color:
-                                    textColor ??
-                                    (transparent
-                                        ? Theme.of(context).primaryColor
-                                        : Colors.white),
-                                fontSize: fontSize ?? Dimensions.fontSizeLarge,
-                              ),
+                      Flexible(
+                        child: Text(
+                          buttonText,
+                          textAlign: TextAlign.center,
+                          maxLines: maxLines,
+                          overflow: overflow,
+                          style: isBold
+                              ? robotoBold.copyWith(
+                                  color:
+                                      textColor ??
+                                      (transparent
+                                          ? Theme.of(context).primaryColor
+                                          : Colors.white),
+                                  fontSize:
+                                      fontSize ?? Dimensions.fontSizeLarge,
+                                )
+                              : robotoRegular.copyWith(
+                                  color:
+                                      textColor ??
+                                      (transparent
+                                          ? Theme.of(context).primaryColor
+                                          : Colors.white),
+                                  fontSize:
+                                      fontSize ?? Dimensions.fontSizeLarge,
+                                ),
+                        ),
                       ),
                     ],
                   ),

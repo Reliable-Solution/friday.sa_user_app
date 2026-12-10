@@ -104,7 +104,7 @@ class CouponBottomSheet extends StatelessWidget {
                                         Dimensions.paddingSizeSmall,
                                     childAspectRatio:
                                         ResponsiveHelper.isMobile(context)
-                                        ? 3
+                                        ? 2.45
                                         : 3,
                                   ),
                               itemCount: couponList.length,

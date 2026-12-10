@@ -60,7 +60,11 @@ class ReviewController extends GetxController implements GetxService {
   }
 
   void setRating(int index, int rate) {
-    _ratingList[index] = rate;
+    if (_ratingList[index] == rate) {
+      _ratingList[index] = 0;
+    } else {
+      _ratingList[index] = rate;
+    }
     update();
   }
 
@@ -69,7 +73,11 @@ class ReviewController extends GetxController implements GetxService {
   }
 
   void setDeliveryManRating(int rate) {
-    _deliveryManRating = rate;
+    if (_deliveryManRating == rate) {
+      _deliveryManRating = 0;
+    } else {
+      _deliveryManRating = rate;
+    }
     update();
   }
 

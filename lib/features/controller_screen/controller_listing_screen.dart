@@ -27,6 +27,8 @@ class _ControllerListingScreenState extends State<ControllerListingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: CustomAppBar(title: "myControllers".tr),
@@ -41,98 +43,138 @@ class _ControllerListingScreenState extends State<ControllerListingScreen> {
               children: [
                 ListView.builder(
                   shrinkWrap: true,
-                  padding: const EdgeInsets.only(left: 20, right: 10, top: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: (controller.controllerList?.length ?? 3) + 1,
                   itemBuilder: (context, index) {
                     final docData =
                         (controller.controllerList?.length ?? 3) <= index
-                        ? null
-                        : controller.controllerList?[index];
+                            ? null
+                            : controller.controllerList?[index];
 
                     return (controller.controllerList?.length ?? 3) <= index
                         ? GestureDetector(
                             onTap: showControllerSheet,
                             child: Container(
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(16),
                                 border: Border.all(
-                                  color: Colors.grey,
-                                  width: 1,
+                                  color: Theme.of(context).primaryColor.withValues(alpha: 0.6),
+                                  width: 1.5,
                                 ),
-                                color: Colors.grey.shade200,
+                                color: isDark
+                                    ? Theme.of(context).cardColor
+                                    : Theme.of(context).primaryColor.withValues(alpha: 0.06),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
                               ),
-                              height: 100,
+                              height: 85,
                               alignment: Alignment.center,
-                              child: Text(
-                                "addController".tr,
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurface,
-                                      fontWeight: FontWeight.w500,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    color: Theme.of(context).primaryColor,
+                                    size: 22,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    "addController".tr,
+                                    style: TextStyle(
+                                      color: isDark
+                                          ? Colors.white
+                                          : Theme.of(context).primaryColor,
+                                      fontWeight: FontWeight.w600,
                                       fontSize: 16,
                                     ),
+                                  ),
+                                ],
                               ),
                             ),
                           )
                         : Container(
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: controller.controllerList == null
-                                    ? Colors.grey
-                                    : Theme.of(context).primaryColor,
+                                    ? (isDark ? Colors.white12 : Colors.grey.shade300)
+                                    : Theme.of(context).primaryColor.withValues(alpha: 0.35),
+                                width: 1.2,
                               ),
                               color: controller.controllerList == null
-                                  ? Colors.grey.shade100
-                                  : Theme.of(
-                                      context,
-                                    ).primaryColor.withValues(alpha: .1),
+                                  ? (isDark ? Theme.of(context).cardColor : Colors.grey.shade100)
+                                  : (isDark
+                                      ? Theme.of(context).cardColor
+                                      : Theme.of(context).primaryColor.withValues(alpha: .06)),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
-                            padding: const EdgeInsets.only(
-                              left: 20,
-                              right: 10,
-                              top: 10,
-                              bottom: 10,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
                             ),
-                            margin: const EdgeInsets.only(bottom: 15),
+                            margin: const EdgeInsets.only(bottom: 12),
                             child: Row(
                               children: [
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
-                                    spacing: controller.controllerList == null
-                                        ? 10
-                                        : 0,
                                     children: [
                                       controller.controllerList == null
                                           ? Shimmer(
                                               child: Container(
-                                                height: 15,
-                                                width: 180,
-                                                color: Theme.of(
-                                                  context,
-                                                ).shadowColor,
+                                                height: 16,
+                                                width: 140,
+                                                decoration: BoxDecoration(
+                                                  color: isDark
+                                                      ? Colors.grey.shade800
+                                                      : Colors.grey.shade300,
+                                                  borderRadius: BorderRadius.circular(4),
+                                                ),
                                               ),
                                             )
                                           : Text(
                                               "${'controller'.tr} ${index + 1}",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 15,
+                                                color: isDark ? Colors.white : Colors.black87,
+                                              ),
                                             ),
+                                      const SizedBox(height: 6),
                                       controller.controllerList == null
                                           ? Shimmer(
                                               child: Container(
-                                                height: 10,
-                                                width: 80,
-                                                color: Theme.of(
-                                                  context,
-                                                ).shadowColor,
+                                                height: 12,
+                                                width: 100,
+                                                decoration: BoxDecoration(
+                                                  color: isDark
+                                                      ? Colors.grey.shade800
+                                                      : Colors.grey.shade300,
+                                                  borderRadius: BorderRadius.circular(4),
+                                                ),
                                               ),
                                             )
                                           : Text(
                                               "${'channel_id'.tr}: ${docData?.channelId ?? ""}",
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                color: isDark
+                                                    ? Colors.grey.shade400
+                                                    : Colors.grey.shade600,
+                                              ),
                                             ),
                                     ],
                                   ),
@@ -148,24 +190,21 @@ class _ControllerListingScreenState extends State<ControllerListingScreen> {
                                         ),
                                       );
                                     },
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.remove_red_eye_rounded,
+                                      color: isDark ? Colors.white70 : Colors.black54,
                                     ),
                                   ),
                                 if (controller.controllerList != null)
                                   controller.isDeleteLoading &&
                                           controller.deleteId == docData?.id
                                       ? Container(
-                                          height: 30,
-                                          width: 30,
-                                          margin: const EdgeInsets.only(
-                                            left: 10,
-                                            right: 10,
+                                          height: 24,
+                                          width: 24,
+                                          margin: const EdgeInsets.symmetric(horizontal: 10),
+                                          child: const CircularProgressIndicator(
+                                            strokeWidth: 2.5,
                                           ),
-                                          child:
-                                              const CircularProgressIndicator(
-                                                strokeWidth: 3,
-                                              ),
                                         )
                                       : IconButton(
                                           onPressed: () =>
@@ -173,8 +212,8 @@ class _ControllerListingScreenState extends State<ControllerListingScreen> {
                                                 docData?.id ?? 0,
                                               ),
                                           icon: const Icon(
-                                            Icons.delete,
-                                            color: Colors.red,
+                                            Icons.delete_outline_rounded,
+                                            color: Colors.redAccent,
                                           ),
                                         ),
                               ],

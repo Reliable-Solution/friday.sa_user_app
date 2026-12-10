@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/features/checkout/controllers/checkout_controller.dart';
 import 'package:friday_sa/helper/price_converter.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
@@ -194,7 +195,7 @@ class PaymentSection extends StatelessWidget {
                                   : checkoutController.paymentMethodIndex == 1
                                   ? 'wallet_payment'.tr
                                   : checkoutController.paymentMethodIndex == 2
-                                  ? 'digital_payment'.tr
+                                  ? '${'digital_payment'.tr}${_getDigitalPaymentTitle(checkoutController).isNotEmpty ? ' (${_getDigitalPaymentTitle(checkoutController)})' : ''}'
                                   : checkoutController.paymentMethodIndex == 3
                                   ? '${'offline_payment'.tr}(${checkoutController.offlineMethodList![checkoutController.selectedOfflineBankIndex].methodName})'
                                   : !ResponsiveHelper.isDesktop(context)
@@ -229,13 +230,26 @@ class PaymentSection extends StatelessWidget {
                         ),
                       ),
                       checkoutController.paymentMethodIndex != -1
-                          ? PriceConverter.convertAnimationPrice(
-                              checkoutController.viewTotalPrice,
-                              textStyle: robotoMedium.copyWith(
-                                fontSize: Dimensions.fontSizeLarge,
-                                color: Theme.of(context).primaryColor,
-                              ),
-                            )
+                          ? ((checkoutController.viewTotalPrice == null ||
+                                      checkoutController.viewTotalPrice == 0) &&
+                                  (checkoutController.isAddressLoading ||
+                                      (checkoutController.orderType != 'take_away' &&
+                                          (checkoutController.distance == null ||
+                                              checkoutController.distance == -1))))
+                              ? Text(
+                                  'calculating'.tr,
+                                  style: robotoMedium.copyWith(
+                                    fontSize: Dimensions.fontSizeSmall,
+                                    color: Theme.of(context).disabledColor,
+                                  ),
+                                )
+                              : PriceConverter.convertAnimationPrice(
+                                  checkoutController.viewTotalPrice,
+                                  textStyle: robotoMedium.copyWith(
+                                    fontSize: Dimensions.fontSizeLarge,
+                                    color: Theme.of(context).primaryColor,
+                                  ),
+                                )
                           : const SizedBox(),
                       // Text(
                       //   PriceConverter.convertPrice(total), textDirection: TextDirection.ltr,
@@ -281,4 +295,33 @@ class PaymentSection extends StatelessWidget {
       ],
     );
   }
+
+  String _getDigitalPaymentTitle(CheckoutController checkoutController) {
+    if (checkoutController.digitalPaymentName != null &&
+        checkoutController.digitalPaymentName!.isNotEmpty) {
+      try {
+        final activeGateways =
+            Get.find<SplashController>().configModel?.activePaymentMethodList;
+        if (activeGateways != null && activeGateways.isNotEmpty) {
+          for (var gateway in activeGateways) {
+            if (gateway.getWay?.toLowerCase() ==
+                checkoutController.digitalPaymentName?.toLowerCase()) {
+              if (gateway.getWayTitle != null &&
+                  gateway.getWayTitle!.isNotEmpty) {
+                return gateway.getWayTitle!;
+              }
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('Error getting gateway title: $e');
+      }
+      String name = checkoutController.digitalPaymentName!;
+      if (name.toLowerCase() == 'elm') return 'ELM';
+      if (name.toLowerCase() == 'clickpay') return 'Clickpay';
+      return name.replaceAll('_', ' ').capitalizeFirst ?? name;
+    }
+    return '';
+  }
 }
+
