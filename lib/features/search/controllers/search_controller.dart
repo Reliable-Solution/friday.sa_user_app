@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:friday_sa/features/item/domain/models/item_model.dart';
 import 'package:friday_sa/features/search/domain/models/popular_categories_model.dart';
 import 'package:friday_sa/features/search/domain/models/search_suggestion_model.dart';
 import 'package:friday_sa/features/store/domain/models/store_model.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/features/search/domain/services/search_service_interface.dart';
+
+StoreModel _parseStoreModel(dynamic body) => StoreModel.fromJson(body);
 
 class SearchController extends GetxController implements GetxService {
   SearchController({required this.searchServiceInterface});
@@ -96,6 +99,24 @@ class SearchController extends GetxController implements GetxService {
   List<PopularCategoryModel?>? _popularCategoryList;
   List<PopularCategoryModel?>? get popularCategoryList => _popularCategoryList;
 
+  int _itemOffset = 1;
+  int get itemOffset => _itemOffset;
+
+  int? _itemTotalSize;
+  int? get itemTotalSize => _itemTotalSize;
+
+  bool _isItemPaginating = false;
+  bool get isItemPaginating => _isItemPaginating;
+
+  int _storeOffset = 1;
+  int get storeOffset => _storeOffset;
+
+  int? _storeTotalSize;
+  int? get storeTotalSize => _storeTotalSize;
+
+  bool _isStorePaginating = false;
+  bool get isStorePaginating => _isStorePaginating;
+
   void toggleVeg() {
     _veg = !_veg;
     update();
@@ -167,6 +188,12 @@ class SearchController extends GetxController implements GetxService {
       _storeRating = -1;
       _upperValue = 0;
       _lowerValue = 0;
+      _itemOffset = 1;
+      _storeOffset = 1;
+      _itemTotalSize = null;
+      _storeTotalSize = null;
+      _isItemPaginating = false;
+      _isStorePaginating = false;
     }
     if (_isStore) {
       _isStore = !_isStore;
@@ -237,6 +264,12 @@ class SearchController extends GetxController implements GetxService {
       _allStoreList = null;
       _searchItemList = null;
       _allItemList = null;
+      _itemOffset = 1;
+      _storeOffset = 1;
+      _itemTotalSize = null;
+      _storeTotalSize = null;
+      _isItemPaginating = false;
+      _isStorePaginating = false;
       if (!_historyList.contains(query)) {
         _historyList.insert(0, query);
       }
@@ -247,9 +280,11 @@ class SearchController extends GetxController implements GetxService {
       }
 
       final results = await Future.wait([
-        searchServiceInterface.getSearchData(query, false),
-        searchServiceInterface.getSearchData(query, true),
+        searchServiceInterface.getSearchData(query, false, offset: 1, limit: 10),
+        searchServiceInterface.getSearchData(query, true, offset: 1, limit: 10),
       ]);
+
+      if (_searchText != query) return;
 
       Response itemResponse = results[0];
       Response storeResponse = results[1];
@@ -260,6 +295,7 @@ class SearchController extends GetxController implements GetxService {
         _allItemList = [];
         if (itemResponse.body != null) {
           final itemModel = ItemModel.fromJson(itemResponse.body);
+          _itemTotalSize = itemModel.totalSize;
           if (itemModel.items != null) {
             _searchItemList!.addAll(itemModel.items!);
             _allItemList!.addAll(itemModel.items!);
@@ -275,7 +311,9 @@ class SearchController extends GetxController implements GetxService {
         _searchStoreList = [];
         _allStoreList = [];
         if (storeResponse.body != null) {
-          final storeModel = StoreModel.fromJson(storeResponse.body);
+          final storeModel = await compute(_parseStoreModel, storeResponse.body);
+          if (_searchText != query) return;
+          _storeTotalSize = storeModel.totalSize;
           if (storeModel.stores != null) {
             _searchStoreList!.addAll(storeModel.stores!);
             _allStoreList!.addAll(storeModel.stores!);
@@ -289,6 +327,129 @@ class SearchController extends GetxController implements GetxService {
       update();
     }
   }
+
+  Future<void> getPaginatedSearchData({
+    required String query,
+    required bool isStore,
+    required int offset,
+    int limit = 20,
+  }) async {
+    if (query.isEmpty) return;
+    if (offset > 1 &&
+        ((isStore && _isStorePaginating) || (!isStore && _isItemPaginating))) {
+      return;
+    }
+
+    if (isStore) {
+      _isStorePaginating = true;
+    } else {
+      _isItemPaginating = true;
+    }
+    update();
+
+    final Response response = await searchServiceInterface.getSearchData(
+      query,
+      isStore,
+      offset: offset,
+      limit: limit,
+    );
+
+    if (_searchText != query) {
+      _isStorePaginating = false;
+      _isItemPaginating = false;
+      update();
+      return;
+    }
+
+    if (isStore) {
+      if (response.statusCode == 200 && response.body != null) {
+        final storeModel = await compute(_parseStoreModel, response.body);
+        if (_searchText != query) {
+          _isStorePaginating = false;
+          update();
+          return;
+        }
+        final List<Store> newStores = storeModel.stores ?? [];
+        if (offset == 1) {
+          _allStoreList = [];
+          _searchStoreList = [];
+        } else {
+          _allStoreList ??= [];
+          _searchStoreList ??= [];
+        }
+        _allStoreList!.addAll(newStores);
+        _storeOffset = offset;
+        _storeTotalSize = storeModel.totalSize ?? _storeTotalSize;
+
+        if (_hasActiveStoreFilter) {
+          _searchStoreList = searchServiceInterface.sortStoreSearchList(
+            _allStoreList,
+            _storeRating,
+            _storeVeg,
+            _storeNonVeg,
+            _isAvailableStore,
+            _isDiscountedStore,
+            _storeSortIndex,
+          );
+        } else {
+          _searchStoreList!.addAll(newStores);
+        }
+      }
+      _isStorePaginating = false;
+    } else {
+      if (response.statusCode == 200 && response.body != null) {
+        final itemModel = ItemModel.fromJson(response.body);
+        final List<Item> newItems = itemModel.items ?? [];
+        if (offset == 1) {
+          _allItemList = [];
+          _searchItemList = [];
+        } else {
+          _allItemList ??= [];
+          _searchItemList ??= [];
+        }
+        _allItemList!.addAll(newItems);
+        _itemOffset = offset;
+        _itemTotalSize = itemModel.totalSize ?? _itemTotalSize;
+
+        if (_hasActiveItemFilter) {
+          _searchItemList = searchServiceInterface.sortItemSearchList(
+            _allItemList,
+            _upperValue,
+            _lowerValue,
+            _rating,
+            _veg,
+            _nonVeg,
+            _isAvailableItems,
+            _isDiscountedItems,
+            _sortIndex,
+          );
+        } else {
+          _searchItemList!.addAll(newItems);
+        }
+      }
+      _isItemPaginating = false;
+    }
+
+    update();
+  }
+
+  bool get _hasActiveItemFilter =>
+      _upperValue > 0 ||
+      _lowerValue > 0 ||
+      _rating != -1 ||
+      _veg ||
+      _nonVeg ||
+      _isAvailableItems ||
+      _isDiscountedItems ||
+      _sortIndex != -1;
+
+  bool get _hasActiveStoreFilter =>
+      _storeRating != -1 ||
+      _storeVeg ||
+      _storeNonVeg ||
+      _isAvailableStore ||
+      _isDiscountedStore ||
+      _storeSortIndex != -1;
 
   void getHistoryList() {
     _isSearchMode = true;

@@ -9,6 +9,7 @@ abstract class SearchRepositoryInterface extends RepositoryInterface {
   @override
   Future getList({
     int? offset,
+    int? limit,
     String? query,
     bool? isStore,
     bool isSuggestedItems = false,

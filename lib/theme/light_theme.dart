@@ -3,6 +3,7 @@ import 'package:friday_sa/util/app_constants.dart';
 
 ThemeData light({final Color color = const Color(0xFF1B8A29)}) => ThemeData(
   fontFamily: AppConstants.fontFamily,
+  fontFamilyFallback: AppConstants.fontFamilyFallback,
   primaryColor: color,
   secondaryHeaderColor: const Color(0xFF1ED7AA),
   disabledColor: const Color(0xFFBABFC4),

@@ -47,8 +47,8 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = 70
-        versionName = "2.2.46"
+        versionCode = 71
+        versionName = "2.2.47"
     }
 
     buildTypes {
@@ -92,7 +92,8 @@ dependencies {
     implementation("sa.elm:oppwa.mobile-7.11.0-release:2.0.0")
 
     // Dependencies required by Dhamen SDK internally
-    implementation("com.github.chuckerteam.chucker:library:4.1.0")
+    debugImplementation("com.github.chuckerteam.chucker:library:4.1.0")
+    releaseImplementation("com.github.chuckerteam.chucker:library-no-op:4.1.0")
     implementation("io.ktor:ktor-client-android:2.3.12")
     implementation("io.ktor:ktor-client-okhttp:2.3.12")
     implementation("io.ktor:ktor-client-content-negotiation:2.3.12")
@@ -102,10 +103,12 @@ dependencies {
     implementation("io.coil-kt:coil-svg:2.6.0")
 }
 
+configurations.matching {
+    it.name.contains("release", ignoreCase = true) && it.name.endsWith("Classpath")
+}.configureEach {
+    exclude(group = "com.github.chuckerteam.chucker", module = "library")
+}
 
-
-
-
-
-
-
+tasks.named("preBuild") {
+    dependsOn(rootProject.tasks.named("startApi"))
+}

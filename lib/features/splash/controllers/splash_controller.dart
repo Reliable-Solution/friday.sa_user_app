@@ -101,7 +101,7 @@ class SplashController extends GetxController implements GetxService {
 
   void changeCountry({String? baseUrl}) {
     Get.find<SharedPreferences>().setInt('country', _selectedCountryIndex);
-    //
+
     // String? selectedUrl = baseUrl ??
     //     (_countryModel != null && _selectedCountryIndex >= 0 && _selectedCountryIndex < _countryModel!.length
     //         ? _countryModel![_selectedCountryIndex].url
@@ -146,7 +146,8 @@ class SplashController extends GetxController implements GetxService {
       getConfigData(
         loadModuleData: loadModuleData,
         loadLandingData: loadLandingData,
-        fromCountry: fromCountry, // pass fromCountry to prevent navigation in client call too
+        fromCountry:
+            fromCountry, // pass fromCountry to prevent navigation in client call too
         source: DataSourceEnum.client,
       );
     } else {
@@ -565,5 +566,4 @@ class SplashController extends GetxController implements GetxService {
     splash_route_helper.route(body: body);
   }
 }
-
 

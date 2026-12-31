@@ -6,6 +6,7 @@ import 'package:dio/io.dart' as dio_io;
 import 'package:flutter/foundation.dart';
 
 import 'package:friday_sa/api/api_checker.dart';
+import 'package:friday_sa/helper/app_monitoring.dart';
 import 'package:friday_sa/features/address/domain/models/address_model.dart';
 import 'package:friday_sa/common/models/error_response.dart';
 import 'package:friday_sa/common/models/module_model.dart';
@@ -454,6 +455,11 @@ class ApiClient extends GetxService {
         cleanUri = Uri.parse(uri).path;
       } catch (_) {}
       _apiPerformance[cleanUri] = duration;
+      AppMonitoring.recordSlowApi(
+        uri: uri,
+        method: response.requestOptions.method,
+        durationMs: duration,
+      );
     }
 
     Response response0 = Response(
@@ -475,6 +481,15 @@ class ApiClient extends GetxService {
           (responseBodyLower.startsWith('<!doctype html') ||
               responseBodyLower.startsWith('<html') ||
               response0.headers?['content-type']?.toLowerCase().contains('text/html') == true);
+
+      if (response0.statusCode != 200) {
+        AppMonitoring.recordApiFailure(
+          uri: uri,
+          method: response.requestOptions.method,
+          statusCode: response0.statusCode,
+          durationMs: duration ?? 0,
+        );
+      }
 
       if (kDebugMode && (responseBodyLower.contains('none') || response0.statusCode != 200)) {
         debugPrint('🚨 [API DEBUG TRACKER] =====================================');

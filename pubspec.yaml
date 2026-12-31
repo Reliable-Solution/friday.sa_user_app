@@ -135,3 +135,9 @@ flutter:
           weight: 700
         - asset: assets/font/Roboto-Black.ttf
           weight: 900
+    - family: SaudiRiyal
+      fonts:
+        - asset: assets/font/SaudiRiyal-Regular.ttf
+          weight: 400
+        - asset: assets/font/SaudiRiyal-Bold.ttf
+          weight: 700

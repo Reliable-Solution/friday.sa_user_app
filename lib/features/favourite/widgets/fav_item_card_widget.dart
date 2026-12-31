@@ -166,12 +166,10 @@ class FavItemCardWidget extends StatelessWidget {
 
                       // Unavailability or Out of Stock overlay
                       if (!isAvailable || isOutOfStock)
-                        Positioned.fill(
-                          child: NotAvailableWidget(
-                            isStore: false,
-                            radius: radius,
-                            isOutOfStock: isOutOfStock,
-                          ),
+                        NotAvailableWidget(
+                          isStore: false,
+                          radius: radius,
+                          isOutOfStock: isOutOfStock,
                         ),
 
                       // Elegant Floating Favorite heart button

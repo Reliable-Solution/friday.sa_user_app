@@ -420,12 +420,19 @@ class StoreCardWithDistance extends StatelessWidget {
                                                   color: isDarkMode ? const Color(0xFF64B5F6) : const Color(0xFF1976D2),
                                                 ),
                                                 const SizedBox(width: 1.5),
-                                                Text(
-                                                  'store_pickup'.tr,
-                                                  style: robotoBold.copyWith(
-                                                    fontWeight: FontWeight.w600,
-                                                    fontSize: 8.0,
-                                                    color: isDarkMode ? const Color(0xFF64B5F6) : const Color(0xFF1976D2),
+                                                Flexible(
+                                                  child: FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    alignment: AlignmentDirectional.centerStart,
+                                                    child: Text(
+                                                      'store_pickup'.tr,
+                                                      maxLines: 1,
+                                                      style: robotoBold.copyWith(
+                                                        fontWeight: FontWeight.w600,
+                                                        fontSize: 8.0,
+                                                        color: isDarkMode ? const Color(0xFF64B5F6) : const Color(0xFF1976D2),
+                                                      ),
+                                                    ),
                                                   ),
                                                 ),
                                               ],
@@ -489,15 +496,22 @@ class StoreCardWithDistance extends StatelessWidget {
                                                       color: Theme.of(context).primaryColor,
                                                     ),
                                                     const SizedBox(width: 1.5),
-                                                    Text(
-                                                      deliveryTitle,
-                                                      style: robotoBold
-                                                          .copyWith(
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                            fontSize: 8.0,
-                                                            color: Theme.of(context).primaryColor,
-                                                          ),
+                                                    Flexible(
+                                                      child: FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        alignment: AlignmentDirectional.centerStart,
+                                                        child: Text(
+                                                          deliveryTitle,
+                                                          maxLines: 1,
+                                                          style: robotoBold
+                                                              .copyWith(
+                                                                fontWeight:
+                                                                    FontWeight.w600,
+                                                                fontSize: 8.0,
+                                                                color: Theme.of(context).primaryColor,
+                                                              ),
+                                                        ),
+                                                      ),
                                                     ),
                                                   ],
                                                 ),

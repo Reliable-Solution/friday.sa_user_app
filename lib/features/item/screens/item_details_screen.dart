@@ -103,25 +103,15 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
             int? cartId = cartController.getCartId(itemController.cartIndex);
             if (itemController.item != null &&
                 itemController.variationIndex != null) {
+              final choiceOptions = itemController.item!.choiceOptions ?? [];
               List<String> variationList = [];
-              for (
-                int index = 0;
-                index < itemController.item!.choiceOptions!.length;
-                index++
-              ) {
+              for (int index = 0; index < choiceOptions.length; index++) {
+                final options = choiceOptions[index].options ?? [];
                 if (itemController.variationIndex!.length > index &&
-                    itemController
-                        .item!
-                        .choiceOptions![index]
-                        .options!
-                        .isNotEmpty &&
-                    itemController.item!.choiceOptions![index].options!.length >
-                        itemController.variationIndex![index]) {
+                    options.isNotEmpty &&
+                    options.length > itemController.variationIndex![index]) {
                   variationList.add(
-                    itemController
-                        .item!
-                        .choiceOptions![index]
-                        .options![itemController.variationIndex![index]]
+                    options[itemController.variationIndex![index]]
                         .replaceAll(' ', ''),
                   );
                 }
@@ -171,28 +161,25 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
               num addonsCost = 0;
               List<AddOn> addOnIdList = [];
               List<AddOns> addOnsList = [];
-              for (
-                int index = 0;
-                index < itemController.item!.addOns!.length;
-                index++
-              ) {
+              final addOns = itemController.item!.addOns ?? [];
+              for (int index = 0; index < addOns.length; index++) {
                 if (itemController.addOnActiveList.length > index &&
                     itemController.addOnActiveList[index]) {
                   addonsCost =
                       addonsCost +
-                      (itemController.item!.addOns![index].price! *
+                      ((addOns[index].price ?? 0) *
                           (itemController.addOnQtyList.length > index
                               ? itemController.addOnQtyList[index]!
                               : 1));
                   addOnIdList.add(
                     AddOn(
-                      id: itemController.item!.addOns![index].id,
+                      id: addOns[index].id,
                       quantity: itemController.addOnQtyList.length > index
                           ? itemController.addOnQtyList[index]
                           : 1,
                     ),
                   );
-                  addOnsList.add(itemController.item!.addOns![index]);
+                  addOnsList.add(addOns[index]);
                 }
               }
 
@@ -384,22 +371,26 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                             // Variation
                                             ListView.builder(
                                               shrinkWrap: true,
-                                              itemCount: itemController
-                                                  .item!
-                                                  .choiceOptions!
+                                              itemCount: (itemController
+                                                      .item!
+                                                      .choiceOptions ??
+                                                  [])
                                                   .length,
                                               physics:
                                                   const NeverScrollableScrollPhysics(),
                                               itemBuilder: (context, index) {
+                                                final choiceOption =
+                                                    itemController
+                                                        .item!
+                                                        .choiceOptions![index];
+                                                final options =
+                                                    choiceOption.options ?? [];
                                                 return Column(
                                                   crossAxisAlignment:
                                                       CrossAxisAlignment.start,
                                                   children: [
                                                     Text(
-                                                      itemController
-                                                          .item!
-                                                          .choiceOptions![index]
-                                                          .title!,
+                                                      choiceOption.title ?? '',
                                                       style: robotoMedium
                                                           .copyWith(
                                                             fontSize: Dimensions
@@ -423,11 +414,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                       shrinkWrap: true,
                                                       physics:
                                                           const NeverScrollableScrollPhysics(),
-                                                      itemCount: itemController
-                                                          .item!
-                                                          .choiceOptions![index]
-                                                          .options!
-                                                          .length,
+                                                      itemCount: options.length,
                                                       itemBuilder: (context, i) {
                                                         return InkWell(
                                                           onTap: () {
@@ -476,11 +463,7 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                                   : null,
                                                             ),
                                                             child: Text(
-                                                              itemController
-                                                                  .item!
-                                                                  .choiceOptions![index]
-                                                                  .options![i]
-                                                                  .trim(),
+                                                              options[i].trim(),
                                                               maxLines: 1,
                                                               overflow:
                                                                   TextOverflow
@@ -503,9 +486,10 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                     SizedBox(
                                                       height:
                                                           index !=
-                                                              itemController
-                                                                      .item!
-                                                                      .choiceOptions!
+                                                              (itemController
+                                                                          .item!
+                                                                          .choiceOptions ??
+                                                                      [])
                                                                       .length -
                                                                   1
                                                           ? Dimensions
@@ -516,9 +500,10 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                                                 );
                                               },
                                             ),
-                                            itemController
-                                                    .item!
-                                                    .choiceOptions!
+                                            (itemController
+                                                        .item!
+                                                        .choiceOptions ??
+                                                    [])
                                                     .isNotEmpty
                                                 ? const SizedBox(
                                                     height: Dimensions

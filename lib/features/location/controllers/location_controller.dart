@@ -24,6 +24,7 @@ import 'package:friday_sa/features/location/domain/services/location_service_int
 import 'package:friday_sa/features/location/widgets/module_dialog_widget.dart';
 import 'package:friday_sa/features/rental_module/rental_cart_screen/controllers/taxi_cart_controller.dart';
 import 'package:friday_sa/helper/address_helper.dart';
+import 'package:friday_sa/helper/free_delivery_helper.dart';
 import 'package:friday_sa/helper/auth_helper.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/helper/route_helper.dart';
@@ -362,6 +363,7 @@ class LocationController extends GetxController implements GetxService {
     bool canRoute,
     bool isDesktop,
   ) async {
+    FreeDeliveryHelper.clearExtraChargeCache();
     bool hasInternet = await checkInternet();
     if (!hasInternet) {
       return;

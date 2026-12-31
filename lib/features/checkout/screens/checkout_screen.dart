@@ -2302,7 +2302,17 @@ class CheckoutScreenState extends State<CheckoutScreen> {
       minimumCharge = config?.minimumShippingCharge ?? 0;
     }
     if (distance != null && distance != -1) {
-      deliveryCharge = distance * perKmCharge;
+      final configModel = Get.find<SplashController>().configModel;
+      final bool hasSplitConfig =
+          !(store.selfDeliverySystem == 1 && store.deliveryCharges == true) &&
+          configModel?.deliveryChargeDistance != null &&
+          configModel?.deliveryChargeAmount != null &&
+          distance > configModel!.deliveryChargeDistance!;
+
+      deliveryCharge = hasSplitConfig
+          ? configModel.deliveryChargeAmount! +
+              ((distance - configModel.deliveryChargeDistance!) * perKmCharge)
+          : distance * perKmCharge;
       if (deliveryCharge < minimumCharge) {
         deliveryCharge = minimumCharge;
       } else if (maximumCharge != null &&

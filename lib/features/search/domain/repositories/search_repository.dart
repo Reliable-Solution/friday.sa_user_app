@@ -48,6 +48,7 @@ class SearchRepository implements SearchRepositoryInterface {
   @override
   Future getList({
     int? offset,
+    int? limit,
     String? query,
     bool? isStore,
     bool isSuggestedItems = false,
@@ -55,7 +56,7 @@ class SearchRepository implements SearchRepositoryInterface {
     if (isSuggestedItems) {
       return _getSuggestedItems();
     } else {
-      return _getSearchData(query, isStore!);
+      return _getSearchData(query, isStore!, offset ?? 1, limit ?? 10);
     }
   }
 
@@ -71,9 +72,14 @@ class SearchRepository implements SearchRepositoryInterface {
     return suggestedItemList;
   }
 
-  Future<Response> _getSearchData(String? query, bool isStore) async {
+  Future<Response> _getSearchData(
+    String? query,
+    bool isStore,
+    int offset,
+    int limit,
+  ) async {
     return apiClient.getData(
-      '${AppConstants.searchUri}${isStore ? 'stores' : 'items'}/search?name=$query&offset=1&limit=50',
+      '${AppConstants.searchUri}${isStore ? 'stores' : 'items'}/search?name=$query&offset=$offset&limit=$limit',
     );
   }
 

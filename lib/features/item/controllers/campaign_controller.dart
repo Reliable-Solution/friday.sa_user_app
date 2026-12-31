@@ -111,11 +111,12 @@ class CampaignController extends GetxController implements GetxService {
       List<Item> campaign = [];
       campaign.addAll(itemCampaignList);
       for (var c in campaign) {
-        if (!Get.find<SplashController>()
-                .getModuleConfig(c.moduleType)
-                .newVariation! ||
-            c.variations!.isEmpty ||
-            c.foodVariations!.isNotEmpty) {
+        if (!(Get.find<SplashController>()
+                    .getModuleConfig(c.moduleType)
+                    .newVariation ??
+                false) ||
+            (c.variations?.isEmpty ?? true) ||
+            (c.foodVariations?.isNotEmpty ?? false)) {
           campaigns.add(c);
         }
       }

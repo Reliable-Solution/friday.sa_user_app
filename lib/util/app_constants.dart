@@ -9,6 +9,7 @@ class AppConstants {
   static String appVersion = '1.1.9';
 
   static const String fontFamily = 'Roboto';
+  static const List<String> fontFamilyFallback = ['SaudiRiyal'];
   static const bool payInWevView = false;
   static const int balanceInputLen = 10;
   //   static const String webHostedUrl = 'http://172.105.39.242/testing/';
@@ -381,10 +382,4 @@ class AppConstants {
 
   static const String pendingElmData = 'pending_elm_data';
 }
-
-
-
-
-
-
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:friday_sa/features/splash/controllers/splash_controller.dart';
 import 'package:friday_sa/features/store/domain/models/store_model.dart';
@@ -27,12 +28,14 @@ class FreeDeliveryHelper {
   static final Map<String, num> _vehicleCharges = {};
   static final Map<String, int> _vehicleChargeTimes = {};
   static final Set<String> _pendingVehicleFetches = {};
+  static Timer? _storeUpdateDebounce;
   static const int cacheDurationMs = 5000;
 
   static void clearExtraChargeCache() {
     _vehicleCharges.clear();
     _vehicleChargeTimes.clear();
     _pendingVehicleFetches.clear();
+    _storeUpdateDebounce?.cancel();
   }
 
   static void setExtraVehicleCharge(num distance, num amount) {
@@ -61,9 +64,12 @@ class FreeDeliveryHelper {
             _vehicleCharges[key] = charge;
             _vehicleChargeTimes[key] = DateTime.now().millisecondsSinceEpoch;
             _pendingVehicleFetches.remove(key);
-            if (Get.isRegistered<StoreController>()) {
-              Get.find<StoreController>().update();
-            }
+            _storeUpdateDebounce?.cancel();
+            _storeUpdateDebounce = Timer(const Duration(milliseconds: 150), () {
+              if (Get.isRegistered<StoreController>()) {
+                Get.find<StoreController>().update();
+              }
+            });
           }).catchError((_) {
             _pendingVehicleFetches.remove(key);
           });
@@ -260,22 +266,18 @@ class FreeDeliveryHelper {
       maximumCharge = store.maximumShippingCharge;
     }
     // 3. LEVEL 2: Config Distance-Wise Delivery Charge
-    else if (Get.find<SplashController>().configModel?.deliveryChargeDistance !=
-            null &&
-        Get.find<SplashController>().configModel?.deliveryChargeAmount !=
-            null &&
-        distanceInKm <=
-            Get.find<SplashController>()
-                .configModel!
-                .deliveryChargeDistance!) {
-      num baseAmount =
-          Get.find<SplashController>().configModel!.deliveryChargeAmount!;
+    else if (Get.find<SplashController>().configModel?.deliveryChargeDistance != null &&
+        Get.find<SplashController>().configModel?.deliveryChargeAmount != null &&
+        distanceInKm <= Get.find<SplashController>().configModel!.deliveryChargeDistance!) {
+
+      num baseAmount = Get.find<SplashController>().configModel!.deliveryChargeAmount!;
       if (store.selfDeliverySystem == 0) {
         num extra = getExtraVehicleCharge(distanceInKm);
         return baseAmount + extra;
       }
       return baseAmount;
     }
+
     // 4. LEVEL 3: Fallback to Zone & Module Rates
     else {
       try {
@@ -361,7 +363,18 @@ class FreeDeliveryHelper {
       }
     }
 
-    num rawCalculated = distanceInKm * perKmCharge;
+    final configModel = Get.find<SplashController>().configModel;
+    final bool hasSplitConfig =
+        !(store.selfDeliverySystem == 1 && store.deliveryCharges == true) &&
+        configModel?.deliveryChargeDistance != null &&
+        configModel?.deliveryChargeAmount != null &&
+        distanceInKm > configModel!.deliveryChargeDistance!;
+
+    num rawCalculated = hasSplitConfig
+        ? configModel.deliveryChargeAmount! +
+            ((distanceInKm - configModel.deliveryChargeDistance!) *
+                perKmCharge)
+        : distanceInKm * perKmCharge;
     num finalDeliveryCharge = rawCalculated;
 
     if (finalDeliveryCharge < minimumCharge) {
@@ -439,10 +452,13 @@ class FreeDeliveryHelper {
       }
     }
 
+    final userAddress = AddressHelper.getUserAddressFromSharedPref();
     debugPrint(
       '--------------------------------------------------\n'
       '🏬 [HOME SCREEN STORE DELIVERY INFO]\n'
       '• Store Name       : ${store.name} (ID: ${store.id})\n'
+      '• Store Lat/Lng    : ${store.latitude}, ${store.longitude}\n'
+      '• User Lat/Lng     : ${userAddress?.latitude}, ${userAddress?.longitude}\n'
       '• Distance         : $dist km (From API: ${store.distance} km)\n'
       '• Matched Condition: $conditionMatched\n'
       '• Delivery Charge  : $displayFee\n'

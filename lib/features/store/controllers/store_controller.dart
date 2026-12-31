@@ -1055,6 +1055,8 @@ class StoreController extends GetxController implements GetxService {
           _storeItemModel!.totalSize = storeItemModel.totalSize;
           _storeItemModel!.offset = storeItemModel.offset;
         }
+      } else {
+        _storeItemModel ??= ItemModel(items: [], totalSize: 0, offset: 1);
       }
     } else {
       if (currentItemToken != _itemRequestId) {

@@ -5,7 +5,12 @@ import 'package:friday_sa/features/search/domain/models/search_suggestion_model.
 import 'package:friday_sa/features/store/domain/models/store_model.dart';
 
 abstract class SearchServiceInterface {
-  Future<Response> getSearchData(String? query, bool isStore);
+  Future<Response> getSearchData(
+    String? query,
+    bool isStore, {
+    int offset = 1,
+    int limit = 10,
+  });
   Future<List<Item>?> getSuggestedItems();
   Future<bool> saveSearchHistory(List<String> searchHistories);
   List<String> getSearchAddress();

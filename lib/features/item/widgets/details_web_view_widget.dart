@@ -342,23 +342,26 @@ class DetailsWebViewWidget extends StatelessWidget {
                                   const SizedBox(height: 30),
                                   ListView.builder(
                                     shrinkWrap: true,
-                                    itemCount: itemController
-                                        .item!
-                                        .choiceOptions!
+                                    itemCount: (itemController
+                                            .item!
+                                            .choiceOptions ??
+                                        [])
                                         .length,
                                     physics:
                                         const NeverScrollableScrollPhysics(),
                                     padding: EdgeInsets.zero,
                                     itemBuilder: (context, index) {
+                                      final choiceOption = itemController
+                                          .item!
+                                          .choiceOptions![index];
+                                      final options =
+                                          choiceOption.options ?? [];
                                       return Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            itemController
-                                                .item!
-                                                .choiceOptions![index]
-                                                .title!,
+                                            choiceOption.title ?? '',
                                             style: robotoMedium.copyWith(
                                               fontSize:
                                                   Dimensions.fontSizeLarge,
@@ -397,11 +400,7 @@ class DetailsWebViewWidget extends StatelessWidget {
                                             shrinkWrap: true,
                                             physics:
                                                 const NeverScrollableScrollPhysics(),
-                                            itemCount: itemController
-                                                .item!
-                                                .choiceOptions![index]
-                                                .options!
-                                                .length,
+                                            itemCount: options.length,
                                             itemBuilder: (context, i) {
                                               return InkWell(
                                                 onTap: () {
@@ -448,11 +447,7 @@ class DetailsWebViewWidget extends StatelessWidget {
                                                         : null,
                                                   ),
                                                   child: Text(
-                                                    itemController
-                                                        .item!
-                                                        .choiceOptions![index]
-                                                        .options![i]
-                                                        .trim(),
+                                                    options[i].trim(),
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
@@ -474,9 +469,10 @@ class DetailsWebViewWidget extends StatelessWidget {
                                           SizedBox(
                                             height:
                                                 index !=
-                                                    itemController
-                                                            .item!
-                                                            .choiceOptions!
+                                                    (itemController
+                                                                .item!
+                                                                .choiceOptions ??
+                                                            [])
                                                             .length -
                                                         1
                                                 ? Dimensions.paddingSizeLarge

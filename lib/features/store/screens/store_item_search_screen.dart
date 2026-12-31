@@ -2,16 +2,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:friday_sa/common/widgets/custom_snackbar.dart';
+import 'package:friday_sa/common/widgets/item_shimmer.dart';
+import 'package:friday_sa/common/widgets/item_widget.dart';
+import 'package:friday_sa/common/widgets/no_data_screen.dart';
+import 'package:friday_sa/common/widgets/veg_filter_widget.dart';
 import 'package:friday_sa/features/cart/controllers/cart_controller.dart';
 import 'package:friday_sa/features/store/controllers/store_controller.dart';
+import 'package:friday_sa/features/store/widgets/bottom_cart_widget.dart';
 import 'package:friday_sa/helper/responsive_helper.dart';
 import 'package:friday_sa/util/dimensions.dart';
 import 'package:friday_sa/util/styles.dart';
-import 'package:friday_sa/common/widgets/footer_view.dart';
-import 'package:friday_sa/common/widgets/item_view.dart';
-import 'package:friday_sa/common/widgets/paginated_list_view.dart';
-import 'package:friday_sa/common/widgets/veg_filter_widget.dart';
-import 'package:friday_sa/features/store/widgets/bottom_cart_widget.dart';
 
 class StoreItemSearchScreen extends StatefulWidget {
   const StoreItemSearchScreen({super.key, required this.storeID});
@@ -25,19 +25,58 @@ class _StoreItemSearchScreenState extends State<StoreItemSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   Timer? _debounceTimer;
+  bool _isPaginating = false;
 
   @override
   void initState() {
     super.initState();
     Get.find<StoreController>().initSearchData();
+    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _scrollController.removeListener(_onScroll);
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _onScroll() async {
+    if (!_scrollController.hasClients || _isPaginating) return;
+    final position = _scrollController.position;
+    if (position.maxScrollExtent <= 0) return;
+
+    if (position.pixels >= position.maxScrollExtent * 0.80) {
+      final storeController = Get.find<StoreController>();
+      final searchModel = storeController.storeSearchItemModel;
+      final String query = storeController.searchText.trim();
+      final int totalSize = searchModel?.totalSize ?? 0;
+      final int loadedCount = searchModel?.items?.length ?? 0;
+      final int currentOffset = searchModel?.offset ?? 1;
+
+      if (query.isNotEmpty && loadedCount < totalSize) {
+        setState(() {
+          _isPaginating = true;
+        });
+        try {
+          await storeController.getStoreSearchItemList(
+            query,
+            widget.storeID,
+            currentOffset + 1,
+            storeController.searchType,
+            categoryID: 0,
+          );
+        } finally {
+          if (mounted) {
+            setState(() {
+              _isPaginating = false;
+            });
+          }
+        }
+      }
+    }
   }
 
   void _actionSearch(StoreController storeController) {
@@ -57,8 +96,18 @@ class _StoreItemSearchScreenState extends State<StoreItemSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = ResponsiveHelper.isMobile(context);
+
     return GetBuilder<StoreController>(
       builder: (storeController) {
+        final searchModel = storeController.storeSearchItemModel;
+        final items = searchModel?.items;
+        final bool isNull = searchModel == null || items == null;
+        final int length = items?.length ?? 0;
+
+        final int crossAxisCount = isMobile ? 1 : 3;
+        final double mainAxisExtent = isMobile ? 105 : 118;
+
         return Scaffold(
           appBar: PreferredSize(
             preferredSize: const Size(Dimensions.webMaxWidth, 60),
@@ -88,7 +137,9 @@ class _StoreItemSearchScreenState extends State<StoreItemSearchScreen> {
                             color: Theme.of(context).primaryColor,
                             boxShadow: [
                               BoxShadow(
-                                color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                                color: Theme.of(context)
+                                    .primaryColor
+                                    .withValues(alpha: 0.3),
                                 blurRadius: 4,
                                 offset: const Offset(0, 1.5),
                               ),
@@ -104,89 +155,96 @@ class _StoreItemSearchScreenState extends State<StoreItemSearchScreen> {
                       ),
                       const SizedBox(width: Dimensions.paddingSizeExtraSmall),
                       Expanded(
-                        child: TextField(
-                          controller: _searchController,
-                          autofocus: true,
-                          style: robotoRegular.copyWith(
-                            fontSize: Dimensions.fontSizeLarge,
-                          ),
-                          textInputAction: TextInputAction.search,
-                          cursorColor: Theme.of(context).primaryColor,
-                          textAlignVertical: TextAlignVertical.center,
-                          decoration: InputDecoration(
-                            hintText: 'search_item_in_store'.tr,
-                            hintStyle: robotoRegular.copyWith(
-                              fontSize: Dimensions.fontSizeLarge,
-                              color: Theme.of(context).hintColor,
-                            ),
-                            isDense: true,
-                            contentPadding: const EdgeInsets.all(
-                              Dimensions.paddingSizeSmall,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                Dimensions.radiusSmall,
+                        child: ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _searchController,
+                          builder: (context, value, child) {
+                            return TextField(
+                              controller: _searchController,
+                              autofocus: true,
+                              style: robotoRegular.copyWith(
+                                fontSize: Dimensions.fontSizeLarge,
                               ),
-                              borderSide: BorderSide(
-                                color: Theme.of(
-                                  context,
-                                ).primaryColor.withValues(alpha: 0.3),
-                                width: 1,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                Dimensions.radiusSmall,
-                              ),
-                              borderSide: BorderSide(
-                                color: Theme.of(
-                                  context,
-                                ).primaryColor.withValues(alpha: 0.3),
-                                width: 1,
-                              ),
-                            ),
-                            suffixIcon: _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(Icons.clear, size: 20),
-                                    color: Theme.of(context).hintColor,
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      _debounceTimer?.cancel();
-                                      storeController.initSearchData();
-                                      storeController.update();
-                                      setState(() {});
-                                    },
-                                  )
-                                : IconButton(
-                                    icon: Icon(
-                                      Icons.search,
-                                      color: Theme.of(context).hintColor,
-                                      size: 25,
-                                    ),
-                                    onPressed: () => _actionSearch(storeController),
+                              textInputAction: TextInputAction.search,
+                              cursorColor: Theme.of(context).primaryColor,
+                              textAlignVertical: TextAlignVertical.center,
+                              decoration: InputDecoration(
+                                hintText: 'search_item_in_store'.tr,
+                                hintStyle: robotoRegular.copyWith(
+                                  fontSize: Dimensions.fontSizeLarge,
+                                  color: Theme.of(context).hintColor,
+                                ),
+                                isDense: true,
+                                contentPadding: const EdgeInsets.all(
+                                  Dimensions.paddingSizeSmall,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    Dimensions.radiusSmall,
                                   ),
-                          ),
-                          onChanged: (text) {
-                            setState(() {});
-                            _debounceTimer?.cancel();
-                            if (text.trim().isEmpty) {
-                              storeController.initSearchData();
-                              storeController.update();
-                            } else {
-                              _debounceTimer = Timer(const Duration(milliseconds: 500), () {
-                                storeController.getStoreSearchItemList(
-                                  text.trim(),
-                                  widget.storeID,
-                                  1,
-                                  storeController.searchType,
-                                  categoryID: 0,
-                                );
-                              });
-                            }
-                          },
-                          onSubmitted: (text) {
-                            _debounceTimer?.cancel();
-                            _actionSearch(storeController);
+                                  borderSide: BorderSide(
+                                    color: Theme.of(context)
+                                        .primaryColor
+                                        .withValues(alpha: 0.3),
+                                    width: 1,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    Dimensions.radiusSmall,
+                                  ),
+                                  borderSide: BorderSide(
+                                    color: Theme.of(context)
+                                        .primaryColor
+                                        .withValues(alpha: 0.3),
+                                    width: 1,
+                                  ),
+                                ),
+                                suffixIcon: value.text.isNotEmpty
+                                    ? IconButton(
+                                        icon: const Icon(Icons.clear, size: 20),
+                                        color: Theme.of(context).hintColor,
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          _debounceTimer?.cancel();
+                                          storeController.initSearchData();
+                                          storeController.update();
+                                        },
+                                      )
+                                    : IconButton(
+                                        icon: Icon(
+                                          Icons.search,
+                                          color: Theme.of(context).hintColor,
+                                          size: 25,
+                                        ),
+                                        onPressed: () =>
+                                            _actionSearch(storeController),
+                                      ),
+                              ),
+                              onChanged: (text) {
+                                _debounceTimer?.cancel();
+                                if (text.trim().isEmpty) {
+                                  storeController.initSearchData();
+                                  storeController.update();
+                                } else {
+                                  _debounceTimer = Timer(
+                                    const Duration(milliseconds: 500),
+                                    () {
+                                      storeController.getStoreSearchItemList(
+                                        text.trim(),
+                                        widget.storeID,
+                                        1,
+                                        storeController.searchType,
+                                        categoryID: 0,
+                                      );
+                                    },
+                                  );
+                                }
+                              },
+                              onSubmitted: (text) {
+                                _debounceTimer?.cancel();
+                                _actionSearch(storeController);
+                              },
+                            );
                           },
                         ),
                       ),
@@ -226,7 +284,9 @@ class _StoreItemSearchScreenState extends State<StoreItemSearchScreen> {
                           width: 90,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                            color: Theme.of(context)
+                                .primaryColor
+                                .withValues(alpha: 0.1),
                           ),
                           child: Icon(
                             Icons.search,
@@ -246,36 +306,94 @@ class _StoreItemSearchScreenState extends State<StoreItemSearchScreen> {
                     ),
                   ),
                 )
-              : SingleChildScrollView(
-                  controller: _scrollController,
-                  padding: ResponsiveHelper.isDesktop(context)
-                      ? null
-                      : const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  child: FooterView(
-                    child: SizedBox(
-                      width: Dimensions.webMaxWidth,
-                      child: PaginatedListView(
-                        scrollController: _scrollController,
-                        onPaginate: (int? offset) {
-                          if (storeController.searchText.trim().isNotEmpty) {
-                            storeController.getStoreSearchItemList(
-                              storeController.searchText.trim(),
-                              widget.storeID,
-                              offset!,
-                              storeController.searchType,
-                              categoryID: 0,
-                            );
-                          }
-                        },
-                        totalSize: storeController.storeSearchItemModel?.totalSize,
-                        offset: storeController.storeSearchItemModel?.offset,
-                        itemView: ItemsView(
-                          isStore: false,
-                          stores: null,
-                          items: storeController.storeSearchItemModel?.items,
-                          inStorePage: true,
-                        ),
-                      ),
+              : Center(
+                  child: SizedBox(
+                    width: Dimensions.webMaxWidth,
+                    child: CustomScrollView(
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        if (isNull)
+                          SliverPadding(
+                            padding: ResponsiveHelper.isDesktop(context)
+                                ? EdgeInsets.zero
+                                : const EdgeInsets.all(
+                                    Dimensions.paddingSizeSmall,
+                                  ),
+                            sliver: SliverGrid(
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: crossAxisCount,
+                                    crossAxisSpacing:
+                                        Dimensions.paddingSizeLarge,
+                                    mainAxisSpacing:
+                                        Dimensions.paddingSizeSmall,
+                                    mainAxisExtent: mainAxisExtent,
+                                  ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) => const ItemShimmer(
+                                  isEnabled: true,
+                                  hasDivider: false,
+                                  isStore: false,
+                                ),
+                                childCount: 10,
+                              ),
+                            ),
+                          )
+                        else if (length == 0)
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: NoDataScreen(
+                              text: 'no_item_available'.tr,
+                            ),
+                          )
+                        else
+                          SliverPadding(
+                            padding: ResponsiveHelper.isDesktop(context)
+                                ? EdgeInsets.zero
+                                : const EdgeInsets.all(
+                                    Dimensions.paddingSizeSmall,
+                                  ),
+                            sliver: SliverGrid(
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: crossAxisCount,
+                                    crossAxisSpacing:
+                                        Dimensions.paddingSizeLarge,
+                                    mainAxisSpacing:
+                                        Dimensions.paddingSizeSmall,
+                                    mainAxisExtent: mainAxisExtent,
+                                  ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  return RepaintBoundary(
+                                    child: ItemWidget(
+                                      isStore: false,
+                                      item: items[index],
+                                      isFeatured: false,
+                                      store: null,
+                                      index: index,
+                                      length: length,
+                                      inStore: true,
+                                    ),
+                                  );
+                                },
+                                childCount: length,
+                              ),
+                            ),
+                          ),
+                        if (_isPaginating)
+                          const SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                vertical: Dimensions.paddingSizeDefault,
+                              ),
+                              child: Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),

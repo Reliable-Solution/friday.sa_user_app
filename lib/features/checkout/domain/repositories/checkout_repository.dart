@@ -42,7 +42,7 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
   ) async {
     return apiClient.getData(
       '${AppConstants.distanceMatrixUri}?origin_lat=${originLatLng.latitude}&origin_lng=${originLatLng.longitude}'
-      '&destination_lat=${destinationLatLng.latitude}&destination_lng=${destinationLatLng.longitude}&mode=WALK',
+      '&destination_lat=${destinationLatLng.latitude}&destination_lng=${destinationLatLng.longitude}&mode=DRIVE',
       handleError: false,
     );
   }

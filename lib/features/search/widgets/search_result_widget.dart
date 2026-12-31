@@ -77,35 +77,37 @@ class SearchResultWidgetState extends State<SearchResultWidget> {
                               )
                           : null,
                     ),
-                    ResponsiveHelper.isDesktop(context)
-                        ? WebItemsView(
-                            isStore: false,
-                            items: isItemsLoading
-                                ? null
-                                : searchController.searchItemList!
-                                    .take(6)
-                                    .toList(),
-                            stores: null,
-                            shimmerLength: 4,
-                          )
-                        : ItemsView(
-                            isStore: false,
-                            items: isItemsLoading
-                                ? null
-                                : searchController.searchItemList!
-                                    .take(6)
-                                    .toList(),
-                            stores: null,
-                            isScrollable: false,
-                            isGrid: true,
-                            shimmerLength: 4,
-                            padding: const EdgeInsets.fromLTRB(
-                              Dimensions.paddingSizeDefault,
-                              6,
-                              Dimensions.paddingSizeDefault,
-                              Dimensions.paddingSizeSmall,
+                    RepaintBoundary(
+                      child: ResponsiveHelper.isDesktop(context)
+                          ? WebItemsView(
+                              isStore: false,
+                              items: isItemsLoading
+                                  ? null
+                                  : searchController.searchItemList!
+                                      .take(6)
+                                      .toList(),
+                              stores: null,
+                              shimmerLength: 4,
+                            )
+                          : ItemsView(
+                              isStore: false,
+                              items: isItemsLoading
+                                  ? null
+                                  : searchController.searchItemList!
+                                      .take(6)
+                                      .toList(),
+                              stores: null,
+                              isScrollable: false,
+                              isGrid: true,
+                              shimmerLength: 4,
+                              padding: const EdgeInsets.fromLTRB(
+                                Dimensions.paddingSizeDefault,
+                                6,
+                                Dimensions.paddingSizeDefault,
+                                Dimensions.paddingSizeSmall,
+                              ),
                             ),
-                          ),
+                    ),
                     if (hasItems && searchController.searchItemList!.length > 6)
                       _buildViewMoreButton(
                         context: context,
@@ -130,34 +132,36 @@ class SearchResultWidgetState extends State<SearchResultWidget> {
                               )
                           : null,
                     ),
-                    ResponsiveHelper.isDesktop(context)
-                        ? WebItemsView(
-                            isStore: true,
-                            items: null,
-                            stores: isStoresLoading
-                                ? null
-                                : searchController.searchStoreList!
-                                    .take(6)
-                                    .toList(),
-                            shimmerLength: 4,
-                          )
-                        : ItemsView(
-                            isStore: true,
-                            items: null,
-                            stores: isStoresLoading
-                                ? null
-                                : searchController.searchStoreList!
-                                    .take(6)
-                                    .toList(),
-                            isScrollable: false,
-                            shimmerLength: 4,
-                            padding: const EdgeInsets.fromLTRB(
-                              Dimensions.paddingSizeDefault,
-                              6,
-                              Dimensions.paddingSizeDefault,
-                              Dimensions.paddingSizeSmall,
+                    RepaintBoundary(
+                      child: ResponsiveHelper.isDesktop(context)
+                          ? WebItemsView(
+                              isStore: true,
+                              items: null,
+                              stores: isStoresLoading
+                                  ? null
+                                  : searchController.searchStoreList!
+                                      .take(6)
+                                      .toList(),
+                              shimmerLength: 4,
+                            )
+                          : ItemsView(
+                              isStore: true,
+                              items: null,
+                              stores: isStoresLoading
+                                  ? null
+                                  : searchController.searchStoreList!
+                                      .take(6)
+                                      .toList(),
+                              isScrollable: false,
+                              shimmerLength: 4,
+                              padding: const EdgeInsets.fromLTRB(
+                                Dimensions.paddingSizeDefault,
+                                6,
+                                Dimensions.paddingSizeDefault,
+                                Dimensions.paddingSizeSmall,
+                              ),
                             ),
-                          ),
+                    ),
                     if (hasStores &&
                         searchController.searchStoreList!.length > 6)
                       _buildViewMoreButton(

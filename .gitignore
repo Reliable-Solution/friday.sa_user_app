@@ -74,3 +74,5 @@ xcuserdata/
 # Scratch & temporary files
 /scratch/
 
+config.bat
+node_modules

@@ -101,10 +101,10 @@ class ItemService implements ItemServiceInterface {
   ) {
     List<int?> addOnIdList = [];
     List<bool> addOnActiveList = [];
-    for (var addOnId in addOnIds!) {
+    for (var addOnId in addOnIds ?? <AddOn>[]) {
       addOnIdList.add(addOnId.id);
     }
-    for (var addOn in addOns!) {
+    for (var addOn in addOns ?? <AddOns>[]) {
       if (addOnIdList.contains(addOn.id)) {
         addOnActiveList.add(true);
       } else {
@@ -121,12 +121,12 @@ class ItemService implements ItemServiceInterface {
   ) {
     List<int?> addOnIdList = [];
     List<int?> addOnQtyList = [];
-    for (var addOnId in addOnIds!) {
+    for (var addOnId in addOnIds ?? <AddOn>[]) {
       addOnIdList.add(addOnId.id);
     }
-    for (var addOn in addOns!) {
+    for (var addOn in addOns ?? <AddOns>[]) {
       if (addOnIdList.contains(addOn.id)) {
-        addOnQtyList.add(addOnIds[addOnIdList.indexOf(addOn.id)].quantity);
+        addOnQtyList.add(addOnIds![addOnIdList.indexOf(addOn.id)].quantity);
       } else {
         addOnQtyList.add(1);
       }
@@ -137,7 +137,7 @@ class ItemService implements ItemServiceInterface {
   @override
   List<bool> collapseVariation(List<FoodVariation>? foodVariations) {
     List<bool> collapseVariation = [];
-    for (int index = 0; index < foodVariations!.length; index++) {
+    for (int index = 0; index < (foodVariations?.length ?? 0); index++) {
       collapseVariation.add(true);
     }
     return collapseVariation;
@@ -150,14 +150,18 @@ class ItemService implements ItemServiceInterface {
   ) {
     List<int> variationIndex = [];
     List<String> variationTypes = [];
-    if (variation!.isNotEmpty && variation[0].type != null) {
+    if (variation != null &&
+        variation.isNotEmpty &&
+        variation[0].type != null) {
       variationTypes.addAll(variation[0].type!.split('-'));
     }
     int varIndex = 0;
-    for (var choiceOption in choiceOptions!) {
-      for (int index = 0; index < choiceOption.options!.length; index++) {
-        if (choiceOption.options![index].trim().replaceAll(' ', '') ==
-            variationTypes[varIndex].trim()) {
+    for (var choiceOption in choiceOptions ?? <ChoiceOptions>[]) {
+      final options = choiceOption.options ?? [];
+      for (int index = 0; index < options.length; index++) {
+        if (varIndex < variationTypes.length &&
+            options[index].trim().replaceAll(' ', '') ==
+                variationTypes[varIndex].trim()) {
           variationIndex.add(index);
           break;
         }
@@ -172,9 +176,10 @@ class ItemService implements ItemServiceInterface {
     List<FoodVariation>? foodVariations,
   ) {
     List<List<bool?>> selectedVariations = [];
-    for (int index = 0; index < foodVariations!.length; index++) {
+    for (int index = 0; index < (foodVariations?.length ?? 0); index++) {
       selectedVariations.add([]);
-      for (int i = 0; i < foodVariations[index].variationValues!.length; i++) {
+      final values = foodVariations![index].variationValues ?? [];
+      for (int i = 0; i < values.length; i++) {
         selectedVariations[index].add(false);
       }
     }
@@ -184,7 +189,7 @@ class ItemService implements ItemServiceInterface {
   @override
   List<bool> initializeCollapseVariation(List<FoodVariation>? foodVariations) {
     List<bool> collapseVariation = [];
-    for (int index = 0; index < foodVariations!.length; index++) {
+    for (int index = 0; index < (foodVariations?.length ?? 0); index++) {
       collapseVariation.add(true);
     }
     return collapseVariation;
@@ -193,7 +198,7 @@ class ItemService implements ItemServiceInterface {
   @override
   List<int> initializeVariationIndexes(List<ChoiceOptions>? choiceOptions) {
     List<int> variationIndex = [];
-    for (int i = 0; i < choiceOptions!.length; i++) {
+    for (int i = 0; i < (choiceOptions?.length ?? 0); i++) {
       variationIndex.add(0);
     }
     return variationIndex;
@@ -202,7 +207,7 @@ class ItemService implements ItemServiceInterface {
   @override
   List<bool> initializeAddonActiveList(List<AddOns>? addOns) {
     List<bool> addOnActiveList = [];
-    for (int i = 0; i < addOns!.length; i++) {
+    for (int i = 0; i < (addOns?.length ?? 0); i++) {
       addOnActiveList.add(false);
     }
     return addOnActiveList;
@@ -211,7 +216,7 @@ class ItemService implements ItemServiceInterface {
   @override
   List<int> initializeAddonQtyList(List<AddOns>? addOns) {
     List<int> addOnQtyList = [];
-    for (int i = 0; i < addOns!.length; i++) {
+    for (int i = 0; i < (addOns?.length ?? 0); i++) {
       addOnQtyList.add(1);
     }
     return addOnQtyList;
@@ -229,13 +234,16 @@ class ItemService implements ItemServiceInterface {
           : ModuleHelper.getCacheModule()!.moduleType,
     ).newVariation!) {
       List<String> variationList = [];
-      for (int index = 0; index < choiceOptions!.length; index++) {
-        variationList.add(
-          choiceOptions[index].options![variationIndex![index]].replaceAll(
-            ' ',
-            '',
-          ),
-        );
+      final optionsList = choiceOptions ?? [];
+      for (int index = 0; index < optionsList.length; index++) {
+        final options = optionsList[index].options ?? [];
+        if (variationIndex != null &&
+            variationIndex.length > index &&
+            options.length > variationIndex[index]) {
+          variationList.add(
+            options[variationIndex[index]].replaceAll(' ', ''),
+          );
+        }
       }
       bool isFirst = true;
       for (var variation in variationList) {
@@ -297,12 +305,18 @@ class ItemService implements ItemServiceInterface {
     List<List<bool?>> selectedVariations,
   ) {
     List<List<bool?>> resultVariations = selectedVariations;
-    if (!foodVariations![index].multiSelect!) {
+    if (foodVariations == null ||
+        index >= foodVariations.length ||
+        index >= resultVariations.length) {
+      return resultVariations;
+    }
+    final variation = foodVariations[index];
+    if (!(variation.multiSelect ?? false)) {
       for (int j = 0; j < resultVariations[index].length; j++) {
-        if (foodVariations[index].required!) {
+        if (variation.required ?? false) {
           resultVariations[index][j] = j == i;
         } else {
-          if (resultVariations[index][j]!) {
+          if (resultVariations[index][j] == true) {
             resultVariations[index][j] = false;
           } else {
             resultVariations[index][j] = j == i;
@@ -310,15 +324,16 @@ class ItemService implements ItemServiceInterface {
         }
       }
     } else {
-      if (!resultVariations[index][i]! &&
-          selectedVariationLength(resultVariations, index) >=
-              foodVariations[index].max!) {
+      if (i < resultVariations[index].length &&
+          resultVariations[index][i] != true &&
+          variation.max != null &&
+          selectedVariationLength(resultVariations, index) >= variation.max!) {
         showCustomSnackBar(
-          '${'maximum_variation_for'.tr} ${foodVariations[index].name} ${'is'.tr} ${foodVariations[index].max}',
+          '${'maximum_variation_for'.tr} ${variation.name} ${'is'.tr} ${variation.max}',
           getXSnackBar: true,
         );
-      } else {
-        resultVariations[index][i] = !resultVariations[index][i]!;
+      } else if (i < resultVariations[index].length) {
+        resultVariations[index][i] = !(resultVariations[index][i] ?? false);
       }
     }
     return resultVariations;

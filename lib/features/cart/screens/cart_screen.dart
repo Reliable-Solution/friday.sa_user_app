@@ -2201,7 +2201,18 @@ num _calculateOriginalDeliveryCharge({
   if (distance != null && distance != -1) {
     num roundedDistance =
         double.tryParse(distance.toStringAsFixed(1)) ?? distance;
-    deliveryCharge = roundedDistance * perKmCharge;
+    final configModel = Get.find<SplashController>().configModel;
+    final bool hasSplitConfig =
+        !(store.selfDeliverySystem == 1 && store.deliveryCharges == true) &&
+        configModel?.deliveryChargeDistance != null &&
+        configModel?.deliveryChargeAmount != null &&
+        roundedDistance > configModel!.deliveryChargeDistance!;
+
+    deliveryCharge = hasSplitConfig
+        ? configModel.deliveryChargeAmount! +
+            ((roundedDistance - configModel.deliveryChargeDistance!) *
+                perKmCharge)
+        : roundedDistance * perKmCharge;
     if (deliveryCharge < minimumCharge) {
       deliveryCharge = minimumCharge;
     } else if (maximumCharge != null &&

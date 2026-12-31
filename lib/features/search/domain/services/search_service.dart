@@ -12,10 +12,17 @@ class SearchService implements SearchServiceInterface {
   final SearchRepositoryInterface searchRepositoryInterface;
 
   @override
-  Future<Response> getSearchData(String? query, bool isStore) async {
+  Future<Response> getSearchData(
+    String? query,
+    bool isStore, {
+    int offset = 1,
+    int limit = 10,
+  }) async {
     return await searchRepositoryInterface.getList(
       query: query,
       isStore: isStore,
+      offset: offset,
+      limit: limit,
     );
   }
 
